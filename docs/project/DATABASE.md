@@ -1,0 +1,156 @@
+# DATABASE：StaffHub 資料庫字典（Data Dictionary，L1）
+
+> **用途**：集中維護 StaffHub 所有資料表的欄位定義、型別、約束、索引、無物理外鍵邏輯關聯與繁體中文說明。  
+> **同步鐵律**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）為資料庫執行真相；凡新增 Migration，**必須於同一個 PR 同步更新本檔**，確保 AI 與人類查閱時零落差。  
+> **規範依據**：[ADR-004（Schema 規範、無物理外鍵護欄與 Flyway 策略）](./adr/004-db-schema-and-migration.md)
+
+### 閱讀與版本編號說明（`V1`、`V2`、`V3`… 是什麼？）
+- 本檔各章節標註的 **`V1`、`V2`、`V3`、`V4`** 對應 Flyway 的版控 SQL 檔版本號，命名固定為 **`V<遞增整數>__<snake_case英文描述>.sql`**（注意版本號與描述之間為**兩個底線 `__`**）：
+  - `V1__init_spring_session.sql`（`Spec-002`）、`V2__init_auth_rbac.sql`（`Spec-002`）、`V3__init_departments.sql`（`Spec-003`）、`V4__init_employees.sql`（`Spec-004`）。
+- **日後新增／修改欄位怎麼做？** 嚴禁回頭修改已合併的舊檔（如 `V4`），一律新增下一版（如 `V5__add_employee_xxx.sql`）寫 `ALTER TABLE ...`，並於同一個 PR 直接把新欄位補進本檔對應資料表的表格中。
+
+---
+
+## 一、全系統共用欄位定義（核心業務表預設具備）
+
+為避免重複敘述，下方各業務表凡標註「含標準 4 稽核欄」者，皆統一包含以下四個欄位：
+
+| 欄位名稱 | 型別 | 可為 Null | 預設值 / 約束 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `created_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 資料建立時間（UTC） |
+| `updated_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 最後修改時間（UTC） |
+| `created_by` | `BIGINT` | 是 | 邏輯關聯 `users.id` | 建立者帳號 ID（系統初始化／排程可為 `NULL`） |
+| `updated_by` | `BIGINT` | 是 | 邏輯關聯 `users.id` | 最後修改者帳號 ID（系統初始化／排程可為 `NULL`） |
+
+> **樂觀鎖欄位慣例**：`version BIGINT NOT NULL DEFAULT 0` — 每次更新時於 `WHERE id = #{id} AND version = #{version}` 檢核並遞增 `version + 1`，防止多人同時編輯靜默覆蓋。
+
+---
+
+## 二、`V1`（`Spec-002`）— Spring Session JDBC 基礎表
+
+> 採 Spring Session JDBC 官方 PostgreSQL 結構收編至 `V1__init_spring_session.sql`，並關閉 `spring.session.jdbc.initialize-schema: never`。業務程式碼禁止直接讀寫這兩張表。
+
+### 1. `spring_session`（使用者 Session 主表）
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `primary_id` | `CHAR(36)` | 否 | `PK` | Spring Session 內部主鍵 |
+| `session_id` | `CHAR(36)` | 否 | `UNIQUE`（`spring_session_ix1`） | 對應瀏覽器 `STAFFHUB_SESSION` Cookie 之識別碼 |
+| `creation_time` | `BIGINT` | 否 | — | 建立時間戳（epoch ms） |
+| `last_access_time` | `BIGINT` | 否 | — | 最後存取時間戳（用於 30m 滑動逾時） |
+| `max_inactive_interval` | `INT` | 否 | — | 最大閒置秒數（預設 `1800` 秒 = 30 分鐘） |
+| `expiry_time` | `BIGINT` | 否 | `IDX`（`spring_session_ix2`） | 到期時間戳（背景定時清理過期 Session 依據） |
+| `principal_name` | `VARCHAR(100)` | 是 | `IDX`（`spring_session_ix3`） | 登入帳號名稱（用於停權／離職時依帳號批次踢除 Session） |
+
+### 2. `spring_session_attributes`（Session 屬性表）
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `session_primary_id` | `CHAR(36)` | 否 | 複合 `PK`（含 `attribute_name`） | 關聯 `spring_session.primary_id`（Spring 官方結構採物理 FK `ON DELETE CASCADE`） |
+| `attribute_name` | `VARCHAR(200)` | 否 | 複合 `PK` | 屬性鍵名（如 `SPRING_SECURITY_CONTEXT`） |
+| `attribute_bytes` | `BYTEA` | 否 | — | 序列化後的屬性位元組資料 |
+
+---
+
+## 三、`V2`（`Spec-002`）— 認證與 RBAC 權限表
+
+### 3. `users`（系統登入帳號）
+> 僅負責登入認證與安全狀態，與人事個資（`employees`）分離，避免查詢員工列表外洩 `password_hash`。含標準 4 稽核欄。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 帳號主鍵 ID |
+| `username` | `VARCHAR(64)` | 否 | `UNIQUE` | 登入帳號（建議小寫英數或公司信箱前綴） |
+| `password_hash` | `VARCHAR(100)` | 否 | — | `BCrypt` 密碼雜湊值（嚴禁明文、嚴禁暴露於 DTO 或 Log） |
+| `status` | `VARCHAR(32)` | 否 | `DEFAULT 'ACTIVE'`, `CHECK (status IN ('ACTIVE','DISABLED','LOCKED'))` | 帳號狀態：`ACTIVE` 啟用、`DISABLED` 停用（離職／人工停權）、`LOCKED` 鎖定 |
+| `last_login_at` | `TIMESTAMPTZ` | 是 | — | 最後成功登入時間（UTC） |
+| `version` | `BIGINT` | 否 | `DEFAULT 0` | 樂觀鎖版本號 |
+
+### 4. `roles`（系統角色定義）
+> 負責打包一組細粒度權限碼。含標準 4 稽核欄。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 角色主鍵 ID |
+| `code` | `VARCHAR(32)` | 否 | `UNIQUE` | 角色代碼（如 `EMPLOYEE`、`MANAGER`、`HR`、`ADMIN`） |
+| `name` | `VARCHAR(64)` | 否 | — | 角色中文顯示名稱（如「一般員工」、「各級主管」、「人資專員」、「系統管理員」） |
+| `description` | `VARCHAR(255)` | 是 | — | 角色職責與使用說明 |
+
+### 5. `permissions`（細粒度功能權限碼）
+> 後端 `@PreAuthorize` 一律檢查權限碼而非寫死角色名。含標準 4 稽核欄。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 權限主鍵 ID |
+| `code` | `VARCHAR(64)` | 否 | `UNIQUE` | 權限碼（格式 `<模組>:<動作>[:<範圍>]`，如 `employee:read:self`、`employee:read:dept`、`employee:read:all`、`employee:write`、`department:write`、`role:assign`） |
+| `name` | `VARCHAR(64)` | 否 | — | 權限中文名稱 |
+| `module` | `VARCHAR(32)` | 否 | `IDX` | 所屬業務模組（如 `auth`、`department`、`employee`） |
+
+### 6. `user_roles`（帳號 ↔ 角色關聯表）
+> 無物理外鍵；所有 `*_id` 必建索引並於應用層交易檢核父紀錄存在。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 關聯主鍵 ID |
+| `user_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (user_id, role_id)` | 邏輯關聯 `users.id` |
+| `role_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (user_id, role_id)` | 邏輯關聯 `roles.id` |
+| `created_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 指派時間（UTC） |
+| `created_by` | `BIGINT` | 是 | — | 指派操作者 `users.id` |
+
+### 7. `role_permissions`（角色 ↔ 權限關聯表）
+> 無物理外鍵；所有 `*_id` 必建索引並於應用層交易檢核父紀錄存在。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 關聯主鍵 ID |
+| `role_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (role_id, permission_id)` | 邏輯關聯 `roles.id` |
+| `permission_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (role_id, permission_id)` | 邏輯關聯 `permissions.id` |
+| `created_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 建立時間（UTC） |
+| `created_by` | `BIGINT` | 是 | — | 操作者 `users.id` |
+
+---
+
+## 四、`V3`（`Spec-003`）— 組織部門樹與多主管管理
+
+### 8. `departments`（企業階層組織單位：公司 → 處 → 組）
+> 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`／`level`）；由後端單次輕量查詢交由純 Java `DepartmentTreeResolver` 展開子樹並防環。含標準 4 稽核欄。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 組織單位主鍵 ID |
+| `code` | `VARCHAR(32)` | 否 | `UNIQUE` | 組織代碼（如 `HQ`、`HR-DIV`、`HR-REC`） |
+| `name` | `VARCHAR(100)` | 否 | — | 組織名稱（如「總公司」、「人資處」、「招募組」） |
+| `unit_type` | `VARCHAR(32)` | 否 | `CHECK (unit_type IN ('COMPANY','DIVISION','TEAM'))` | 組織層級：`COMPANY` 公司、`DIVISION` 處、`TEAM` 組 |
+| `parent_id` | `BIGINT` | 是 | `IDX` | 邏輯關聯 `departments.id`（最上層公司為 `NULL`，處指公司，組指處） |
+| `status` | `VARCHAR(32)` | 否 | `DEFAULT 'ACTIVE'`, `CHECK (status IN ('ACTIVE','INACTIVE'))` | 組織狀態：`ACTIVE` 運作中、`INACTIVE` 停用／裁撤（取代物理刪除） |
+| `version` | `BIGINT` | 否 | `DEFAULT 0` | 樂觀鎖版本號（防止多人同時調整組織歸屬覆蓋） |
+
+### 9. `department_managers`（組織單位多主管關聯表）
+> 支援同一公司掛 1 位老闆 ＋ 多位副老闆、同一組掛多位組長，以及同一人跨單位兼任主管。含標準 4 稽核欄。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 關聯主鍵 ID |
+| `department_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (department_id, employee_id)` | 邏輯關聯 `departments.id`（所管轄之公司／處／組） |
+| `employee_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (department_id, employee_id)` | 邏輯關聯 `employees.id`（擔任主管之員工） |
+| `manager_type` | `VARCHAR(32)` | 否 | `DEFAULT 'PRIMARY'`, `CHECK (manager_type IN ('PRIMARY','DEPUTY'))` | 主管性質：`PRIMARY` 正主管（如老闆／處長／正組長）、`DEPUTY` 副主管（如多位副老闆／副組長） |
+
+---
+
+## 五、`V4`（`Spec-004`）— 員工主檔
+
+### 10. `employees`（員工基本資料與在職狀態）
+> 存放人事基本資料、職稱與所屬組織單位，與 `users` 採 1:1 邏輯關聯。含標準 4 稽核欄。
+
+| 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 員工技術主鍵 ID |
+| `employee_no` | `VARCHAR(32)` | 否 | `UNIQUE` | 對外業務員工編號（如 `EMP-2026-0001`） |
+| `user_id` | `BIGINT` | 是 | `UNIQUE`, `IDX` | 邏輯關聯 `users.id`（1:1 對應登入帳號；允許先建員工主檔再開通登入帳號） |
+| `department_id` | `BIGINT` | 否 | `IDX` | 邏輯關聯 `departments.id`（員工目前歸屬之公司／處／組） |
+| `full_name` | `VARCHAR(100)` | 否 | — | 員工姓名 |
+| `email` | `VARCHAR(120)` | 否 | `UNIQUE` | 公司電子信箱 |
+| `phone` | `VARCHAR(32)` | 是 | — | 聯絡電話或分機 |
+| `job_title` | `VARCHAR(64)` | 否 | — | 職稱顯示名稱（如「老闆」、「副老闆」、「處長」、「組長」、「組員」） |
+| `employment_status` | `VARCHAR(32)` | 否 | `DEFAULT 'ACTIVE'`, `CHECK (employment_status IN ('ACTIVE','ON_LEAVE','RESIGNED'))` | 在職狀態：`ACTIVE` 在職、`ON_LEAVE` 留職停薪、`RESIGNED` 離職（取代物理刪除） |
+| `hire_date` | `DATE` | 否 | — | 到職日期 |
+| `resign_date` | `DATE` | 是 | `CHECK (resign_date IS NULL OR resign_date >= hire_date)` | 離職日期（在職時為 `NULL`） |
+| `version` | `BIGINT` | 否 | `DEFAULT 0` | 樂觀鎖版本號（防止多位 HR 同時編輯靜默覆蓋） |

@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜核心基礎設施與 ADR-001～004 定案**：`Spec-001` 後端核心基礎設施已合併回 `master`（`5d9997b`），並於分支 `docs/adr-004-db-schema` 完成 `ADR-004`（現代精確型別 ＋ 無物理 FK 護欄 ＋ `BIGINT` 自增主鍵 ＋ 業務狀態優先 ＋ Flyway Migration 策略），即將進入 Flyway 導入與 `Spec-002`（認證登入與 RBAC）。
+- **Phase 1｜PRD 定稿與首版邏輯 ER 圖完成**：已完成 [PRD.md](./PRD.md)（公司→處→組階層組織、多主管與 4 角色權限矩陣）與 [ARCHITECTURE.md](./ARCHITECTURE.md) 首版 8 表邏輯 ER 圖（分支 `docs/prd-and-initial-er`），準備進入 `Spec-002`（Flyway ＋ 認證登入／登出與 RBAC）。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -19,11 +19,14 @@
 - [x] 拍板 API 回傳與錯誤規範（混合分層 `HTTP 401/403/404/500` ＋ `200` 業務信封碼）並立檔 `ADR-003`
 - [x] 完成 `Spec-001` 後端核心基礎設施並合併回 `master`（`5d9997b`）：Spring Session JDBC ＋ `SecurityConfig`（SPA CSRF / `SameSite=Lax`）＋ `ApiResponse` ＋ `TraceIdFilter` ＋ `GlobalExceptionHandler` ＋ Lombok 導入，經獨立 Reviewer 審查與修正，35 項單元與整合測試全綠
 - [x] 建立根目錄 `.editorconfig`、導入 `spotless-maven-plugin`（對齊 IntelliJ 原生排版之基礎衛生檢查，綁定 `verify`）、寫入 L0 格式與繁體中文 Javadoc 規範，並為後端 14 支主程式補齊繁體中文 Javadoc（`.\mvnw.cmd spotless:apply verify` 全綠）
-- [x] 拍板資料庫 Schema 規範與 Migration 策略並立檔 `ADR-004`（現代精確型別 ＋ 無物理外鍵 4 條護欄 ＋ `BIGINT` 自增主鍵 ＋ 業務狀態優先與 4 稽核欄位 ＋ 導入 Flyway 收編 `SPRING_SESSION`）
+- [x] 拍板資料庫 Schema 規範與 Migration 策略並立檔 `ADR-004`（已合併 `master`）
+- [x] 定稿 `PRD.md`（MVP 範圍、公司→處→組組織模型、4 角色權限矩陣與 Global Non-Goals），並於 `ARCHITECTURE.md` 繪製首版邏輯 ER 圖與建立 `DATABASE.md`（完整 10 張資料表逐欄字典）
 
 ## 接下來待辦（Next Steps）
-- [ ] 合併 `docs/adr-004-db-schema`（或一併納入下一張實作分支）
-- [ ] 細化 `PRD.md` 並撰寫 `specs/002-...`（導入 Flyway 收編 `SPRING_SESSION` ＋ 認證登入／登出／`/api/auth/me` 與 RBAC 權限模型）
+- [ ] 檢視並合併 `docs/prd-and-initial-er` 回 `master`
+- [ ] 撰寫並實作 `Spec-002`（導入 Flyway：`V1` 收編 `SPRING_SESSION`、`V2` 認證與 RBAC 5 表 ＋ 登入／登出／`/api/auth/me`）
+- [ ] 撰寫並實作 `Spec-003`（`V3` 組織部門樹 `departments` ＋ 多主管關聯 `department_managers`）
+- [ ] 撰寫並實作 `Spec-004`（`V4` 員工主檔 `employees` ＋ 階層資料範圍防越權查詢）
 - [ ] 補齊 OpenAPI（`springdoc`）＋ 前端 `sync:api`、根目錄統一 `verify` 指令與 GitHub Actions CI
 
 ## 待決事項 / 備忘

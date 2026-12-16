@@ -13,4 +13,4 @@
 ## 3. Git 權限與操作紅線
 - **禁止直接動 `main`**：嚴禁在 `main` 分支直接修改與 `git push origin main`。
 - **禁止 AI 自行合併 PR**：允許建立短命功能分支、小步提交（Conventional Commits）、推送功能分支與建立 PR；**嚴禁執行 `gh pr merge` 或任何合併主線操作**，合併權限專屬於人類。
-- **維護文件同步**：改動架構、共用工具或完成功能時，須同步更新 `docs/project/ARCHITECTURE.md` 與 `docs/project/PROGRESS.md`。
+- **維護文件同步**：改動架構、資料庫結構、共用工具或完成功能時，須同步更新 `docs/project/ARCHITECTURE.md`、`docs/project/DATABASE.md` 與 `docs/project/PROGRESS.md`。

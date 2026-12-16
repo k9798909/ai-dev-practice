@@ -21,7 +21,87 @@
 ## 三、資料模型與邏輯關聯（ER 圖，規範詳見 `ADR-004`）
 - **核心設計規則**：小寫 `snake_case`（表名複數）、`BIGINT GENERATED ALWAYS AS IDENTITY` 自增主鍵（對外業務編號另欄 `UNIQUE`）、語意英文狀態 `VARCHAR(32)`、`DECIMAL(10,2)`、`DATE` / `TIMESTAMPTZ`（UTC）、業務狀態優先不盲加 `deleted_at`、統一 4 稽核欄位（`created_at` / `updated_at` / `created_by` / `updated_by`）與必要之 `version` 樂觀鎖。
 - **無物理外鍵（No Physical FK）護欄**：不建立 DB 物理外鍵；所有邏輯關聯欄位統一命名 `*_id`、強制建索引、於 Migration 註解與本節 ER 圖標明關聯，並由 Service `@Transactional` 檢核父紀錄存在與整合測試把關。
-- **ER 圖**：*（將於 `Spec-002` 認證與 RBAC 資料表定案時繪製首版 Mermaid ER 圖）*
+- **組織樹查詢與快取擴充策略**：`departments` 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`/`level`），查詢時單次載入輕量部門清單交由純 Java `DepartmentTreeResolver` 展開子樹並以 `visited` 防環（杜絕 N+1 查詢）；讀取入口獨立封裝，保留後續導入共享快取（Spring Cache ＋ Redis）之零重構彈性。
+- **首版邏輯 ER 圖（對應 `Spec-002` ～ `Spec-004`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
+
+```mermaid
+erDiagram
+    users ||..o{ user_roles : "邏輯關聯 user_id"
+    roles ||..o{ user_roles : "邏輯關聯 role_id"
+    roles ||..o{ role_permissions : "邏輯關聯 role_id"
+    permissions ||..o{ role_permissions : "邏輯關聯 permission_id"
+    users ||..o| employees : "邏輯關聯 user_id (1:1)"
+    departments ||..o{ departments : "邏輯關聯 parent_id (樹狀)"
+    departments ||..o{ employees : "邏輯關聯 department_id"
+    departments ||..o{ department_managers : "邏輯關聯 department_id"
+    employees ||..o{ department_managers : "邏輯關聯 employee_id"
+
+    users {
+        bigint id PK
+        varchar username UK
+        varchar password_hash
+        varchar status "ACTIVE/DISABLED/LOCKED"
+        timestamptz last_login_at
+        bigint version
+    }
+
+    roles {
+        bigint id PK
+        varchar code UK "EMPLOYEE/MANAGER/HR/ADMIN"
+        varchar name
+    }
+
+    permissions {
+        bigint id PK
+        varchar code UK "如 employee:read:self"
+        varchar name
+        varchar module
+    }
+
+    user_roles {
+        bigint id PK
+        bigint user_id "IDX"
+        bigint role_id "IDX"
+    }
+
+    role_permissions {
+        bigint id PK
+        bigint role_id "IDX"
+        bigint permission_id "IDX"
+    }
+
+    departments {
+        bigint id PK
+        varchar code UK
+        varchar name
+        varchar unit_type "COMPANY/DIVISION/TEAM"
+        bigint parent_id "IDX"
+        varchar status "ACTIVE/INACTIVE"
+        bigint version
+    }
+
+    department_managers {
+        bigint id PK
+        bigint department_id "IDX"
+        bigint employee_id "IDX"
+        varchar manager_type "PRIMARY/DEPUTY"
+    }
+
+    employees {
+        bigint id PK
+        varchar employee_no UK
+        bigint user_id UK "IDX"
+        bigint department_id "IDX"
+        varchar full_name
+        varchar email UK
+        varchar phone
+        varchar job_title "老闆/副老闆/處長/組長/組員"
+        varchar employment_status "ACTIVE/ON_LEAVE/RESIGNED"
+        date hire_date
+        date resign_date
+        bigint version
+    }
+```
 
 ## 四、認證、API 回傳與錯誤規範
 - **認證機制（AuthN，詳見 `ADR-002`）**：Stateful Session Cookie（`STAFFHUB_SESSION`、`HttpOnly`、`SameSite=Lax`）＋ **Spring Session JDBC（PostgreSQL）**，支援多機共享與重啟保留；搭配 Spring Security SPA CSRF 防護（`XSRF-TOKEN` / `X-XSRF-TOKEN`）。
