@@ -1,0 +1,38 @@
+# 環境變數與機密（只版控 .env.example）
+.env
+.env.*
+!.env.example
+
+# Skill 轉出的二進位交付成品與暫存
+output/
+tmp/
+*.log
+
+# OS 系統檔
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / 編輯器個人設定
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+.settings/
+.classpath
+.project
+
+# Java / Maven / Gradle 編譯產物
+target/
+build/
+.gradle/
+*.class
+*.jar
+*.war
+
+# Node / Vue / 前端建置與測試產物
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
