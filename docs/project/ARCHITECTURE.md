@@ -1,6 +1,6 @@
 # ARCHITECTURE：StaffHub 系統架構藍圖（L1）
 
-> **狀態**：技術棧（[ADR-001](./adr/001-tech-stack.md)）、認證機制（[ADR-002](./adr/002-authentication-session-jdbc.md)）與 API 回傳規範（[ADR-003](./adr/003-api-response-format.md)）已拍板；DB Schema 設計風格待後續討論補齊。
+> **狀態**：核心技術棧（[ADR-001](./adr/001-tech-stack.md)）、認證機制（[ADR-002](./adr/002-authentication-session-jdbc.md)）、API 回傳規範（[ADR-003](./adr/003-api-response-format.md)）與資料庫 Schema／Migration 規範（[ADR-004](./adr/004-db-schema-and-migration.md)）皆已拍板，準備導入 Flyway 與展開業務功能開發。
 
 ---
 
@@ -9,7 +9,7 @@
 - **後端**：Java 25（JDK 25）＋ Spring Boot 4.1.3 ＋ Maven（`./mvnw`，Maven 3.10.2）＋ Lombok（BOM 託管，與 Java `record` 併用精簡樣板碼）＋ Spotless（對齊 IntelliJ 原生 `.editorconfig`：4 spaces、清未使用 import、import 順序與行尾衛生檢查）
   - 專案骨架：**強制由 Spring Initializr（`start.spring.io`）官方生成**至 `staffhub-backend/`
 - **資料存取層**：MyBatis（`mybatis-spring-boot-starter` 4.1.0）
-- **資料庫**：PostgreSQL（初期維持極簡；Flyway Migration 待 SQL Schema 定案後再加入）
+- **資料庫**：PostgreSQL 17 ＋ Flyway Migration（依 `ADR-004` 於下一張 PR 導入，收編 `SPRING_SESSION` 並關閉自動建表）
 - **前端**：Vue 3（3.5）＋ TypeScript（6.0）＋ Vite（8.4）＋ Pinia ＋ Vue Router ＋ Vitest ＋ Oxlint / ESLint ＋ Prettier
   - 專案骨架：**強制由 `npm create vue@latest` 官方生成**至 `staffhub-frontend/`
 - **契約同步與驗證**：OpenAPI（後端匯出）→ 前端自動生成 TypeScript 型別（細項待補）
@@ -18,8 +18,10 @@
 - 採單一倉庫（Monorepo：`staffhub-backend/` ＋ `staffhub-frontend/`）。
 - 後端採按業務功能分包（Package-by-Feature：`auth/`、`employee/`、`leave/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
 
-## 三、資料模型與邏輯關聯（ER 圖）
-- *（待後續討論：決定採現代標準或模擬企業強制規範，再建立 ER 圖與首版 Flyway Migration）*
+## 三、資料模型與邏輯關聯（ER 圖，規範詳見 `ADR-004`）
+- **核心設計規則**：小寫 `snake_case`（表名複數）、`BIGINT GENERATED ALWAYS AS IDENTITY` 自增主鍵（對外業務編號另欄 `UNIQUE`）、語意英文狀態 `VARCHAR(32)`、`DECIMAL(10,2)`、`DATE` / `TIMESTAMPTZ`（UTC）、業務狀態優先不盲加 `deleted_at`、統一 4 稽核欄位（`created_at` / `updated_at` / `created_by` / `updated_by`）與必要之 `version` 樂觀鎖。
+- **無物理外鍵（No Physical FK）護欄**：不建立 DB 物理外鍵；所有邏輯關聯欄位統一命名 `*_id`、強制建索引、於 Migration 註解與本節 ER 圖標明關聯，並由 Service `@Transactional` 檢核父紀錄存在與整合測試把關。
+- **ER 圖**：*（將於 `Spec-002` 認證與 RBAC 資料表定案時繪製首版 Mermaid ER 圖）*
 
 ## 四、認證、API 回傳與錯誤規範
 - **認證機制（AuthN，詳見 `ADR-002`）**：Stateful Session Cookie（`STAFFHUB_SESSION`、`HttpOnly`、`SameSite=Lax`）＋ **Spring Session JDBC（PostgreSQL）**，支援多機共享與重啟保留；搭配 Spring Security SPA CSRF 防護（`XSRF-TOKEN` / `X-XSRF-TOKEN`）。
