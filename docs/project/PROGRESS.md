@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 0｜基底與環境建置完成（全綠通過）**：已完成學習筆記、L0～L3 文件骨架、`staffhub-backend/` 與 `staffhub-frontend/` 官方專案、以及 Docker PostgreSQL 17 開發／測試雙庫環境；前後端編譯與測試均已驗證全綠。
+- **Phase 1｜後端核心基礎設施（Spec-001）實作與獨立審查完成（待 Gate 3 驗收）**：已在分支 `feat/backend-core-infra` 完成 Spring Session JDBC、`SecurityConfig`（SPA CSRF）、`ApiResponse`、`TraceIdFilter`、`GlobalExceptionHandler` 與 Lombok 精簡，並通過獨立唯讀 Reviewer 審查與修正，`.\mvnw.cmd clean test` 35 項測試全綠。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -17,11 +17,13 @@
 - [x] 建立 `docker-compose.yml`（PostgreSQL 17 含 `staffhub_dev` 與 `staffhub_test` 雙庫）、`.env.example` 與後端 `application-dev.yml` / `application-test.yml`，並通過 `.\mvnw.cmd test` 真實連線驗證
 - [x] 拍板認證機制（Session Cookie ＋ Spring Session JDBC）並立檔 `ADR-002`
 - [x] 拍板 API 回傳與錯誤規範（混合分層 `HTTP 401/403/404/500` ＋ `200` 業務信封碼）並立檔 `ADR-003`
+- [x] 完成 `Spec-001` 後端核心基礎設施（分支 `feat/backend-core-infra`）：Spring Session JDBC ＋ `SecurityConfig`（SPA CSRF / `SameSite=Lax`）＋ `ApiResponse` ＋ `TraceIdFilter` ＋ `GlobalExceptionHandler` ＋ Lombok 導入，經獨立 Reviewer 審查與修正，35 項單元與整合測試全綠
+- [x] 建立根目錄 `.editorconfig`、導入 `spotless-maven-plugin`（對齊 IntelliJ 原生排版之基礎衛生檢查，綁定 `verify`）、寫入 L0 格式與繁體中文 Javadoc 規範，並為後端 14 支主程式補齊繁體中文 Javadoc（`.\mvnw.cmd spotless:apply verify` 全綠）
 
 ## 接下來待辦（Next Steps）
-- [ ] 建立後端核心基礎設施（Spring Session JDBC + `SecurityConfig` + `ApiResponse` + `TraceIdFilter` + `GlobalExceptionHandler`）並跑通整合測試
+- [ ] Gate 3 驗收：提交並合併 `feat/backend-core-infra` PR 回主線
 - [ ] 決定 DB Schema 規範風格（現代標準 vs. 模擬企業強制規範）並立檔 `ADR-004`
-- [ ] 細化 `PRD.md` 並撰寫第一個垂直切片功能 Spec（`specs/001-...`）
+- [ ] 細化 `PRD.md` 並撰寫下一個垂直切片功能 Spec（如 `specs/002-auth-login-rbac.md`）
 - [ ] 補齊根目錄統一 `verify` 指令與 GitHub Actions CI（Flyway 待 SQL Schema 定案後加入）
 
 ## 待決事項 / 備忘

@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 0 完成（Context、前後端官方骨架與 PostgreSQL Docker 雙庫環境皆已驗證全綠，進入核心架構 ADR 與 Spec 階段）。
+- **目前階段**：Phase 1（`Spec-001` 後端核心基礎設施、Lombok、Spotless 自動排版與中文 Javadoc 皆已驗證全綠，待 Gate 3 驗收合併）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 
@@ -23,7 +23,9 @@
   - 啟動本機 PostgreSQL（含 `staffhub_dev` 與 `staffhub_test`）：`docker compose up -d --wait`
   - 停止容器：`docker compose down`（重置清空資料：`docker compose down -v && docker compose up -d --wait`）
 - **後端（`staffhub-backend/`）**：
+  - 自動排版：`./mvnw spotless:apply`（Windows：`.\mvnw.cmd spotless:apply`）
   - 編譯與測試：`./mvnw test`（Windows：`.\mvnw.cmd test`，自動啟用 `test` Profile 連 `staffhub_test`）
+  - 完整驗證（測試＋打包＋格式檢查）：`./mvnw verify`（Windows：`.\mvnw.cmd verify`）
   - 啟動開發伺服器：`./mvnw spring-boot:run`（預設啟用 `dev` Profile 連 `staffhub_dev`）
 - **前端（`staffhub-frontend/`）**：
   - 開發伺服器：`npm run dev`

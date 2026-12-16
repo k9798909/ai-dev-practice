@@ -7,6 +7,23 @@ spring:
       - optional:file:../.env[.properties]
   profiles:
     default: dev
+  session:
+    jdbc:
+      initialize-schema: always
+
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: STAFFHUB_SESSION
+        http-only: true
+        same-site: lax
+        secure: true
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p ${PID:- } --- [%15.15t] [%X{traceId:-}] %-40.40logger{39} : %m%n%wEx"
 
 mybatis:
   configuration:
