@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${STAFFHUB_DB_HOST:localhost}:${STAFFHUB_DB_PORT:5432}/${STAFFHUB_TEST_DB_NAME:staffhub_test}
+    username: ${STAFFHUB_DB_USER:staffhub}
+    password: ${STAFFHUB_DB_PASSWORD:staffhub_dev_pwd}

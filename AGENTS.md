@@ -3,8 +3,8 @@
 > 本檔案是所有 AI 角色進入專案的**第一張地圖（Map）**，保持精簡；詳細規範與設計請依下方索引按需查閱。
 
 ## 1. 專案簡介
-- **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及即將實作的「企業內部員工管理與請假簽核系統」）。
-- **目前階段**：Phase 0（Context 骨架建立完成，尚未初始化前後端應用程式碼）。
+- **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
+- **目前階段**：Phase 0 完成（Context、前後端官方骨架與 PostgreSQL Docker 雙庫環境皆已驗證全綠，進入核心架構 ADR 與 Spec 階段）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 
@@ -18,8 +18,14 @@
 | **L3 進度** | `docs/project/PROGRESS.md` | 目前做到哪裡、待辦與交接斷點 | 每次新對話接手與完工時 |
 | **學習筆記** | `docs/learning-notes/` | 獨立的通用學習紀錄（非實戰系統規格） | 僅在使用者要求調整筆記時 |
 
-## 3. 常用指令（待實戰骨架建立後補齊）
-- `dev`：待設定
-- `db:reset`：待設定
-- `sync:api`：待設定
-- `verify`：待設定
+## 3. 常用指令
+- **資料庫（根目錄）**：
+  - 啟動本機 PostgreSQL（含 `staffhub_dev` 與 `staffhub_test`）：`docker compose up -d --wait`
+  - 停止容器：`docker compose down`（重置清空資料：`docker compose down -v && docker compose up -d --wait`）
+- **後端（`staffhub-backend/`）**：
+  - 編譯與測試：`./mvnw test`（Windows：`.\mvnw.cmd test`，自動啟用 `test` Profile 連 `staffhub_test`）
+  - 啟動開發伺服器：`./mvnw spring-boot:run`（預設啟用 `dev` Profile 連 `staffhub_dev`）
+- **前端（`staffhub-frontend/`）**：
+  - 開發伺服器：`npm run dev`
+  - 型別檢查 / Lint / 單測 / 建置：`npm run type-check`、`npm run lint`、`npm run test:unit -- --run`、`npm run build`
+- **跨模組腳本**（`sync:api`、根目錄統一 `verify`）：待後續補齊

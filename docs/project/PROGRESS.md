@@ -5,18 +5,26 @@
 ---
 
 ## 目前所處階段
-- **Phase 0｜Context 骨架建置完成**：已完成通用學習筆記與專案 L0～L3 文件骨架，準備推上 GitHub 並開始討論實戰系統需求與技術棧。
+- **Phase 0｜基底與環境建置完成（全綠通過）**：已完成學習筆記、L0～L3 文件骨架、`staffhub-backend/` 與 `staffhub-frontend/` 官方專案、以及 Docker PostgreSQL 17 開發／測試雙庫環境；前後端編譯與測試均已驗證全綠。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
-- [x] 建立 Git 基本防呆檔（`.gitignore`、`.gitattributes`）與根目錄 `README.md`
+- [x] 建立 Git 基本防呆檔（`.gitignore`、`.gitattributes`）、`.github/PULL_REQUEST_TEMPLATE.md` 與根目錄 `README.md`
 - [x] 建立第 2 章 L0～L3 Context 檔案骨架（`AGENTS.md`、`.agents/rules/`、`docs/project/`、`specs/`）
+- [x] 拍板核心技術棧並立檔 `ADR-001`（Spring Boot 4 ＋ JDK 25 ＋ Maven ＋ MyBatis ＋ PostgreSQL ＋ Vue 3 TS，並明定採官方產生器建立骨架）
+- [x] 使用 Spring Initializr（`start.spring.io`）生成 `staffhub-backend/`（Spring Boot `4.1.3`、JDK `25`、`mybatis-spring-boot-starter` `4.1.0`）
+- [x] 使用 `npm create vue@latest` 生成 `staffhub-frontend/`（Vue 3 + TS + Pinia + Vue Router + Vitest + Oxlint/ESLint + Prettier），`type-check`、`lint`、`test:unit`、`build` 全數通過
+- [x] 建立 `docker-compose.yml`（PostgreSQL 17 含 `staffhub_dev` 與 `staffhub_test` 雙庫）、`.env.example` 與後端 `application-dev.yml` / `application-test.yml`，並通過 `.\mvnw.cmd test` 真實連線驗證
+- [x] 拍板認證機制（Session Cookie ＋ Spring Session JDBC）並立檔 `ADR-002`
+- [x] 拍板 API 回傳與錯誤規範（混合分層 `HTTP 401/403/404/500` ＋ `200` 業務信封碼）並立檔 `ADR-003`
 
 ## 接下來待辦（Next Steps）
-- [ ] 初始化 Git 並將第一版（學習筆記 ＋ Context 骨架）推送至 GitHub
-- [ ] 討論並拍板實戰系統的 `PRD.md` 與技術棧（產出首批 ADR）
-- [ ] 搭建前後端空殼與一鍵 `verify` / CI 驗證產線
-- [ ] 開始第一個垂直切片功能 Spec（`specs/001-...`）
+- [ ] 建立後端核心基礎設施（Spring Session JDBC + `SecurityConfig` + `ApiResponse` + `TraceIdFilter` + `GlobalExceptionHandler`）並跑通整合測試
+- [ ] 決定 DB Schema 規範風格（現代標準 vs. 模擬企業強制規範）並立檔 `ADR-004`
+- [ ] 細化 `PRD.md` 並撰寫第一個垂直切片功能 Spec（`specs/001-...`）
+- [ ] 補齊根目錄統一 `verify` 指令與 GitHub Actions CI（Flyway 待 SQL Schema 定案後加入）
 
 ## 待決事項 / 備忘
-- （尚無）
+- 本機環境皆已就緒：Temurin JDK `25.0.5.1 LTS`、Node.js `v26.15.0`、Docker `29.10.2`（Compose `v5.8.1`）、GitHub CLI `2.106.1`。
+- 考量公司 GitHub 權限隔離，`gh` 維持不登入狀態，PR 採網頁手動建立（自動套用 `.github/PULL_REQUEST_TEMPLATE.md`）；未來若需 CLI 自動開 PR 再改用單一 Repo Fine-grained PAT。
+- 提醒：若在未重啟的舊終端機／IDE 視窗執行 Maven，記得設定系統 `JAVA_HOME` 指向 JDK 25 並重開終端機／IDE，避免抓到舊的 JDK 21。
