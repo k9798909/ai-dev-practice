@@ -32,4 +32,5 @@
    - 複雜 SQL 集中管理於 Mapper XML，禁止在 Service 拼接長段 SQL。
 3. **本機環境需求**：開發機須配置 JDK 25、Node.js（LTS）與 PostgreSQL（開發庫與測試庫分開）。
 4. **Spring Initializr 初期最小依賴（5 個）**：`Spring Web`、`Validation`、`Spring Security`、`MyBatis Framework`、`PostgreSQL Driver`（`Flyway`、`Actuator`、`Testcontainers` 視後續階段再引入）。
+   - *後續核准新增依賴／建置插件*：`Spring Session JDBC`（見 `ADR-002`）、`Lombok`（2026-12-16 核准，採 Spring Boot BOM 託管版本，與 Java 25 `record` 併用減少樣板碼；不可變 DTO 優先維持 `record`）、`spotless-maven-plugin`（2026-12-16 核准，對齊 IntelliJ 原生 `.editorconfig` 執行 4 空白縮排、移除未使用 import、import 排序與尾端空白檢查，綁定於 `verify` 階段）。
 5. **待後續 ADR 補齊項目**：認證機制（Session vs. JWT）、API 回傳格式（HTTP 狀態碼 vs. 200 業務信封碼）、DB Schema 規範風格（現代標準 vs. 企業強制規範）。
