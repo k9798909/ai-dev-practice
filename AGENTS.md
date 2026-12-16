@@ -11,7 +11,7 @@
 | 層級 | 位置 | 用途 | 何時必讀 |
 | :--- | :--- | :--- | :--- |
 | **L0 紅線** | `.agents/rules/` | 協作流程、Git 權限、資安與工程底線 | **每次任務必遵守** |
-| **L1 藍圖** | `docs/project/PRD.md`、`docs/project/ARCHITECTURE.md` | 系統需求、角色權限、架構、ER 圖與共用工具索引 | 設計、跨模組異動、審查前 |
+| **L1 藍圖** | `docs/project/PRD.md`、`docs/project/ARCHITECTURE.md`、`docs/project/DATABASE.md` | 系統需求、角色權限、架構、ER 圖、資料表欄位字典與共用工具索引 | 設計、跨模組異動、建表／寫 SQL、審查前 |
 | **L1 決策** | `docs/project/adr/` | 重大架構取捨與歷史原因（禁止未經討論推翻） | 改動既有設計或技術選型前 |
 | **L2 規格** | `specs/` | 單一功能的業務規則、權限矩陣、AC 與 Non-Goals | 開發或驗收該功能前 |
 | **L3 技能** | `.agents/skills/` | 可重用的標準作業程序（SOP）與腳本 | 執行對應重複任務時 |
