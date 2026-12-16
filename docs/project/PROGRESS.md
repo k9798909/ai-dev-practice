@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜後端核心基礎設施（Spec-001）實作與獨立審查完成（待 Gate 3 驗收）**：已在分支 `feat/backend-core-infra` 完成 Spring Session JDBC、`SecurityConfig`（SPA CSRF）、`ApiResponse`、`TraceIdFilter`、`GlobalExceptionHandler` 與 Lombok 精簡，並通過獨立唯讀 Reviewer 審查與修正，`.\mvnw.cmd clean test` 35 項測試全綠。
+- **Phase 1｜核心基礎設施與 ADR-001～004 定案**：`Spec-001` 後端核心基礎設施已合併回 `master`（`5d9997b`），並於分支 `docs/adr-004-db-schema` 完成 `ADR-004`（現代精確型別 ＋ 無物理 FK 護欄 ＋ `BIGINT` 自增主鍵 ＋ 業務狀態優先 ＋ Flyway Migration 策略），即將進入 Flyway 導入與 `Spec-002`（認證登入與 RBAC）。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -17,14 +17,14 @@
 - [x] 建立 `docker-compose.yml`（PostgreSQL 17 含 `staffhub_dev` 與 `staffhub_test` 雙庫）、`.env.example` 與後端 `application-dev.yml` / `application-test.yml`，並通過 `.\mvnw.cmd test` 真實連線驗證
 - [x] 拍板認證機制（Session Cookie ＋ Spring Session JDBC）並立檔 `ADR-002`
 - [x] 拍板 API 回傳與錯誤規範（混合分層 `HTTP 401/403/404/500` ＋ `200` 業務信封碼）並立檔 `ADR-003`
-- [x] 完成 `Spec-001` 後端核心基礎設施（分支 `feat/backend-core-infra`）：Spring Session JDBC ＋ `SecurityConfig`（SPA CSRF / `SameSite=Lax`）＋ `ApiResponse` ＋ `TraceIdFilter` ＋ `GlobalExceptionHandler` ＋ Lombok 導入，經獨立 Reviewer 審查與修正，35 項單元與整合測試全綠
+- [x] 完成 `Spec-001` 後端核心基礎設施並合併回 `master`（`5d9997b`）：Spring Session JDBC ＋ `SecurityConfig`（SPA CSRF / `SameSite=Lax`）＋ `ApiResponse` ＋ `TraceIdFilter` ＋ `GlobalExceptionHandler` ＋ Lombok 導入，經獨立 Reviewer 審查與修正，35 項單元與整合測試全綠
 - [x] 建立根目錄 `.editorconfig`、導入 `spotless-maven-plugin`（對齊 IntelliJ 原生排版之基礎衛生檢查，綁定 `verify`）、寫入 L0 格式與繁體中文 Javadoc 規範，並為後端 14 支主程式補齊繁體中文 Javadoc（`.\mvnw.cmd spotless:apply verify` 全綠）
+- [x] 拍板資料庫 Schema 規範與 Migration 策略並立檔 `ADR-004`（現代精確型別 ＋ 無物理外鍵 4 條護欄 ＋ `BIGINT` 自增主鍵 ＋ 業務狀態優先與 4 稽核欄位 ＋ 導入 Flyway 收編 `SPRING_SESSION`）
 
 ## 接下來待辦（Next Steps）
-- [ ] Gate 3 驗收：提交並合併 `feat/backend-core-infra` PR 回主線
-- [ ] 決定 DB Schema 規範風格（現代標準 vs. 模擬企業強制規範）並立檔 `ADR-004`
-- [ ] 細化 `PRD.md` 並撰寫下一個垂直切片功能 Spec（如 `specs/002-auth-login-rbac.md`）
-- [ ] 補齊根目錄統一 `verify` 指令與 GitHub Actions CI（Flyway 待 SQL Schema 定案後加入）
+- [ ] 合併 `docs/adr-004-db-schema`（或一併納入下一張實作分支）
+- [ ] 細化 `PRD.md` 並撰寫 `specs/002-...`（導入 Flyway 收編 `SPRING_SESSION` ＋ 認證登入／登出／`/api/auth/me` 與 RBAC 權限模型）
+- [ ] 補齊 OpenAPI（`springdoc`）＋ 前端 `sync:api`、根目錄統一 `verify` 指令與 GitHub Actions CI
 
 ## 待決事項 / 備忘
 - 本機環境皆已就緒：Temurin JDK `25.0.5.1 LTS`、Node.js `v26.15.0`、Docker `29.10.2`（Compose `v5.8.1`）、GitHub CLI `2.106.1`。

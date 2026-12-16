@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1（`Spec-001` 後端核心基礎設施、Lombok、Spotless 自動排版與中文 Javadoc 皆已驗證全綠，待 Gate 3 驗收合併）。
+- **目前階段**：Phase 1（`Spec-001` 後端核心基礎設施已合併 `master`，`ADR-001～004` 皆已定案，準備導入 Flyway 與進入 `Spec-002` 認證與 RBAC）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 
