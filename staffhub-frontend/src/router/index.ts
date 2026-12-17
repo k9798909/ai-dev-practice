@@ -2,6 +2,7 @@ import type { Pinia } from 'pinia'
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router'
 
 import { registerUnauthorizedHandler } from '@/api/client'
+import AppLayout from '@/components/layout/AppLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
@@ -20,6 +21,7 @@ declare module 'vue-router' {
 
 /**
  * 應用程式路由定義（抽出匯出以供測試建立獨立記憶體路由實例）。
+ * 受保護路由統一掛載於 AppLayout 企業後台主框架之下。
  */
 export const routes: RouteRecordRaw[] = [
   {
@@ -33,12 +35,21 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    name: 'home',
-    component: HomeView,
+    component: AppLayout,
     meta: {
       requiresAuth: true,
-      title: '首頁 - StaffHub',
     },
+    children: [
+      {
+        path: '',
+        name: 'home',
+        component: HomeView,
+        meta: {
+          requiresAuth: true,
+          title: '首頁 - StaffHub',
+        },
+      },
+    ],
   },
   {
     path: '/:pathMatch(.*)*',
@@ -63,7 +74,7 @@ export function installAuthGuard(targetRouter: Router, pinia?: Pinia): void {
       await authStore.fetchMe()
     }
 
-    if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    if (to.matched.some((record) => record.meta.requiresAuth) && !authStore.isAuthenticated) {
       const safeRedirect = sanitizeRedirectPath(to.fullPath, '')
       return safeRedirect
         ? { name: 'login', query: { redirect: safeRedirect } }

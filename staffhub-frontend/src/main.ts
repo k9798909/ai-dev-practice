@@ -1,4 +1,3 @@
-import 'element-plus/dist/index.css'
 import './assets/main.css'
 
 import ElementPlus, { ElMessage } from 'element-plus'

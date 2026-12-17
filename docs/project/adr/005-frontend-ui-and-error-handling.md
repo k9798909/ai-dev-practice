@@ -43,10 +43,21 @@ StaffHub 前端（`staffhub-frontend/`）採 Vue 3 ＋ TypeScript ＋ Vite 8 ＋
 | **全域提示層** | `403`、`404`、`500`、逾時、斷網、`"01"`（查無資料）、`"03"`（業務規則錯誤） | Axios Response Interceptor → `registerErrorNotifier`（於 `main.ts` 綁定 `ElMessage.error`） | 自動彈出友善錯誤 Toast，**一般查詢與操作頁面不需手寫 `catch` 顯示錯誤**；若特定表單想改用頁內 Alert 呈現，傳入 `silentError: true` 即可靜音全域 Toast |
 | **表單欄位驗證層** | `HTTP 200` ＋ `"02"`（含 `errors: [{ field, message }]`） | 共用 Composable：`useFormAction`（`src/composables/useFormAction.ts`） | 自動將 `ApiClientError.errors` 映射為 `fieldErrors`（`Record<string, string>`）直接綁定至 `<el-form-item :error="fieldErrors.xxx">`，不觸發多餘全域 Toast；同時自動管理 `loading`、`errorMessage`、`traceId` 與清除欄位錯 |
 
-### 4. Composable 共用開發規範（後續功能必遵守）
-- **表單提交**：所有新增／編輯／登入表單一律使用 `useFormAction`（或共用 Composable），禁止在 `.vue` 元件中重複手寫 `submitting = ref(false)` ＋ `try / catch` ＋ `for (const err of apiError.errors)` 樣板。
-- **一般非同步操作**：查詢／刪除／狀態切換按鈕使用 `useAsyncAction`（自動管理 `loading` 並由 Axios 攔截器統一 Toast 失敗訊息）。
-- **權限顯示與安全邊界**：`useAuthStore().hasPermission(code)` 僅用於 UI 顯示與互動體驗控制；**所有資料權限與防 IDOR 強制由後端驗證**（嚴守 L0 資安紅線）。
+### 4. 視覺風格、深淺雙模式與樣式治理規範（告別 Class 接龍）
+- **視覺風格（風格 A：現代極簡商務藍 ＋ 深淺雙模式）**：
+  - 淺色模式採冷灰白頁底（`#f5f7fa`）、純白卡片（`#ffffff`）、細邊框（`#e5e7eb`）與企業商務藍主色（`#2563eb`）；深色模式採石板深藍頁底（`#0b1120`）、深灰卡片（`#111827`）與高對比藍（`#3b82f6`）。
+  - 透過 `src/styles/tokens.css` 集中定義 `--sh-*` Design Tokens 並同步覆寫 Element Plus `--el-*` 變數；引入 `element-plus/theme-chalk/dark/css-vars.css` 與 Tailwind v4 `@custom-variant dark (&:where(.dark, .dark *));`，搭配 `useTheme`（`@vueuse/core` `useDark`）於 `html.dark` 同步切換並持久化至 `localStorage`。
+- **4 層樣式治理紀律（杜絕 Class Soup）**：
+  1. **Design Tokens（`src/styles/tokens.css`）**：所有顏色、背景、邊框、圓角、側邊欄與頂部列尺寸集中於 CSS 變數，禁止在元件散落寫死色碼（如 `bg-slate-100`、`text-slate-900` 造成深色模式失效）。
+  2. **高頻版型與 UI 元件化（`src/components/`）**：優先以 `AppLayout`、`PageContainer`、`StatusTag`、`PermissionGuard`、`ThemeToggleButton` 封裝重複結構。
+  3. **語意化樣式類別（`src/styles/components.css`）**：會重複出現的小區塊以 `@layer components` 封裝為 `.sh-*` 類別。
+  4. **模板精簡紅線**：`.vue` 模板單一標籤的 Tailwind utility class 原則上 **不超過 4 個**（僅負責局部排版如 `flex items-center gap-3`、`mt-4`）；超過 5 個且具重複性者一律抽為共用元件或 `.sh-*` 語意類別。
+
+### 5. Composable 與共用元件開發規範（後續功能必遵守）
+- **表單提交**：所有新增／編輯／登入表單一律使用 `useFormAction`（`src/composables/useFormAction.ts`），禁止在 `.vue` 元件中重複手寫 `submitting = ref(false)` ＋ `try / catch` ＋ `for (const err of apiError.errors)` 樣板。
+- **一般非同步操作與二次確認**：一般按鈕操作使用 `useAsyncAction`；危險或重要確認操作（如停用部門、停權帳號、離職標記）一律使用 `useConfirmAction`（`src/composables/useConfirmAction.ts`），禁止每頁重複手寫 `ElMessageBox.confirm` ＋ `try / catch`。
+- **頁面骨架與狀態顯示**：所有登入後業務頁一律掛載於 `AppLayout` 之下並以 `PageContainer` 包裹；所有帳號／員工／部門狀態徽章一律使用 `StatusTag`。
+- **權限顯示與安全邊界**：`useAuthStore().hasPermission(code)` 與 `PermissionGuard` 僅用於 UI 顯示與互動體驗控制；**所有資料權限與防 IDOR 強制由後端驗證**（嚴守 L0 資安紅線）。
 
 ---
 

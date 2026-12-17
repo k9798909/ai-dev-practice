@@ -4,6 +4,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue'
 import { useFormAction } from '@/composables/useFormAction'
 import { sanitizeRedirectPath } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
@@ -61,13 +62,20 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <main class="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
-    <el-card class="w-full max-w-md rounded-2xl shadow-lg" shadow="always">
+  <main class="sh-auth-page">
+    <div class="sh-auth-toolbar">
+      <ThemeToggleButton />
+    </div>
+
+    <el-card class="sh-auth-card" shadow="never">
       <template #header>
         <div class="space-y-1 text-center">
-          <p class="text-xs font-semibold tracking-widest text-blue-600 uppercase">StaffHub</p>
-          <h1 class="text-2xl font-bold text-slate-900">企業內部員工系統</h1>
-          <p class="text-sm text-slate-500">請輸入您的員工帳號與密碼進行登入</p>
+          <div class="flex items-center justify-center gap-2">
+            <span class="sh-brand-mark">SH</span>
+            <span class="text-lg font-bold">StaffHub</span>
+          </div>
+          <h1 class="sh-page-title pt-2">企業內部員工系統</h1>
+          <p class="sh-page-subtitle">請輸入您的員工帳號與密碼進行登入</p>
         </div>
       </template>
 
