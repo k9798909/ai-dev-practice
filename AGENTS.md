@@ -8,6 +8,8 @@
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 
+> **省 Token 讀取原則**：一律**按需精讀**——先定位目標標題或行號區段，**嚴禁一次全文載入全部 ADR、無關舊 Spec 或整份大檔**；`PROGRESS.md` 僅保留目前階段、最近 5 筆重要里程碑與待辦（舊紀錄精簡收斂，避免滾胖）。
+
 | 層級 | 位置 | 用途 | 何時必讀 |
 | :--- | :--- | :--- | :--- |
 | **L0 紅線** | `.agents/rules/` | 協作流程、Git 權限、資安與工程底線 | **每次任務必遵守** |
@@ -25,9 +27,12 @@
 - **後端（`staffhub-backend/`）**：
   - 自動排版：`./mvnw spotless:apply`（Windows：`.\mvnw.cmd spotless:apply`）
   - 編譯與測試：`./mvnw test`（Windows：`.\mvnw.cmd test`，自動啟用 `test` Profile 連 `staffhub_test`）
-  - 完整驗證（測試＋打包＋格式檢查）：`./mvnw verify`（Windows：`.\mvnw.cmd verify`）
+  - 完整驗證（測試＋打包＋格式檢查）：`./mvnw verify`（Windows：`.\mvnw.cmd verify`，回報僅附結果摘要，避免貼上百行啟動 Log）
   - 啟動開發伺服器：`./mvnw spring-boot:run`（預設啟用 `dev` Profile 連 `staffhub_dev`）
 - **前端（`staffhub-frontend/`）**：
   - 開發伺服器：`npm run dev`
   - 型別檢查 / Lint / 單測 / 建置：`npm run type-check`、`npm run lint`、`npm run test:unit -- --run`、`npm run build`
-- **跨模組腳本**（`sync:api`、根目錄統一 `verify`）：待後續補齊
+- **AI 省 Token 分層驗證（零影響人類本機 Debug，不動測試設定檔）**：
+  - 開發迭代期定向跑單一測試：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -BackendTest 目標類別Test` 或 `-FrontendTest 目標.spec.ts`
+  - 交件／開 PR 前按異動端跑 1 次靜音全量回歸：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -Scope auto`
+- **跨模組腳本**（`sync:api`）：待後續補齊

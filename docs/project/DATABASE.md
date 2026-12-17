@@ -4,6 +4,8 @@
 > **同步鐵律**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）為資料庫執行真相；凡新增 Migration，**必須於同一個 PR 同步更新本檔**，確保 AI 與人類查閱時零落差。  
 > **規範依據**：[ADR-004（Schema 規範、無物理外鍵護欄與 Flyway 策略）](./adr/004-db-schema-and-migration.md)
 
+> **快速索引（省 Token 按需精讀）**：一、共用稽核與樂觀鎖欄位｜二、`V1` Spring Session（`SPRING_SESSION`、`SPRING_SESSION_ATTRIBUTES`）｜三、`V2` 認證與 RBAC（`users`、`roles`、`permissions`、`user_roles`、`role_permissions`）｜四、`V3` 組織部門樹（`departments`、`department_managers`）｜五、`V4` 員工主檔（`employees`）
+
 ### 閱讀與版本編號說明（`V1`、`V2`、`V3`… 是什麼？）
 - 本檔各章節標註的 **`V1`、`V2`、`V3`、`V4`** 對應 Flyway 的版控 SQL 檔版本號，命名固定為 **`V<遞增整數>__<snake_case英文描述>.sql`**（注意版本號與描述之間為**兩個底線 `__`**）：
   - `V1__init_spring_session.sql`（`Spec-002`）、`V2__init_auth_rbac.sql`（`Spec-002`）、`V3__init_departments.sql`（`Spec-003`）、`V4__init_employees.sql`（`Spec-004`）。
