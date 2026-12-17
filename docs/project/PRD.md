@@ -43,7 +43,7 @@
 
 ## 四、核心功能模組清單（垂直切片規劃）
 - [x] `Spec-001` 後端核心基礎設施（Spring Session JDBC、Security + SPA CSRF、統一 `ApiResponse`、TraceId、Spotless）
-- [ ] `Spec-002` Flyway 導入 ＋ 認證登入／登出與 RBAC 權限基底（`V1` 收編 Session 表、`V2` 帳號與 RBAC 表）
+- [x] `Spec-002` Flyway 導入 ＋ 認證登入／登出與 RBAC 權限基底（`V1` 收編 Session 表、`V2` 帳號與 RBAC 表；含 `CsrfCookieFilter` 與 Vue 3 前端認證頁）
 - [ ] `Spec-003` 組織部門樹（公司 → 處 → 組）與多主管指派管理（`V3` 組織與主管關聯表）
 - [ ] `Spec-004` 員工主檔管理 ＋ 階層資料範圍防越權查詢（`V4` 員工主檔表，整合員工／主管／HR／ADMIN 權限驗收）
 - [ ] *（Phase 2 視需求擴充：請假申請與簽核、公司公告、OpenAPI 前後端串接頁面等）*

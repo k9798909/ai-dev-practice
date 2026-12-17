@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1（`Spec-002` Flyway ＋ 認證登入／登出與 RBAC 實作與獨立審查完成，51 項測試全綠，待 Gate 3 驗收合併）。
+- **目前階段**：Phase 1（`Spec-002` 後端 Flyway／認證／RBAC、`CsrfCookieFilter` 安全強化、Vue 3 前端認證基底與 `ADR-005` 皆已合併 `master`，後端 53 項測試＋前端 40 項測試全綠；準備進入 `Spec-003` 組織部門樹）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 

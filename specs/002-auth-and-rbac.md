@@ -1,6 +1,6 @@
 # Spec-002：Flyway 導入、認證登入／登出與 RBAC 權限基底
 
-- **狀態**：已完成（獨立審查與修正完畢，50 項測試全綠，待 Gate 3 人類驗收與合併）
+- **狀態**：已完成並合併至 `master`（PR #3；延伸安全強化 PR #4 與前端串接 PR #5 均已合併）
 - **對應分支**：`feat/002-auth-and-rbac`
 - **相關文件（Single Source of Truth）**：
   - [PRD.md](../docs/project/PRD.md)（角色權限矩陣）
