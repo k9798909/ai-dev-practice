@@ -14,6 +14,7 @@ import {
   readCookie,
   registerErrorNotifier,
   registerUnauthorizedHandler,
+  shouldExposeTraceId,
 } from '../client'
 import { API_STATUS, type ApiResponse } from '../types'
 
@@ -469,5 +470,68 @@ describe('統一 API Client（Axios 實作：src/api/client.ts）', () => {
     await expect(apiClient.get('/api/protected')).rejects.toBeInstanceOf(ApiClientError)
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
     expect(errorNotifier).toHaveBeenCalledTimes(1)
+  })
+
+  it('shouldExposeTraceId 應對業務／輸入錯誤（01/02/03）與無 traceId 回傳 false，對系統／權限錯誤（403/404/500）回傳 true', () => {
+    expect(
+      shouldExposeTraceId(
+        new ApiClientError({
+          httpStatus: 200,
+          status: API_STATUS.NOT_FOUND,
+          message: '查無資料',
+          traceId: 'trace-01',
+        }),
+      ),
+    ).toBe(false)
+    expect(
+      shouldExposeTraceId(
+        new ApiClientError({
+          httpStatus: 200,
+          status: API_STATUS.VALIDATION_ERROR,
+          message: '參數驗證失敗',
+          traceId: 'trace-02',
+        }),
+      ),
+    ).toBe(false)
+    expect(
+      shouldExposeTraceId(
+        new ApiClientError({
+          httpStatus: 200,
+          status: API_STATUS.BUSINESS_ERROR,
+          message: '帳號或密碼錯誤',
+          traceId: 'trace-03',
+        }),
+      ),
+    ).toBe(false)
+    expect(
+      shouldExposeTraceId(
+        new ApiClientError({
+          httpStatus: 500,
+          status: API_STATUS.INTERNAL_ERROR,
+          message: '系統未預期錯誤',
+          traceId: '',
+        }),
+      ),
+    ).toBe(false)
+    expect(
+      shouldExposeTraceId(
+        new ApiClientError({
+          httpStatus: 500,
+          status: API_STATUS.INTERNAL_ERROR,
+          message: '系統未預期錯誤',
+          traceId: 'trace-500',
+        }),
+      ),
+    ).toBe(true)
+    expect(
+      shouldExposeTraceId(
+        new ApiClientError({
+          httpStatus: 403,
+          status: API_STATUS.FORBIDDEN,
+          message: '權限不足',
+          traceId: 'trace-403',
+        }),
+      ),
+    ).toBe(true)
   })
 })

@@ -126,7 +126,7 @@ describe('登入頁面（src/views/LoginView.vue）', () => {
     })
   })
 
-  it('後端回傳 status = "03" 業務錯誤（如帳密錯誤）時，應於 alert 區塊顯示錯誤訊息與追蹤碼', async () => {
+  it('後端回傳 status = "03" 業務錯誤（如帳密錯誤）時，應於 alert 區塊僅顯示錯誤訊息且不顯示追蹤碼', async () => {
     vi.spyOn(authApi, 'login').mockRejectedValueOnce(
       new ApiClientError({
         httpStatus: 200,
@@ -144,6 +144,28 @@ describe('登入頁面（src/views/LoginView.vue）', () => {
 
     const alertBox = wrapper.get('[data-testid="login-form-error"]')
     expect(alertBox.text()).toContain('帳號或密碼錯誤')
-    expect(alertBox.text()).toContain('trace-login-03')
+    expect(alertBox.text()).not.toContain('追蹤碼')
+    expect(alertBox.text()).not.toContain('trace-login-03')
+  })
+
+  it('後端回傳 HTTP 500 系統錯誤時，應於 alert 區塊同時顯示錯誤訊息與追蹤碼', async () => {
+    vi.spyOn(authApi, 'login').mockRejectedValueOnce(
+      new ApiClientError({
+        httpStatus: 500,
+        status: API_STATUS.INTERNAL_ERROR,
+        message: '系統發生未預期錯誤，請稍後再試',
+        traceId: 'trace-login-500',
+      }),
+    )
+
+    const { wrapper } = await mountLoginView()
+    await wrapper.get('#username').setValue('admin')
+    await wrapper.get('#password').setValue(crypto.randomUUID())
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const alertBox = wrapper.get('[data-testid="login-form-error"]')
+    expect(alertBox.text()).toContain('系統發生未預期錯誤，請稍後再試')
+    expect(alertBox.text()).toContain('追蹤碼：trace-login-500')
   })
 })

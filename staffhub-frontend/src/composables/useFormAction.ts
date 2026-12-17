@@ -1,7 +1,7 @@
 import { omit } from 'es-toolkit'
 import { ref, type Ref } from 'vue'
 
-import { ApiClientError } from '@/api/client'
+import { ApiClientError, shouldExposeTraceId } from '@/api/client'
 import { API_STATUS } from '@/api/types'
 
 /**
@@ -72,7 +72,7 @@ export function useAsyncAction<TArgs extends unknown[], TResult>(
     } catch (error) {
       if (error instanceof ApiClientError) {
         errorMessage.value = error.message
-        traceId.value = error.traceId
+        traceId.value = shouldExposeTraceId(error) ? error.traceId : ''
       } else {
         errorMessage.value = '操作失敗，請稍後再試'
       }
@@ -134,7 +134,7 @@ export function useFormAction<TArgs extends unknown[], TResult>(
       return await action(...args)
     } catch (error) {
       if (error instanceof ApiClientError) {
-        traceId.value = error.traceId
+        traceId.value = shouldExposeTraceId(error) ? error.traceId : ''
         if (error.status === API_STATUS.VALIDATION_ERROR && error.errors.length > 0) {
           fieldErrors.value = mapFieldErrors(error)
         } else {

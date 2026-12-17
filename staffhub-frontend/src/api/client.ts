@@ -62,6 +62,26 @@ export class ApiClientError extends Error {
 }
 
 /**
+ * 預期內業務／輸入層錯誤狀態碼（查無資料 "01"、參數驗證 "02"、業務規則 "03"）。
+ * 此類錯誤屬正常業務提示，UI 僅呈現友善訊息，不對使用者暴露技術性追蹤碼（原始 traceId 仍保留於 ApiClientError 與網路層供除錯）。
+ */
+const BUSINESS_ERROR_STATUSES: ReadonlySet<string> = new Set([
+  API_STATUS.NOT_FOUND,
+  API_STATUS.VALIDATION_ERROR,
+  API_STATUS.BUSINESS_ERROR,
+])
+
+/**
+ * 判斷錯誤是否需於 UI 呈現追蹤碼（僅系統／權限／路由等非業務預期錯誤顯示）。
+ *
+ * @param error 統一 API Client 錯誤物件
+ * @returns 是否應向使用者顯示 traceId
+ */
+export function shouldExposeTraceId(error: ApiClientError): boolean {
+  return Boolean(error.traceId) && !BUSINESS_ERROR_STATUSES.has(error.status)
+}
+
+/**
  * 收到 HTTP 401 或信封 status = "401" 時執行的全域未授權回呼。
  */
 export type UnauthorizedHandler = () => void | Promise<void>

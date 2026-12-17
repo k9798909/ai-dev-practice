@@ -99,7 +99,7 @@ describe('二次確認操作 Composable（src/composables/useConfirmAction.ts）
     expect(nullConfirm.loading.value).toBe(false)
   })
 
-  it('action 拋出 ApiClientError 時不得觸發 ElMessage.success，且應記錄 errorMessage 與 traceId', async () => {
+  it('action 拋出業務錯誤（status = "03"）時不得觸發 ElMessage.success，僅記錄 errorMessage 且不暴露 traceId', async () => {
     vi.spyOn(ElMessageBox, 'confirm').mockResolvedValueOnce({
       value: '',
       action: 'confirm',
@@ -129,7 +129,41 @@ describe('二次確認操作 Composable（src/composables/useConfirmAction.ts）
     expect(failingAction).toHaveBeenCalledTimes(1)
     expect(successSpy).not.toHaveBeenCalled()
     expect(errorMessage.value).toBe('該部門尚有在職員工，無法停用')
-    expect(traceId.value).toBe('trace-confirm-biz-03')
+    expect(traceId.value).toBe('')
+    expect(loading.value).toBe(false)
+  })
+
+  it('action 拋出系統錯誤（HTTP 500）時不得觸發 ElMessage.success，且應保留 errorMessage 與 traceId', async () => {
+    vi.spyOn(ElMessageBox, 'confirm').mockResolvedValueOnce({
+      value: '',
+      action: 'confirm',
+    } as MessageBoxData)
+    const successSpy = vi.spyOn(ElMessage, 'success')
+    const failingAction = vi.fn<() => Promise<void>>(async () => {
+      throw new ApiClientError({
+        httpStatus: 500,
+        status: API_STATUS.INTERNAL_ERROR,
+        message: '系統發生未預期錯誤，請稍後再試',
+        traceId: 'trace-confirm-500',
+      })
+    })
+
+    const { execute, loading, errorMessage, traceId } = useConfirmAction(
+      {
+        title: '停用部門',
+        message: '確定要停用此部門嗎？',
+        successMessage: '已成功停用部門',
+      },
+      failingAction,
+    )
+
+    const result = await execute()
+
+    expect(result).toBeUndefined()
+    expect(failingAction).toHaveBeenCalledTimes(1)
+    expect(successSpy).not.toHaveBeenCalled()
+    expect(errorMessage.value).toBe('系統發生未預期錯誤，請稍後再試')
+    expect(traceId.value).toBe('trace-confirm-500')
     expect(loading.value).toBe(false)
   })
 })
