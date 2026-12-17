@@ -2,7 +2,6 @@ package com.staffhub.department.mapper;
 
 import com.staffhub.department.entity.Department;
 import com.staffhub.department.enums.DepartmentStatus;
-import com.staffhub.department.enums.DepartmentUnitType;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -58,57 +57,26 @@ public interface DepartmentMapper {
     long countActiveChildrenByParentId(@Param("parentId") Long parentId);
 
     /**
-     * 新增一筆組織單位紀錄。
+     * 新增一筆組織單位紀錄（成功後自動回填 {@code department.id}）。
      *
-     * @param code      組織代碼
-     * @param name      組織名稱
-     * @param unitType  組織層級
-     * @param parentId  上層組織單位 ID（公司為 {@code null}）
-     * @param status    初始業務狀態
-     * @param createdBy 建立者帳號 ID（系統初始化時可為 {@code null}）
-     * @param updatedBy 最後修改者帳號 ID（系統初始化時可為 {@code null}）
+     * @param department 待新增之組織單位實體（須設定 {@code code}、{@code name}、{@code unitType}、{@code parentId}、{@code status}、{@code createdBy}、{@code updatedBy}）
      * @return 受影響筆數
      */
-    int insert(
-            @Param("code") String code,
-            @Param("name") String name,
-            @Param("unitType") DepartmentUnitType unitType,
-            @Param("parentId") Long parentId,
-            @Param("status") DepartmentStatus status,
-            @Param("createdBy") Long createdBy,
-            @Param("updatedBy") Long updatedBy);
+    int insert(Department department);
 
     /**
      * 透過樂觀鎖更新組織單位之代碼、名稱與上層歸屬（同時遞增 {@code version} 並更新 {@code updated_at}／{@code updated_by}）。
      *
-     * @param id        組織單位主鍵 ID
-     * @param code      新組織代碼
-     * @param name      新組織名稱
-     * @param parentId  新上層組織單位 ID（公司為 {@code null}）
-     * @param version   預期樂觀鎖版本號
-     * @param updatedBy 操作者帳號 ID
+     * @param department 含目標主鍵、更新欄位、預期 {@code version} 與 {@code updatedBy} 之實體
      * @return 受影響筆數（{@code 0} 表示樂觀鎖衝突或資料不存在）
      */
-    int updateWithOptimisticLock(
-            @Param("id") Long id,
-            @Param("code") String code,
-            @Param("name") String name,
-            @Param("parentId") Long parentId,
-            @Param("version") Long version,
-            @Param("updatedBy") Long updatedBy);
+    int updateWithOptimisticLock(Department department);
 
     /**
      * 透過樂觀鎖更新組織單位之業務狀態（同時遞增 {@code version} 並更新 {@code updated_at}／{@code updated_by}）。
      *
-     * @param id        組織單位主鍵 ID
-     * @param status    目標業務狀態
-     * @param version   預期樂觀鎖版本號
-     * @param updatedBy 操作者帳號 ID
+     * @param department 含目標主鍵、目標 {@code status}、預期 {@code version} 與 {@code updatedBy} 之實體
      * @return 受影響筆數（{@code 0} 表示樂觀鎖衝突或資料不存在）
      */
-    int updateStatusWithOptimisticLock(
-            @Param("id") Long id,
-            @Param("status") DepartmentStatus status,
-            @Param("version") Long version,
-            @Param("updatedBy") Long updatedBy);
+    int updateStatusWithOptimisticLock(Department department);
 }

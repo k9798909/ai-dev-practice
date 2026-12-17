@@ -2,7 +2,6 @@ package com.staffhub.department.seed;
 
 import com.staffhub.department.entity.Department;
 import com.staffhub.department.enums.DepartmentStatus;
-import com.staffhub.department.enums.DepartmentUnitType;
 import com.staffhub.department.mapper.DepartmentMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,8 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -49,20 +46,25 @@ class DevDepartmentDataSeederTest {
 
         when(departmentMapper.findByCode(anyString()))
                 .thenAnswer(inv -> Optional.ofNullable(stored.get(inv.getArgument(0))));
-        when(departmentMapper.insert(
-                        anyString(), anyString(), any(), any(), eq(DepartmentStatus.ACTIVE), isNull(), isNull()))
+        when(departmentMapper.insert(any(Department.class)))
                 .thenAnswer(inv -> {
-                    String code = inv.getArgument(0);
-                    String name = inv.getArgument(1);
-                    DepartmentUnitType unitType = inv.getArgument(2);
-                    Long parentId = inv.getArgument(3);
+                    Department input = inv.getArgument(0);
                     long id = stored.size() + 1L;
                     LocalDateTime now = LocalDateTime.now();
+                    input.setId(id);
                     stored.put(
-                            code,
-                            new Department(
-                                    id, code, name, unitType, parentId, DepartmentStatus.ACTIVE, 0L, now, now, null,
-                                    null));
+                            input.getCode(),
+                            Department.builder()
+                                    .id(id)
+                                    .code(input.getCode())
+                                    .name(input.getName())
+                                    .unitType(input.getUnitType())
+                                    .parentId(input.getParentId())
+                                    .status(input.getStatus())
+                                    .version(0L)
+                                    .createdAt(now)
+                                    .updatedAt(now)
+                                    .build());
                     return 1;
                 });
 
@@ -70,16 +72,16 @@ class DevDepartmentDataSeederTest {
         // 第二次執行應全部略過，確保冪等
         seeder.run(new DefaultApplicationArguments());
 
-        verify(departmentMapper, times(7))
-                .insert(anyString(), anyString(), any(), any(), eq(DepartmentStatus.ACTIVE), isNull(), isNull());
+        verify(departmentMapper, times(7)).insert(any(Department.class));
 
         assertEquals(7, stored.size());
-        assertNull(stored.get("HQ").parentId());
-        assertEquals(stored.get("HQ").id(), stored.get("HR-DIV").parentId());
-        assertEquals(stored.get("HQ").id(), stored.get("RD-DIV").parentId());
-        assertEquals(stored.get("HR-DIV").id(), stored.get("HR-REC").parentId());
-        assertEquals(stored.get("HR-DIV").id(), stored.get("HR-COMP").parentId());
-        assertEquals(stored.get("RD-DIV").id(), stored.get("RD-BE").parentId());
-        assertEquals(stored.get("RD-DIV").id(), stored.get("RD-FE").parentId());
+        assertEquals(DepartmentStatus.ACTIVE, stored.get("HQ").getStatus());
+        assertNull(stored.get("HQ").getParentId());
+        assertEquals(stored.get("HQ").getId(), stored.get("HR-DIV").getParentId());
+        assertEquals(stored.get("HQ").getId(), stored.get("RD-DIV").getParentId());
+        assertEquals(stored.get("HR-DIV").getId(), stored.get("HR-REC").getParentId());
+        assertEquals(stored.get("HR-DIV").getId(), stored.get("HR-COMP").getParentId());
+        assertEquals(stored.get("RD-DIV").getId(), stored.get("RD-BE").getParentId());
+        assertEquals(stored.get("RD-DIV").getId(), stored.get("RD-FE").getParentId());
     }
 }

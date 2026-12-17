@@ -87,8 +87,8 @@ class DepartmentIntegrationTest {
 
         // 驗證資料庫 created_by 與 updated_by 寫入操作者 users.id
         Department storedCompanyA = departmentMapper.findById(companyAId).orElseThrow();
-        assertEquals(101L, storedCompanyA.createdBy());
-        assertEquals(101L, storedCompanyA.updatedBy());
+        assertEquals(101L, storedCompanyA.getCreatedBy());
+        assertEquals(101L, storedCompanyA.getUpdatedBy());
 
         // 2. 建立兩個處與一個組
         JsonNode rdDiv = createDepartment(hrUser, prefix + "-RD", "研發處", "DIVISION", companyAId);
@@ -124,8 +124,8 @@ class DepartmentIntegrationTest {
 
         // 驗證 updated_by 更新為 202L，created_by 維持 101L
         Department storedTeam = departmentMapper.findById(beTeamId).orElseThrow();
-        assertEquals(101L, storedTeam.createdBy());
-        assertEquals(202L, storedTeam.updatedBy());
+        assertEquals(101L, storedTeam.getCreatedBy());
+        assertEquals(202L, storedTeam.getUpdatedBy());
 
         // 4. 查詢組織樹，驗證三層巢狀與 code ASC 排序
         MvcResult treeResult = mockMvc.perform(get("/api/departments/tree").with(user(employeePrincipal(303L))))

@@ -41,15 +41,15 @@ public record DepartmentResponse(
      */
     public static DepartmentResponse from(Department department, String parentName) {
         return new DepartmentResponse(
-                department.id(),
-                department.code(),
-                department.name(),
-                department.unitType(),
-                department.parentId(),
+                department.getId(),
+                department.getCode(),
+                department.getName(),
+                department.getUnitType(),
+                department.getParentId(),
                 parentName,
-                department.status(),
-                department.version(),
-                department.createdAt(),
-                department.updatedAt());
+                department.getStatus(),
+                department.getVersion(),
+                department.getCreatedAt(),
+                department.getUpdatedAt());
     }
 }

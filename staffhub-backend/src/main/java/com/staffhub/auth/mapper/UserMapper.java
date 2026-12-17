@@ -1,7 +1,6 @@
 package com.staffhub.auth.mapper;
 
 import com.staffhub.auth.entity.UserRecord;
-import com.staffhub.auth.enums.UserStatus;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -59,17 +58,12 @@ public interface UserMapper {
     int updateLastLoginAt(@Param("id") Long id);
 
     /**
-     * 新增一筆系統登入帳號紀錄。
+     * 新增一筆系統登入帳號紀錄（成功後自動回填 {@code user.id}）。
      *
-     * @param username     登入帳號
-     * @param passwordHash BCrypt 密碼雜湊值
-     * @param status       初始帳號狀態
+     * @param user 待新增之帳號實體（須設定 {@code username}、{@code passwordHash}、{@code status}）
      * @return 受影響資料筆數
      */
-    int insertUser(
-            @Param("username") String username,
-            @Param("passwordHash") String passwordHash,
-            @Param("status") UserStatus status);
+    int insertUser(UserRecord user);
 
     /**
      * 寫入一筆帳號與角色的邏輯關聯紀錄（呼叫前須於交易內透過 {@link RoleMapper} 確認角色父紀錄存在）。

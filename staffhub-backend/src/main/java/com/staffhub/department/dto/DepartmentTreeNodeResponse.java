@@ -42,15 +42,15 @@ public record DepartmentTreeNodeResponse(
      */
     public static DepartmentTreeNodeResponse from(Department department, List<DepartmentTreeNodeResponse> children) {
         return new DepartmentTreeNodeResponse(
-                department.id(),
-                department.code(),
-                department.name(),
-                department.unitType(),
-                department.parentId(),
-                department.status(),
-                department.version(),
-                department.createdAt(),
-                department.updatedAt(),
+                department.getId(),
+                department.getCode(),
+                department.getName(),
+                department.getUnitType(),
+                department.getParentId(),
+                department.getStatus(),
+                department.getVersion(),
+                department.getCreatedAt(),
+                department.getUpdatedAt(),
                 children == null ? List.of() : List.copyOf(children));
     }
 }

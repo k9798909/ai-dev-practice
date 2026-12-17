@@ -1,41 +1,33 @@
 package com.staffhub.auth.entity;
 
 import com.staffhub.auth.enums.UserStatus;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 
 /**
- * 對應 {@code users} 資料表的不可變查詢模型。
+ * 對應 {@code users} 資料表的持久化實體模型。
  *
- * <p>僅供後端認證與權限服務內部讀取使用，嚴禁直接作為 Controller 對外回傳 DTO，以免外洩 {@code passwordHash}。
- *
- * @param id           帳號技術主鍵 ID
- * @param username     登入帳號
- * @param passwordHash BCrypt 密碼雜湊值（僅供認證比對，嚴禁輸出至 DTO 或日誌）
- * @param status       帳號安全狀態
- * @param lastLoginAt  最後成功登入時間（台灣時間 {@code Asia/Taipei}，尚未登入過時為 {@code null}）
- * @param version      樂觀鎖版本號
- * @param createdAt    資料建立時間（台灣時間 {@code Asia/Taipei}）
- * @param updatedAt    最後修改時間（台灣時間 {@code Asia/Taipei}）
+ * <p>僅供後端認證與權限服務內部讀寫使用（支援 MyBatis 物件參數綁定與 {@code useGeneratedKeys} 主鍵回填），
+ * 嚴禁直接作為 Controller 對外回傳 DTO，並透過 {@code @ToString(exclude = "passwordHash")} 避免日誌洩漏密碼雜湊。
  */
-public record UserRecord(
-        Long id,
-        String username,
-        String passwordHash,
-        UserStatus status,
-        LocalDateTime lastLoginAt,
-        Long version,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString(exclude = "passwordHash")
+public class UserRecord {
 
-    /**
-     * 覆寫字串表示法，避免誤記日誌時洩漏 {@code passwordHash}。
-     *
-     * @return 遮蔽密碼雜湊後的摘要字串
-     */
-    @Override
-    public String toString() {
-        return "UserRecord[id=" + id + ", username=" + username + ", status=" + status + ", lastLoginAt="
-                + lastLoginAt + "]";
-    }
+    private Long id;
+    private String username;
+    private String passwordHash;
+    private UserStatus status;
+    private LocalDateTime lastLoginAt;
+    private Long version;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

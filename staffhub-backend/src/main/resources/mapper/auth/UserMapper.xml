@@ -5,16 +5,14 @@
 <mapper namespace="com.staffhub.auth.mapper.UserMapper">
 
     <resultMap id="UserRecordResultMap" type="com.staffhub.auth.entity.UserRecord">
-        <constructor>
-            <idArg column="id" javaType="java.lang.Long"/>
-            <arg column="username" javaType="java.lang.String"/>
-            <arg column="password_hash" javaType="java.lang.String"/>
-            <arg column="status" javaType="com.staffhub.auth.enums.UserStatus"/>
-            <arg column="last_login_at" javaType="java.time.LocalDateTime"/>
-            <arg column="version" javaType="java.lang.Long"/>
-            <arg column="created_at" javaType="java.time.LocalDateTime"/>
-            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
-        </constructor>
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="status" property="status"/>
+        <result column="last_login_at" property="lastLoginAt"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
     </resultMap>
 
     <sql id="UserColumns">
@@ -66,7 +64,7 @@
         WHERE id = #{id}
     </update>
 
-    <insert id="insertUser">
+    <insert id="insertUser" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO users (username, password_hash, status)
         VALUES (#{username}, #{passwordHash}, #{status})
     </insert>

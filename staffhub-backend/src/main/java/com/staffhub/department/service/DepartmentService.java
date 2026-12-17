@@ -62,7 +62,7 @@ public class DepartmentService {
         Department department = departmentMapper
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此組織單位"));
-        if (!canManageDepartments && department.status() != DepartmentStatus.ACTIVE) {
+        if (!canManageDepartments && department.getStatus() != DepartmentStatus.ACTIVE) {
             throw new ResourceNotFoundException("查無此組織單位");
         }
         return toResponse(department);
@@ -82,23 +82,25 @@ public class DepartmentService {
         }
 
         Department parent = validateParentForCreate(request.unitType(), request.parentId());
+        Department toInsert = Department.builder()
+                .code(request.code())
+                .name(request.name())
+                .unitType(request.unitType())
+                .parentId(request.parentId())
+                .status(DepartmentStatus.ACTIVE)
+                .createdBy(operatorUserId)
+                .updatedBy(operatorUserId)
+                .build();
         try {
-            departmentMapper.insert(
-                    request.code(),
-                    request.name(),
-                    request.unitType(),
-                    request.parentId(),
-                    DepartmentStatus.ACTIVE,
-                    operatorUserId,
-                    operatorUserId);
+            departmentMapper.insert(toInsert);
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("組織代碼已存在：" + request.code());
         }
 
         Department created = departmentMapper
-                .findByCode(request.code())
+                .findById(toInsert.getId())
                 .orElseThrow(() -> new IllegalStateException("建立組織單位後無法讀回資料：" + request.code()));
-        return DepartmentResponse.from(created, parent == null ? null : parent.name());
+        return DepartmentResponse.from(created, parent == null ? null : parent.getName());
     }
 
     /**
@@ -117,17 +119,24 @@ public class DepartmentService {
 
         departmentMapper
                 .findByCode(request.code())
-                .filter(other -> !other.id().equals(id))
+                .filter(other -> !other.getId().equals(id))
                 .ifPresent(other -> {
                     throw new BusinessException("組織代碼已存在：" + request.code());
                 });
 
         validateParentForUpdate(existing, request.parentId());
 
+        Department toUpdate = Department.builder()
+                .id(id)
+                .code(request.code())
+                .name(request.name())
+                .parentId(request.parentId())
+                .version(request.version())
+                .updatedBy(operatorUserId)
+                .build();
         int updatedRows;
         try {
-            updatedRows = departmentMapper.updateWithOptimisticLock(
-                    id, request.code(), request.name(), request.parentId(), request.version(), operatorUserId);
+            updatedRows = departmentMapper.updateWithOptimisticLock(toUpdate);
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("組織代碼已存在：" + request.code());
         }
@@ -158,28 +167,33 @@ public class DepartmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("查無此組織單位"));
 
         if (request.status() == DepartmentStatus.INACTIVE) {
-            if (existing.status() == DepartmentStatus.INACTIVE) {
+            if (existing.getStatus() == DepartmentStatus.INACTIVE) {
                 throw new BusinessException("該單位目前已為停用狀態");
             }
             if (departmentMapper.countActiveChildrenByParentId(id) > 0) {
                 throw new BusinessException("請先停用所有下層運作中的單位");
             }
         } else {
-            if (existing.status() == DepartmentStatus.ACTIVE) {
+            if (existing.getStatus() == DepartmentStatus.ACTIVE) {
                 throw new BusinessException("該單位目前已為啟用狀態");
             }
-            if (existing.parentId() != null) {
+            if (existing.getParentId() != null) {
                 Department parent = departmentMapper
-                        .findById(existing.parentId())
+                        .findById(existing.getParentId())
                         .orElseThrow(() -> new BusinessException("上層組織單位不存在，無法重新啟用"));
-                if (parent.status() != DepartmentStatus.ACTIVE) {
+                if (parent.getStatus() != DepartmentStatus.ACTIVE) {
                     throw new BusinessException("請先啟用上層組織單位");
                 }
             }
         }
 
-        int updatedRows = departmentMapper.updateStatusWithOptimisticLock(
-                id, request.status(), request.version(), operatorUserId);
+        Department statusUpdate = Department.builder()
+                .id(id)
+                .status(request.status())
+                .version(request.version())
+                .updatedBy(operatorUserId)
+                .build();
+        int updatedRows = departmentMapper.updateStatusWithOptimisticLock(statusUpdate);
         if (updatedRows == 0) {
             throw new BusinessException("資料已被其他人修改，請重新整理後再試");
         }
@@ -218,15 +232,15 @@ public class DepartmentService {
         Department parent = departmentMapper
                 .findById(parentId)
                 .orElseThrow(() -> new BusinessException("上層組織單位不存在"));
-        if (parent.status() != DepartmentStatus.ACTIVE) {
+        if (parent.getStatus() != DepartmentStatus.ACTIVE) {
             throw new BusinessException("上層組織單位已停用，無法於其下新增子單位");
         }
-        treeResolver.validateHierarchy(unitType, parent.unitType());
+        treeResolver.validateHierarchy(unitType, parent.getUnitType());
         return parent;
     }
 
     private void validateParentForUpdate(Department existing, Long targetParentId) {
-        if (existing.unitType() == DepartmentUnitType.COMPANY) {
+        if (existing.getUnitType() == DepartmentUnitType.COMPANY) {
             if (targetParentId != null) {
                 throw new BusinessException("公司（COMPANY）為最上層組織，不可指定上層單位");
             }
@@ -237,30 +251,30 @@ public class DepartmentService {
             throw new BusinessException("非公司層級必須指定上層組織單位");
         }
 
-        if (Objects.equals(existing.parentId(), targetParentId)) {
+        if (Objects.equals(existing.getParentId(), targetParentId)) {
             return;
         }
 
         Department targetParent = departmentMapper
                 .findById(targetParentId)
                 .orElseThrow(() -> new BusinessException("目標上層組織單位不存在"));
-        if (targetParent.status() != DepartmentStatus.ACTIVE) {
+        if (targetParent.getStatus() != DepartmentStatus.ACTIVE) {
             throw new BusinessException("目標上層組織單位已停用，無法搬移至其下");
         }
-        treeResolver.validateHierarchy(existing.unitType(), targetParent.unitType());
+        treeResolver.validateHierarchy(existing.getUnitType(), targetParent.getUnitType());
 
         // 透過領域工具執行防環防線，避免任何情境下形成自身或子孫循環關聯
-        if (treeResolver.isDescendantOrSelf(departmentMapper.findAll(), existing.id(), targetParentId)) {
+        if (treeResolver.isDescendantOrSelf(departmentMapper.findAll(), existing.getId(), targetParentId)) {
             throw new BusinessException("不可將組織單位搬移至自身或下層子單位底下");
         }
     }
 
     private DepartmentResponse toResponse(Department department) {
         String parentName = null;
-        if (department.parentId() != null) {
+        if (department.getParentId() != null) {
             parentName = departmentMapper
-                    .findById(department.parentId())
-                    .map(Department::name)
+                    .findById(department.getParentId())
+                    .map(Department::getName)
                     .orElse(null);
         }
         return DepartmentResponse.from(department, parentName);

@@ -22,8 +22,8 @@ import java.util.Set;
 public class DepartmentTreeResolver {
 
     private static final Comparator<Department> STABLE_ORDER = Comparator.comparing(
-                    Department::code, Comparator.nullsLast(String::compareTo))
-            .thenComparing(Department::id, Comparator.nullsLast(Long::compareTo));
+                    Department::getCode, Comparator.nullsLast(String::compareTo))
+            .thenComparing(Department::getId, Comparator.nullsLast(Long::compareTo));
 
     /**
      * 將平面組織單位清單組裝為階層樹狀結構，並確保每一層級皆依 {@code code ASC, id ASC} 穩定排序。
@@ -44,18 +44,18 @@ public class DepartmentTreeResolver {
 
         Map<Long, Department> nodeById = new HashMap<>(sorted.size());
         for (Department dept : sorted) {
-            if (dept != null && dept.id() != null) {
-                nodeById.put(dept.id(), dept);
+            if (dept != null && dept.getId() != null) {
+                nodeById.put(dept.getId(), dept);
             }
         }
 
         Map<Long, List<Department>> childrenByParentId = new HashMap<>();
         List<Department> roots = new ArrayList<>();
         for (Department dept : sorted) {
-            if (dept == null || dept.id() == null) {
+            if (dept == null || dept.getId() == null) {
                 continue;
             }
-            Long parentId = dept.parentId();
+            Long parentId = dept.getParentId();
             // 無上層或上層不存在於目前清單中（例如孤兒節點）時，安全歸入頂層
             if (parentId == null || !nodeById.containsKey(parentId)) {
                 roots.add(dept);
@@ -98,8 +98,8 @@ public class DepartmentTreeResolver {
 
         Map<Long, Long> parentById = new HashMap<>(flatList.size());
         for (Department dept : flatList) {
-            if (dept != null && dept.id() != null) {
-                parentById.put(dept.id(), dept.parentId());
+            if (dept != null && dept.getId() != null) {
+                parentById.put(dept.getId(), dept.getParentId());
             }
         }
 
@@ -147,10 +147,10 @@ public class DepartmentTreeResolver {
     private DepartmentTreeNodeResponse expandNode(
             Department current, Map<Long, List<Department>> childrenByParentId, Set<Long> visited) {
         // 防環守衛：已展開過的節點直接跳過，杜絕異常循環資料導致無窮遞迴
-        if (!visited.add(current.id())) {
+        if (!visited.add(current.getId())) {
             return null;
         }
-        List<Department> directChildren = childrenByParentId.get(current.id());
+        List<Department> directChildren = childrenByParentId.get(current.getId());
         if (directChildren == null || directChildren.isEmpty()) {
             return DepartmentTreeNodeResponse.from(current, List.of());
         }

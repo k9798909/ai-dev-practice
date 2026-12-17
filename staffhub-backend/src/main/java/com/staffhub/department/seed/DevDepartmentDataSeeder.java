@@ -42,25 +42,25 @@ public class DevDepartmentDataSeeder implements ApplicationRunner {
             createdCount++;
         }
 
-        SeedResult hrDiv = seedIfAbsent("HR-DIV", "人資處", DepartmentUnitType.DIVISION, hq.department().id());
+        SeedResult hrDiv = seedIfAbsent("HR-DIV", "人資處", DepartmentUnitType.DIVISION, hq.department().getId());
         if (hrDiv.created()) {
             createdCount++;
         }
-        if (seedIfAbsent("HR-REC", "招募組", DepartmentUnitType.TEAM, hrDiv.department().id()).created()) {
+        if (seedIfAbsent("HR-REC", "招募組", DepartmentUnitType.TEAM, hrDiv.department().getId()).created()) {
             createdCount++;
         }
-        if (seedIfAbsent("HR-COMP", "薪酬組", DepartmentUnitType.TEAM, hrDiv.department().id()).created()) {
+        if (seedIfAbsent("HR-COMP", "薪酬組", DepartmentUnitType.TEAM, hrDiv.department().getId()).created()) {
             createdCount++;
         }
 
-        SeedResult rdDiv = seedIfAbsent("RD-DIV", "研發處", DepartmentUnitType.DIVISION, hq.department().id());
+        SeedResult rdDiv = seedIfAbsent("RD-DIV", "研發處", DepartmentUnitType.DIVISION, hq.department().getId());
         if (rdDiv.created()) {
             createdCount++;
         }
-        if (seedIfAbsent("RD-BE", "後端組", DepartmentUnitType.TEAM, rdDiv.department().id()).created()) {
+        if (seedIfAbsent("RD-BE", "後端組", DepartmentUnitType.TEAM, rdDiv.department().getId()).created()) {
             createdCount++;
         }
-        if (seedIfAbsent("RD-FE", "前端組", DepartmentUnitType.TEAM, rdDiv.department().id()).created()) {
+        if (seedIfAbsent("RD-FE", "前端組", DepartmentUnitType.TEAM, rdDiv.department().getId()).created()) {
             createdCount++;
         }
 
@@ -76,7 +76,14 @@ public class DevDepartmentDataSeeder implements ApplicationRunner {
                 .findByCode(code)
                 .map(existing -> new SeedResult(existing, false))
                 .orElseGet(() -> {
-                    departmentMapper.insert(code, name, unitType, parentId, DepartmentStatus.ACTIVE, null, null);
+                    Department toInsert = Department.builder()
+                            .code(code)
+                            .name(name)
+                            .unitType(unitType)
+                            .parentId(parentId)
+                            .status(DepartmentStatus.ACTIVE)
+                            .build();
+                    departmentMapper.insert(toInsert);
                     Department created = departmentMapper
                             .findByCode(code)
                             .orElseThrow(() -> new IllegalStateException("Failed to load newly seeded department: " + code));

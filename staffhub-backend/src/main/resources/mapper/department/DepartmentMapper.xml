@@ -5,19 +5,17 @@
 <mapper namespace="com.staffhub.department.mapper.DepartmentMapper">
 
     <resultMap id="DepartmentResultMap" type="com.staffhub.department.entity.Department">
-        <constructor>
-            <idArg column="id" javaType="java.lang.Long"/>
-            <arg column="code" javaType="java.lang.String"/>
-            <arg column="name" javaType="java.lang.String"/>
-            <arg column="unit_type" javaType="com.staffhub.department.enums.DepartmentUnitType"/>
-            <arg column="parent_id" javaType="java.lang.Long"/>
-            <arg column="status" javaType="com.staffhub.department.enums.DepartmentStatus"/>
-            <arg column="version" javaType="java.lang.Long"/>
-            <arg column="created_at" javaType="java.time.LocalDateTime"/>
-            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
-            <arg column="created_by" javaType="java.lang.Long"/>
-            <arg column="updated_by" javaType="java.lang.Long"/>
-        </constructor>
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="unit_type" property="unitType"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="status" property="status"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
     </resultMap>
 
     <sql id="DepartmentColumns">
@@ -70,7 +68,7 @@
           AND status = 'ACTIVE'
     </select>
 
-    <insert id="insert">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO departments (
             code,
             name,

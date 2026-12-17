@@ -81,11 +81,16 @@ public class DevDataSeeder implements ApplicationRunner {
                 .orElseThrow(() -> new IllegalStateException("Missing required initial role in database: " + roleCode));
 
         String passwordHash = passwordEncoder.encode(defaultPassword);
-        userMapper.insertUser(username, passwordHash, UserStatus.ACTIVE);
+        UserRecord newUser = UserRecord.builder()
+                .username(username)
+                .passwordHash(passwordHash)
+                .status(UserStatus.ACTIVE)
+                .build();
+        userMapper.insertUser(newUser);
         UserRecord createdUser = userMapper
                 .findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("Failed to load newly seeded user: " + username));
-        userMapper.insertUserRole(createdUser.id(), roleId);
+        userMapper.insertUserRole(createdUser.getId(), roleId);
         return true;
     }
 
