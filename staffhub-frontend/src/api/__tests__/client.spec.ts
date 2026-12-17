@@ -1,9 +1,16 @@
+import {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   apiClient,
   ApiClientError,
   apiRequest,
+  httpClient,
   readCookie,
   registerUnauthorizedHandler,
 } from '../client'
@@ -17,43 +24,65 @@ function clearXsrfCookie(): void {
 }
 
 /**
- * 建立模擬 JSON Response 物件（對齊 ADR-003 五欄位信封與 X-Trace-Id 標頭）。
+ * 建立模擬 Axios Response（對齊 ADR-003 五欄位信封與 X-Trace-Id 標頭）。
  */
-function createJsonResponse<T>(
+function createAxiosResponse<T>(
+  config: InternalAxiosRequestConfig,
   body: ApiResponse<T>,
   httpStatus = 200,
-  extraHeaders: Record<string, string> = {},
-): Response {
-  return new Response(JSON.stringify(body), {
+): AxiosResponse<ApiResponse<T>> {
+  return {
+    data: body,
     status: httpStatus,
-    headers: {
+    statusText: httpStatus === 200 ? 'OK' : 'Error',
+    headers: AxiosHeaders.from({
       'Content-Type': 'application/json',
       'X-Trace-Id': body.traceId,
-      ...extraHeaders,
-    },
-  })
+    }),
+    config,
+  }
 }
 
-describe('統一 API Client（src/api/client.ts）', () => {
-  const fetchMock = vi.fn<typeof fetch>()
+/**
+ * 建立帶 HTTP 錯誤回應的模擬 AxiosError（模擬 Axios 收到 401 / 403 / 500 行為）。
+ */
+function createHttpAxiosError<T>(
+  config: InternalAxiosRequestConfig,
+  body: ApiResponse<T>,
+  httpStatus: number,
+): AxiosError<ApiResponse<T>> {
+  const response = createAxiosResponse(config, body, httpStatus)
+  return new AxiosError(
+    `Request failed with status code ${httpStatus}`,
+    AxiosError.ERR_BAD_REQUEST,
+    config,
+    undefined,
+    response,
+  )
+}
+
+describe('統一 API Client（Axios 實作：src/api/client.ts）', () => {
+  const originalAdapter = httpClient.defaults.adapter
+  const adapterMock = vi.fn<(config: InternalAxiosRequestConfig) => Promise<AxiosResponse>>()
 
   beforeEach(() => {
     clearXsrfCookie()
     registerUnauthorizedHandler(null)
-    fetchMock.mockReset()
-    vi.stubGlobal('fetch', fetchMock)
+    adapterMock.mockReset()
+    httpClient.defaults.adapter = adapterMock
   })
 
   afterEach(() => {
     clearXsrfCookie()
     registerUnauthorizedHandler(null)
-    vi.unstubAllGlobals()
+    httpClient.defaults.adapter = originalAdapter
   })
 
-  it('GET 請求應固定帶 credentials: include 與 Accept，且成功時（200 / "00"）直接解包 data', async () => {
+  it('GET 請求應固定帶 withCredentials: true、Accept 與 params，且成功時（200 / "00"）直接解包 data', async () => {
     const traceId = 'trace-get-001'
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(
+    adapterMock.mockImplementationOnce(async (config) =>
+      createAxiosResponse(
+        config,
         {
           status: API_STATUS.SUCCESS,
           message: '成功',
@@ -65,28 +94,32 @@ describe('統一 API Client（src/api/client.ts）', () => {
       ),
     )
 
-    const result = await apiClient.get<{ id: number; username: string }>('/api/auth/me')
+    const result = await apiClient.get<{ id: number; username: string }>('/api/auth/me', {
+      params: { includeRoles: true },
+    })
 
     expect(result).toEqual({ id: 7, username: 'alice' })
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(adapterMock).toHaveBeenCalledTimes(1)
 
-    const [url, init] = fetchMock.mock.calls[0]!
-    expect(url).toBe('/api/auth/me')
-    expect(init?.method).toBe('GET')
-    expect(init?.credentials).toBe('include')
+    const config = adapterMock.mock.calls[0]![0]
+    expect(config.url).toBe('/api/auth/me')
+    expect(config.method?.toUpperCase()).toBe('GET')
+    expect(config.withCredentials).toBe(true)
+    expect(config.params).toEqual({ includeRoles: true })
 
-    const headers = new Headers(init?.headers)
+    const headers = AxiosHeaders.from(config.headers)
     expect(headers.get('Accept')).toBe('application/json')
-    expect(headers.get('X-XSRF-TOKEN')).toBeNull()
+    expect(headers.get('X-XSRF-TOKEN')).toBeUndefined()
   })
 
-  it('非安全方法在已有 XSRF-TOKEN Cookie 時，應正確 URL decode 並帶入 X-XSRF-TOKEN Header', async () => {
+  it('非安全方法在已有 XSRF-TOKEN Cookie 時，應正確 URL decode 並帶入 X-XSRF-TOKEN Header（不重複握手）', async () => {
     const rawToken = 'csrf-token/with+special=chars'
-    document.cookie = `OTHER=1; path=/`
+    document.cookie = 'OTHER=1; path=/'
     document.cookie = `XSRF-TOKEN=${encodeURIComponent(rawToken)}; path=/`
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(
+    adapterMock.mockImplementationOnce(async (config) =>
+      createAxiosResponse(
+        config,
         {
           status: API_STATUS.SUCCESS,
           message: '登出成功',
@@ -102,25 +135,25 @@ describe('統一 API Client（src/api/client.ts）', () => {
 
     expect(result).toBeNull()
     expect(readCookie('XSRF-TOKEN')).toBe(rawToken)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(adapterMock).toHaveBeenCalledTimes(1)
 
-    const [url, init] = fetchMock.mock.calls[0]!
-    expect(url).toBe('/api/auth/logout')
-    expect(init?.credentials).toBe('include')
+    const config = adapterMock.mock.calls[0]![0]
+    expect(config.url).toBe('/api/auth/logout')
+    expect(config.withCredentials).toBe(true)
 
-    const headers = new Headers(init?.headers)
+    const headers = AxiosHeaders.from(config.headers)
     expect(headers.get('X-XSRF-TOKEN')).toBe(rawToken)
-    expect(headers.get('Content-Type')).toBe('application/json')
     expect(headers.get('Accept')).toBe('application/json')
   })
 
   it('非安全方法若尚無 XSRF-TOKEN Cookie，應先自動打 GET /api/auth/csrf 握手後再帶上 X-XSRF-TOKEN', async () => {
     const issuedToken = `csrf-${crypto.randomUUID()}`
 
-    fetchMock
-      .mockImplementationOnce(async () => {
+    adapterMock
+      .mockImplementationOnce(async (config) => {
         document.cookie = `XSRF-TOKEN=${encodeURIComponent(issuedToken)}; path=/`
-        return createJsonResponse(
+        return createAxiosResponse(
+          config,
           {
             status: API_STATUS.SUCCESS,
             message: '成功',
@@ -131,8 +164,9 @@ describe('統一 API Client（src/api/client.ts）', () => {
           200,
         )
       })
-      .mockResolvedValueOnce(
-        createJsonResponse(
+      .mockImplementationOnce(async (config) =>
+        createAxiosResponse(
+          config,
           {
             status: API_STATUS.SUCCESS,
             message: '登入成功',
@@ -151,24 +185,25 @@ describe('統一 API Client（src/api/client.ts）', () => {
     })
 
     expect(user).toEqual({ id: 1, username: 'admin' })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(adapterMock).toHaveBeenCalledTimes(2)
 
-    const [csrfUrl, csrfInit] = fetchMock.mock.calls[0]!
-    expect(csrfUrl).toBe('/api/auth/csrf')
-    expect(csrfInit?.method).toBe('GET')
-    expect(csrfInit?.credentials).toBe('include')
+    const csrfConfig = adapterMock.mock.calls[0]![0]
+    expect(csrfConfig.url).toBe('/api/auth/csrf')
+    expect(csrfConfig.method?.toUpperCase()).toBe('GET')
+    expect(csrfConfig.withCredentials).toBe(true)
 
-    const [loginUrl, loginInit] = fetchMock.mock.calls[1]!
-    expect(loginUrl).toBe('/api/auth/login')
-    expect(loginInit?.method).toBe('POST')
-    expect(loginInit?.credentials).toBe('include')
-    expect(new Headers(loginInit?.headers).get('X-XSRF-TOKEN')).toBe(issuedToken)
+    const loginConfig = adapterMock.mock.calls[1]![0]
+    expect(loginConfig.url).toBe('/api/auth/login')
+    expect(loginConfig.method?.toUpperCase()).toBe('POST')
+    expect(loginConfig.withCredentials).toBe(true)
+    expect(AxiosHeaders.from(loginConfig.headers).get('X-XSRF-TOKEN')).toBe(issuedToken)
   })
 
   it('HTTP 200 但 status = "02"（輸入參數驗證失敗）時，應拋出 ApiClientError 並完整保留 errors 與 traceId', async () => {
     const traceId = 'trace-validation-02'
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(
+    adapterMock.mockImplementationOnce(async (config) =>
+      createAxiosResponse(
+        config,
         {
           status: API_STATUS.VALIDATION_ERROR,
           message: '輸入參數驗證失敗',
@@ -208,8 +243,9 @@ describe('統一 API Client（src/api/client.ts）', () => {
 
   it('HTTP 200 但 status = "03"（業務規則錯誤）時，應拋出 ApiClientError 並保留 status、message 與 traceId', async () => {
     const traceId = 'trace-business-03'
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(
+    adapterMock.mockImplementationOnce(async (config) =>
+      createAxiosResponse(
+        config,
         {
           status: API_STATUS.BUSINESS_ERROR,
           message: '帳號或密碼錯誤',
@@ -246,8 +282,9 @@ describe('統一 API Client（src/api/client.ts）', () => {
     registerUnauthorizedHandler(onUnauthorized)
 
     const traceId = 'trace-401-default'
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(
+    adapterMock.mockImplementationOnce(async (config) => {
+      throw createHttpAxiosError(
+        config,
         {
           status: API_STATUS.UNAUTHORIZED,
           message: '尚未登入或登入已過期',
@@ -256,8 +293,8 @@ describe('統一 API Client（src/api/client.ts）', () => {
           traceId,
         },
         401,
-      ),
-    )
+      )
+    })
 
     let caughtError: unknown
     try {
@@ -278,8 +315,9 @@ describe('統一 API Client（src/api/client.ts）', () => {
     const onUnauthorized = vi.fn<() => void>()
     registerUnauthorizedHandler(onUnauthorized)
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(
+    adapterMock.mockImplementationOnce(async (config) => {
+      throw createHttpAxiosError(
+        config,
         {
           status: API_STATUS.UNAUTHORIZED,
           message: '未登入',
@@ -288,8 +326,8 @@ describe('統一 API Client（src/api/client.ts）', () => {
           traceId: 'trace-401-silent',
         },
         401,
-      ),
-    )
+      )
+    })
 
     await expect(
       apiClient.get('/api/auth/me', { skipUnauthorizedHandler: true }),
@@ -303,8 +341,9 @@ describe('統一 API Client（src/api/client.ts）', () => {
   })
 
   it('HTTP 403 / 500 等非 2xx 回應時，應解析五欄位信封並拋出 ApiClientError', async () => {
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(
+    adapterMock.mockImplementationOnce(async (config) => {
+      throw createHttpAxiosError(
+        config,
         {
           status: API_STATUS.FORBIDDEN,
           message: '權限不足，無法執行此操作',
@@ -313,14 +352,36 @@ describe('統一 API Client（src/api/client.ts）', () => {
           traceId: 'trace-403-denied',
         },
         403,
-      ),
-    )
+      )
+    })
 
     await expect(apiClient.get('/api/employees')).rejects.toMatchObject({
       httpStatus: 403,
       status: '403',
       message: '權限不足，無法執行此操作',
       traceId: 'trace-403-denied',
+    })
+  })
+
+  it('請求逾時（ECONNABORTED）與網路異常時，應轉譯為 httpStatus = 0 的友善 ApiClientError', async () => {
+    adapterMock.mockImplementationOnce(async (config) => {
+      throw new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED', config)
+    })
+
+    await expect(apiClient.get('/api/employees')).rejects.toMatchObject({
+      httpStatus: 0,
+      status: '500',
+      message: '請求逾時，請稍後再試',
+    })
+
+    adapterMock.mockImplementationOnce(async (config) => {
+      throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config)
+    })
+
+    await expect(apiClient.get('/api/employees')).rejects.toMatchObject({
+      httpStatus: 0,
+      status: '500',
+      message: '無法連線至伺服器，請確認網路狀態或稍後再試',
     })
   })
 })

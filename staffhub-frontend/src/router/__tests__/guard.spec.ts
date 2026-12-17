@@ -1,10 +1,11 @@
+import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { authApi } from '@/api/auth'
-import { apiClient, ApiClientError, registerUnauthorizedHandler } from '@/api/client'
+import { apiClient, ApiClientError, httpClient, registerUnauthorizedHandler } from '@/api/client'
 import { API_STATUS, type CurrentUser } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
 import { installAuthGuard, routes, setupUnauthorizedRedirect } from '../index'
@@ -66,6 +67,7 @@ describe('安全重導向驗證工具（src/router/redirect.ts）', () => {
 })
 
 describe('Vue Router 認證守衛與 401 全域導回（src/router/index.ts）', () => {
+  const originalAdapter = httpClient.defaults.adapter
   let pinia: ReturnType<typeof createPinia>
 
   beforeEach(() => {
@@ -77,6 +79,7 @@ describe('Vue Router 認證守衛與 401 全域導回（src/router/index.ts）',
 
   afterEach(() => {
     registerUnauthorizedHandler(null)
+    httpClient.defaults.adapter = originalAdapter
     vi.unstubAllGlobals()
   })
 
@@ -137,22 +140,30 @@ describe('Vue Router 認證守衛與 401 全域導回（src/router/index.ts）',
     const authStore = useAuthStore(pinia)
     expect(authStore.isAuthenticated).toBe(true)
 
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          status: API_STATUS.UNAUTHORIZED,
-          message: '登入工作階段已失效',
-          data: null,
-          errors: null,
-          traceId: 'trace-global-401',
-        }),
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError(
+        'Request failed with status code 401',
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        undefined,
         {
+          data: {
+            status: API_STATUS.UNAUTHORIZED,
+            message: '登入工作階段已失效',
+            data: null,
+            errors: null,
+            traceId: 'trace-global-401',
+          },
           status: 401,
-          headers: { 'Content-Type': 'application/json' },
+          statusText: 'Unauthorized',
+          headers: AxiosHeaders.from({
+            'Content-Type': 'application/json',
+            'X-Trace-Id': 'trace-global-401',
+          }),
+          config,
         },
-      ),
-    )
-    vi.stubGlobal('fetch', fetchMock)
+      )
+    }
 
     await expect(apiClient.get('/api/employees')).rejects.toMatchObject({
       httpStatus: 401,

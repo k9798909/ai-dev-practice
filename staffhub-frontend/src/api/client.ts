@@ -1,4 +1,21 @@
+import axios, {
+  AxiosHeaders,
+  type AxiosError,
+  type AxiosInstance,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios'
+
 import { API_STATUS, type ApiResponse, type FieldErrorDetail } from './types'
+
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /** 設為 true 時，收到 401 不會觸發全域 onUnauthorized 回呼（供初始化靜默探測使用） */
+    skipUnauthorizedHandler?: boolean
+    /** 設為 true 時，跳過自動讀取與握手 CSRF Token */
+    skipCsrf?: boolean
+  }
+}
 
 /**
  * 安全 HTTP 方法集合（不改變伺服器狀態，無須附加 CSRF Token）。
@@ -11,6 +28,11 @@ const SAFE_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
 const CSRF_COOKIE_NAME = 'XSRF-TOKEN'
 const CSRF_HEADER_NAME = 'X-XSRF-TOKEN'
 const CSRF_ENDPOINT = '/api/auth/csrf'
+
+/**
+ * 預設請求逾時時間（毫秒）。
+ */
+const DEFAULT_TIMEOUT_MS = 15_000
 
 /**
  * 統一 API Client 錯誤類別，封裝 HTTP 狀態碼與 ADR-003 五欄位錯誤資訊。
@@ -48,7 +70,9 @@ export type UnauthorizedHandler = () => void | Promise<void>
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
   body?: unknown
+  params?: Record<string, unknown>
   headers?: Record<string, string>
+  timeout?: number
   /** 設為 true 時，收到 401 不會觸發全域 onUnauthorized 回呼（供初始化靜默探測使用） */
   skipUnauthorizedHandler?: boolean
   /** 設為 true 時，跳過自動讀取與握手 CSRF Token */
@@ -104,38 +128,9 @@ export function readCookie(name: string): string | null {
 }
 
 /**
- * 確保瀏覽器已取得 XSRF-TOKEN Cookie；若尚未取得則自動呼叫 /api/auth/csrf 進行握手。
+ * 檢查回傳資料是否符合 ADR-003 的 ApiResponse 基本結構。
  *
- * @returns 最新的 XSRF-TOKEN 字串；若後端未下發則回傳 null
- */
-async function ensureCsrfToken(): Promise<string | null> {
-  const existingToken = readCookie(CSRF_COOKIE_NAME)
-  if (existingToken) {
-    return existingToken
-  }
-
-  if (!inFlightCsrfHandshake) {
-    inFlightCsrfHandshake = fetch(CSRF_ENDPOINT, {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-      .then(() => undefined)
-      .finally(() => {
-        inFlightCsrfHandshake = null
-      })
-  }
-
-  await inFlightCsrfHandshake
-  return readCookie(CSRF_COOKIE_NAME)
-}
-
-/**
- * 檢查回傳 JSON 是否符合 ADR-003 的 ApiResponse 基本結構。
- *
- * @param payload 任意解析後的 JSON 值
+ * @param payload 任意回應資料
  * @returns 是否為合法的 ApiResponse 信封物件
  */
 function isApiResponseEnvelope<T>(payload: unknown): payload is ApiResponse<T> {
@@ -148,18 +143,16 @@ function isApiResponseEnvelope<T>(payload: unknown): payload is ApiResponse<T> {
 }
 
 /**
- * 嘗試以 JSON 解析回應內容；若為非 JSON（如反向代理錯誤頁）則安全回傳 null。
- *
- * @param response Fetch Response 物件
- * @returns 解析後的 ApiResponse 或 null
+ * 從 Axios 回應標頭讀取 X-Trace-Id（大小寫不敏感）。
  */
-async function tryParseEnvelope<T>(response: Response): Promise<ApiResponse<T> | null> {
-  try {
-    const parsed: unknown = await response.json()
-    return isApiResponseEnvelope<T>(parsed) ? parsed : null
-  } catch {
-    return null
+function extractTraceIdHeader(response?: AxiosResponse): string {
+  if (!response?.headers) {
+    return ''
   }
+
+  const headers = AxiosHeaders.from(response.headers as Record<string, string>)
+  const value = headers.get('X-Trace-Id')
+  return typeof value === 'string' ? value : ''
 }
 
 /**
@@ -176,64 +169,166 @@ function notifyUnauthorized(): void {
 }
 
 /**
- * 發送統一格式 API 請求，自動處理同源憑證 Cookie、SPA CSRF 握手與 ADR-003 五欄位信封解包。
- *
- * @param url 請求路徑（如 /api/auth/me）
- * @param options 請求方法、內容與行為選項
- * @returns 成功時解包回傳 data（型別 T）
- * @throws {ApiClientError} 當 HTTP 非 2xx、業務狀態非 "00" 或連線異常時拋出
+ * 共用 Axios 實例：集中設定同源憑證（withCredentials）、CSRF Cookie/Header 映射與預設超時。
  */
-export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}): Promise<T> {
-  const method = (options.method ?? 'GET').toUpperCase()
-  const headers = new Headers(options.headers)
+export const httpClient: AxiosInstance = axios.create({
+  withCredentials: true,
+  timeout: DEFAULT_TIMEOUT_MS,
+  xsrfCookieName: CSRF_COOKIE_NAME,
+  xsrfHeaderName: CSRF_HEADER_NAME,
+  headers: {
+    Accept: 'application/json',
+  },
+})
+
+/**
+ * 確保瀏覽器已取得 XSRF-TOKEN Cookie；若尚未取得則自動呼叫 /api/auth/csrf 進行握手（含併發去重）。
+ *
+ * @returns 最新的 XSRF-TOKEN 字串；若後端未下發則回傳 null
+ */
+async function ensureCsrfToken(): Promise<string | null> {
+  const existingToken = readCookie(CSRF_COOKIE_NAME)
+  if (existingToken) {
+    return existingToken
+  }
+
+  if (!inFlightCsrfHandshake) {
+    inFlightCsrfHandshake = httpClient
+      .get<ApiResponse<null>>(CSRF_ENDPOINT, {
+        skipCsrf: true,
+        skipUnauthorizedHandler: true,
+      })
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => {
+        inFlightCsrfHandshake = null
+      })
+  }
+
+  await inFlightCsrfHandshake
+  return readCookie(CSRF_COOKIE_NAME)
+}
+
+/**
+ * Request 攔截器：
+ * 對非安全 HTTP 方法自動確保瀏覽器已有 XSRF-TOKEN（缺失時先向後端握手）並顯式帶入 X-XSRF-TOKEN Header。
+ */
+httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  const method = (config.method ?? 'GET').toUpperCase()
+  const headers = AxiosHeaders.from(config.headers)
 
   if (!headers.has('Accept')) {
     headers.set('Accept', 'application/json')
   }
 
-  let requestBody: string | undefined
-  if (options.body !== undefined) {
-    if (!headers.has('Content-Type')) {
-      headers.set('Content-Type', 'application/json')
-    }
-    requestBody = JSON.stringify(options.body)
-  }
-
-  // 非安全方法自動攜帶 X-XSRF-TOKEN；若尚未擁有 Cookie 則先與後端握手取得
-  if (!SAFE_HTTP_METHODS.has(method) && !options.skipCsrf) {
+  if (!SAFE_HTTP_METHODS.has(method) && !config.skipCsrf) {
     const csrfToken = await ensureCsrfToken()
     if (csrfToken) {
       headers.set(CSRF_HEADER_NAME, csrfToken)
     }
   }
 
-  let response: Response
-  try {
-    response = await fetch(url, {
-      method,
-      credentials: 'include',
-      headers,
-      body: requestBody,
-      signal: options.signal,
-    })
-  } catch {
-    throw new ApiClientError({
+  config.headers = headers
+  return config
+})
+
+/**
+ * Response 攔截器：
+ * 統一驗證 ADR-003 五欄位 ApiResponse 信封、轉譯業務／系統錯誤為 ApiClientError，並處理全域 401 回呼。
+ */
+httpClient.interceptors.response.use(
+  (response: AxiosResponse<unknown>) => {
+    const envelope = isApiResponseEnvelope<unknown>(response.data) ? response.data : null
+    const traceId = envelope?.traceId || extractTraceIdHeader(response)
+
+    if (!envelope) {
+      return Promise.reject(
+        new ApiClientError({
+          httpStatus: response.status,
+          status: API_STATUS.INTERNAL_ERROR,
+          message: '伺服器回應格式異常，請稍後再試',
+          traceId,
+        }),
+      )
+    }
+
+    // 若後端於信封中回傳 "401" 狀態碼，比照 HTTP 401 統一處理
+    if (envelope.status === API_STATUS.UNAUTHORIZED) {
+      if (!response.config.skipUnauthorizedHandler) {
+        notifyUnauthorized()
+      }
+
+      return Promise.reject(
+        new ApiClientError({
+          httpStatus: response.status,
+          status: envelope.status,
+          message: envelope.message || '尚未登入或登入已過期，請重新登入',
+          errors: envelope.errors ?? [],
+          traceId,
+        }),
+      )
+    }
+
+    // HTTP 200 且業務狀態非 "00"（如 "01" / "02" / "03"）保留 errors 與 traceId 拋出
+    if (envelope.status !== API_STATUS.SUCCESS) {
+      return Promise.reject(
+        new ApiClientError({
+          httpStatus: response.status,
+          status: envelope.status,
+          message: envelope.message,
+          errors: envelope.errors ?? [],
+          traceId,
+        }),
+      )
+    }
+
+    return response
+  },
+  (error: unknown) => {
+    if (error instanceof ApiClientError) {
+      return Promise.reject(error)
+    }
+
+    if (axios.isAxiosError(error)) {
+      return Promise.reject(toApiClientError(error))
+    }
+
+    return Promise.reject(
+      new ApiClientError({
+        httpStatus: 0,
+        status: API_STATUS.INTERNAL_ERROR,
+        message: '系統發生未預期錯誤，請稍後再試',
+      }),
+    )
+  },
+)
+
+/**
+ * 將 AxiosError（含 HTTP 401/403/404/500、超時與網路異常）轉譯為統一的 ApiClientError。
+ */
+function toApiClientError(error: AxiosError<unknown>): ApiClientError {
+  const response = error.response
+
+  // 網路異常或請求逾時（未收到伺服器 HTTP 回應）
+  if (!response) {
+    const isTimeout = error.code === 'ECONNABORTED'
+    return new ApiClientError({
       httpStatus: 0,
       status: API_STATUS.INTERNAL_ERROR,
-      message: '無法連線至伺服器，請確認網路狀態或稍後再試',
+      message: isTimeout ? '請求逾時，請稍後再試' : '無法連線至伺服器，請確認網路狀態或稍後再試',
     })
   }
 
-  const envelope = await tryParseEnvelope<T>(response)
-  const traceId = envelope?.traceId || response.headers.get('X-Trace-Id') || ''
+  const envelope = isApiResponseEnvelope<unknown>(response.data) ? response.data : null
+  const traceId = envelope?.traceId || extractTraceIdHeader(response)
 
   // 未授權（HTTP 401 或信封 status = "401"）一律統一處理
   if (response.status === 401 || envelope?.status === API_STATUS.UNAUTHORIZED) {
-    if (!options.skipUnauthorizedHandler) {
+    if (!error.config?.skipUnauthorizedHandler) {
       notifyUnauthorized()
     }
 
-    throw new ApiClientError({
+    return new ApiClientError({
       httpStatus: response.status,
       status: envelope?.status ?? API_STATUS.UNAUTHORIZED,
       message: envelope?.message ?? '尚未登入或登入已過期，請重新登入',
@@ -242,39 +337,37 @@ export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}
     })
   }
 
-  // 其他非 2xx（如 403 / 404 / 500）嘗試保留五欄位錯誤資訊後拋出
-  if (!response.ok) {
-    throw new ApiClientError({
-      httpStatus: response.status,
-      status: envelope?.status ?? String(response.status),
-      message: envelope?.message ?? `系統請求失敗（HTTP ${response.status}）`,
-      errors: envelope?.errors ?? [],
-      traceId,
-    })
-  }
+  return new ApiClientError({
+    httpStatus: response.status,
+    status: envelope?.status ?? String(response.status),
+    message: envelope?.message ?? `系統請求失敗（HTTP ${response.status}）`,
+    errors: envelope?.errors ?? [],
+    traceId,
+  })
+}
 
-  // HTTP 2xx 但回應格式不符五欄位信封契約
-  if (!envelope) {
-    throw new ApiClientError({
-      httpStatus: response.status,
-      status: API_STATUS.INTERNAL_ERROR,
-      message: '伺服器回應格式異常，請稍後再試',
-      traceId,
-    })
-  }
+/**
+ * 發送統一格式 API 請求，透過共用 Axios 實例自動處理 Cookie 憑證、SPA CSRF 與五欄位信封解包。
+ *
+ * @param url 請求路徑（如 /api/auth/me）
+ * @param options 請求方法、參數、內容與行為選項
+ * @returns 成功時解包回傳 data（型別 T）
+ * @throws {ApiClientError} 當 HTTP 非 2xx、業務狀態非 "00" 或連線異常時拋出
+ */
+export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}): Promise<T> {
+  const response = await httpClient.request<ApiResponse<T>>({
+    url,
+    method: options.method ?? 'GET',
+    data: options.body,
+    params: options.params,
+    headers: options.headers,
+    timeout: options.timeout,
+    skipUnauthorizedHandler: options.skipUnauthorizedHandler,
+    skipCsrf: options.skipCsrf,
+    signal: options.signal,
+  })
 
-  // HTTP 200 且業務狀態非 "00"（如 "01" / "02" / "03"）保留 errors 與 traceId 拋出
-  if (envelope.status !== API_STATUS.SUCCESS) {
-    throw new ApiClientError({
-      httpStatus: response.status,
-      status: envelope.status,
-      message: envelope.message,
-      errors: envelope.errors ?? [],
-      traceId,
-    })
-  }
-
-  return envelope.data as T
+  return response.data.data as T
 }
 
 /**
