@@ -1,0 +1,57 @@
+# ADR-005：前端 UI 元件庫、工具鏈與分層錯誤處理規範
+
+- **日期**：2026-12-17
+- **狀態**：已採納
+- **決策者**：架構師
+
+---
+
+## 一、背景（Context）
+StaffHub 前端（`staffhub-frontend/`）採 Vue 3 ＋ TypeScript ＋ Vite 8 ＋ Pinia ＋ Vue Router（見 [ADR-001](./001-tech-stack.md)），並須對接後端 Stateful Session Cookie ＋ SPA CSRF（[ADR-002](./002-authentication-session-jdbc.md)）與五欄位混合分層回應格式（[ADR-003](./003-api-response-format.md)）。
+
+隨著系統進入組織部門樹（`Spec-003`）、員工主檔管理與篩選表格（`Spec-004`）等企業後台功能，若持續由每個頁面手刻大量 CSS 與重複撰寫 `try / catch`、`loading`、`fieldErrors` 樣板碼，將造成維護成本高昂與風格不一致。因此需要正式拍板前端 UI 框架、精簡工具套件與統一錯誤處理機制，作為所有前端開發的共用規範。
+
+---
+
+## 二、最終決定（Decision）
+
+### 1. 前端核心套件清單（核准白名單）
+在官方 `npm create vue@latest` 骨架基礎上，正式核准導入以下套件：
+
+| 套件 | 職責定位 | 使用原則 |
+| :--- | :--- | :--- |
+| `axios` | 統一 HTTP Client | 全專案僅能透過 `src/api/client.ts`（`apiClient` / `httpClient`）發送請求，**禁止於元件或 Store 直接呼叫裸 `axios` 或 `fetch`** |
+| `element-plus` ＋ `@element-plus/icons-vue` | 企業後台 UI 元件庫與圖示 | 全域配置 `zh-tw` 繁體中文語系；表單、表格、組織樹（`ElTree`/`ElTreeSelect`）、抽屜、彈窗、按鈕、標籤與全域提示（`ElMessage`）一律優先使用 Element Plus |
+| `tailwindcss` ＋ `@tailwindcss/vite` | Layout 與間距 Utility CSS | 專門處理 Flexbox／Grid 版面、間距、對齊與 RWD；**不重複手寫大量 `<style scoped>`**，且尊重 Element Plus 元件內部樣式（不暴力覆寫全域 reset 破壞元件） |
+| `@vueuse/core` | Vue 3 常用 Composable 工具箱 | 搜尋防抖（`useDebounceFn`）、頁籤標題（`useTitle`）、響應式斷點等優先複用，不重複造輪子 |
+| `es-toolkit` | 現代 TypeScript 工具函式庫 | 取代傳統 `lodash`（原生 ESM、Tree-shaking 友善、完整 TS 型別），用於物件／陣列資料轉換與函式節流防抖 |
+| `dayjs` | 輕量日期時間處理 | 統一格式化日期與時間（對齊 `ADR-004` 的 `Asia/Taipei` 與 `YYYY-MM-DD` / `YYYY-MM-DD HH:mm:ss` 格式），**禁止引入 `moment.js`** |
+
+### 2. 統一 Axios API Client 與 SPA CSRF 規範（`src/api/client.ts`）
+- **憑證與超時**：共用 `httpClient` 一律啟用 `withCredentials: true` 與預設 `timeout: 15_000`（單次請求可覆寫），設定 `xsrfCookieName: 'XSRF-TOKEN'` 與 `xsrfHeaderName: 'X-XSRF-TOKEN'`。
+- **CSRF 協作機制**：
+  - 登入後之一般請求由後端 `CsrfCookieFilter` 自動下發最新 `XSRF-TOKEN` Cookie，前端 Request Interceptor 直接從 `document.cookie` 讀取並 `decodeURIComponent` 寫入 `X-XSRF-TOKEN`。
+  - 若尚未擁有 `XSRF-TOKEN` Cookie（如全新開啟 `/login`），Request Interceptor 自動先呼叫 `GET /api/auth/csrf` 完成握手（含 `inFlightCsrfHandshake` 併發去重）。
+- **五欄位信封統一解包**：Response Interceptor 嚴格驗證 `ApiResponse<T>`，僅在 `status === "00"` 時解包回傳 `data`；所有非 `"00"`、非 `2xx`、逾時或斷網皆統一轉譯為 `ApiClientError`（包含 `httpStatus`、`status`、`message`、`errors`、`traceId`）。
+
+### 3. 前端分層錯誤處理規範（杜絕每頁手寫 `try / catch`）
+將前端錯誤明確拆為三層，讓頁面與業務邏輯元件只需關注成功流程：
+
+| 錯誤層級 | 對應 `ADR-003` 狀態 | 處理位置 | 預設行為與覆寫開關 |
+| :--- | :--- | :--- | :--- |
+| **未授權層** | `HTTP 401` / `"401"` | Axios Response Interceptor → `registerUnauthorizedHandler` | 清空 `useAuthStore` 並導回 `/login`（安全附帶 `redirect`）；啟動靜默探測（如 `fetchMe`）傳 `skipUnauthorizedHandler: true` |
+| **全域提示層** | `403`、`404`、`500`、逾時、斷網、`"01"`（查無資料）、`"03"`（業務規則錯誤） | Axios Response Interceptor → `registerErrorNotifier`（於 `main.ts` 綁定 `ElMessage.error`） | 自動彈出友善錯誤 Toast，**一般查詢與操作頁面不需手寫 `catch` 顯示錯誤**；若特定表單想改用頁內 Alert 呈現，傳入 `silentError: true` 即可靜音全域 Toast |
+| **表單欄位驗證層** | `HTTP 200` ＋ `"02"`（含 `errors: [{ field, message }]`） | 共用 Composable：`useFormAction`（`src/composables/useFormAction.ts`） | 自動將 `ApiClientError.errors` 映射為 `fieldErrors`（`Record<string, string>`）直接綁定至 `<el-form-item :error="fieldErrors.xxx">`，不觸發多餘全域 Toast；同時自動管理 `loading`、`errorMessage`、`traceId` 與清除欄位錯 |
+
+### 4. Composable 共用開發規範（後續功能必遵守）
+- **表單提交**：所有新增／編輯／登入表單一律使用 `useFormAction`（或共用 Composable），禁止在 `.vue` 元件中重複手寫 `submitting = ref(false)` ＋ `try / catch` ＋ `for (const err of apiError.errors)` 樣板。
+- **一般非同步操作**：查詢／刪除／狀態切換按鈕使用 `useAsyncAction`（自動管理 `loading` 並由 Axios 攔截器統一 Toast 失敗訊息）。
+- **權限顯示與安全邊界**：`useAuthStore().hasPermission(code)` 僅用於 UI 顯示與互動體驗控制；**所有資料權限與防 IDOR 強制由後端驗證**（嚴守 L0 資安紅線）。
+
+---
+
+## 三、影響與約束（Consequences & Guardrails）
+1. **CSS 與元件一致性**：新開發頁面一律優先組合 Element Plus 元件 ＋ Tailwind CSS Utility Class，避免大量手寫客製 CSS；若樣式衝突，於 `src/assets/main.css` 採 `@import "tailwindcss";` 並確保不覆蓋 Element Plus 主題變數。
+2. **測試隔離性**：`client.ts` 透過 `registerUnauthorizedHandler` 與 `registerErrorNotifier` 注入外部依賴（Router 與 `ElMessage`），確保單元測試可直接透過 `httpClient.defaults.adapter` 與 mock callback 隔離驗證，不耦合真實 DOM Toast 或網路。
+3. **日期與權限碼集中管理**：日期格式化一律透過 `src/utils/date.ts`（封裝 `dayjs`）統一格式；權限碼常數集中於 `src/api/types.ts` 的 `PERMISSION_CODES`，禁止在頁面散落硬編碼字串。
+4. **工具索引同步**：新增共用工具或 Composable 時，必須同步更新 [ARCHITECTURE.md](../ARCHITECTURE.md) 第五節「共用工具索引」。

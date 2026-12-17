@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { Lock, User } from '@element-plus/icons-vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { useFormAction } from '@/composables/useFormAction'
+import { sanitizeRedirectPath } from '@/router/redirect'
+import { useAuthStore } from '@/stores/auth'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+
+const formRef = ref<FormInstance>()
+const form = reactive({
+  username: '',
+  password: '',
+})
+
+const rules: FormRules<typeof form> = {
+  username: [{ required: true, whitespace: true, message: '請輸入員工帳號', trigger: 'blur' }],
+  password: [{ required: true, whitespace: true, message: '請輸入登入密碼', trigger: 'blur' }],
+}
+
+// 統一由 useFormAction 管理 loading、後端 "02" 欄位錯誤映射與 "03" 錯誤訊息，頁面不手寫 try/catch
+const {
+  execute: submitLogin,
+  loading,
+  errorMessage,
+  traceId,
+  fieldErrors,
+  clearFieldError,
+  reset,
+} = useFormAction(() =>
+  authStore.login({
+    username: form.username.trim(),
+    password: form.password,
+  }),
+)
+
+async function handleSubmit(): Promise<void> {
+  reset()
+
+  const valid = await formRef.value
+    ?.validate()
+    .then(() => true)
+    .catch(() => false)
+  if (!valid) {
+    return
+  }
+
+  const user = await submitLogin()
+  if (!user) {
+    return
+  }
+
+  const target = sanitizeRedirectPath(route.query.redirect, '/')
+  await router.replace(target)
+}
+</script>
+
+<template>
+  <main class="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
+    <el-card class="w-full max-w-md rounded-2xl shadow-lg" shadow="always">
+      <template #header>
+        <div class="space-y-1 text-center">
+          <p class="text-xs font-semibold tracking-widest text-blue-600 uppercase">StaffHub</p>
+          <h1 class="text-2xl font-bold text-slate-900">企業內部員工系統</h1>
+          <p class="text-sm text-slate-500">請輸入您的員工帳號與密碼進行登入</p>
+        </div>
+      </template>
+
+      <el-alert
+        v-if="errorMessage"
+        data-testid="login-form-error"
+        type="error"
+        :title="errorMessage"
+        :description="traceId ? `追蹤碼：${traceId}` : undefined"
+        :closable="false"
+        show-icon
+        class="mb-5"
+      />
+
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        label-position="top"
+        size="large"
+        @submit.prevent="handleSubmit"
+      >
+        <el-form-item label="員工帳號" prop="username" :error="fieldErrors.username">
+          <el-input
+            id="username"
+            v-model="form.username"
+            :prefix-icon="User"
+            autocomplete="username"
+            placeholder="請輸入帳號（例如 admin / hr / manager / employee）"
+            :disabled="loading"
+            @input="clearFieldError('username')"
+          />
+        </el-form-item>
+
+        <el-form-item label="登入密碼" prop="password" :error="fieldErrors.password">
+          <el-input
+            id="password"
+            v-model="form.password"
+            type="password"
+            :prefix-icon="Lock"
+            autocomplete="current-password"
+            placeholder="請輸入密碼"
+            show-password
+            :disabled="loading"
+            @input="clearFieldError('password')"
+          />
+        </el-form-item>
+
+        <el-form-item class="mt-6 mb-0">
+          <el-button
+            data-testid="login-submit"
+            type="primary"
+            native-type="submit"
+            :loading="loading"
+            class="w-full"
+          >
+            {{ loading ? '登入驗證中...' : '登入系統' }}
+          </el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+  </main>
+</template>
