@@ -504,12 +504,12 @@ class CoreInfraMvcIntegrationTest {
     @DisplayName("SecurityConfig 註冊 BCryptPasswordEncoder 且正負向密碼比對正確")
     void securityConfig_providesBcryptPasswordEncoder() {
         assertInstanceOf(BCryptPasswordEncoder.class, passwordEncoder);
-        String raw = "StaffHub!2026";
+        String raw = "ut-" + UUID.randomUUID();
         String encoded = passwordEncoder.encode(raw);
         assertNotEquals(raw, encoded);
         assertTrue(encoded.startsWith("$2a$") || encoded.startsWith("$2b$") || encoded.startsWith("$2y$"));
         assertTrue(passwordEncoder.matches(raw, encoded));
-        assertFalse(passwordEncoder.matches("WrongPassword", encoded));
+        assertFalse(passwordEncoder.matches(raw + "-mismatch", encoded));
     }
 
     private Cookie fetchXsrfCookie() throws Exception {

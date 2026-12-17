@@ -39,17 +39,25 @@ public class DevDataSeeder implements ApplicationRunner {
     private final RoleMapper roleMapper;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${staffhub.dev-seed.default-password:StaffHub@Dev123}")
+    @Value("${staffhub.dev-seed.default-password:}")
     private String defaultPassword;
 
     /**
      * 於本機開發環境啟動完成後冪等建立預設測試帳號與對應角色關聯。
+     *
+     * <p>為避免程式碼硬編碼任何預設密碼，本初始化器強制從環境變數（{@code STAFFHUB_DEV_SEED_PASSWORD}）讀取密碼；
+     * 若未設定或為空白則記錄警告並安全跳過。
      *
      * @param args 應用程式啟動參數
      */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (defaultPassword == null || defaultPassword.isBlank()) {
+            log.warn(
+                    "DevDataSeeder skipped: set STAFFHUB_DEV_SEED_PASSWORD in local .env to seed default dev accounts");
+            return;
+        }
         int createdCount = 0;
         for (SeedAccount account : DEFAULT_ACCOUNTS) {
             if (seedAccountIfAbsent(account.username(), account.roleCode())) {

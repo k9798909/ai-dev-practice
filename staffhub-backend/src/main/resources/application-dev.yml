@@ -9,3 +9,8 @@ server:
     session:
       cookie:
         secure: false
+
+staffhub:
+  dev-seed:
+    # 強制由本機 .env 透過環境變數注入，未設定時 DevDataSeeder 自動安全略過，絕不在程式碼硬編碼密碼
+    default-password: ${STAFFHUB_DEV_SEED_PASSWORD:}

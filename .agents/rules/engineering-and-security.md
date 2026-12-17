@@ -13,6 +13,7 @@
 - **後端強制鑑權與防 IDOR**：前端隱藏元件絕非安全防線；所有受保護 API 必在後端驗證角色權限與資料歸屬，操作者身分一律從後端安全上下文取得，嚴禁信任前端傳入的 `userId` / `employeeId`。
 - **DTO 隔離**：Controller 禁止直接接收或回傳資料庫 Entity。
 - **防注入與日誌脫敏**：SQL 100% 參數綁定（嚴禁 `${}` 與字串拼接）；Log 禁止印出密碼、Token、身分證字號等機密個資；錯誤回應禁止對外洩漏 Stack Trace。
+- **零硬編碼機密與測試密碼**：嚴禁於 `src/main` 或 `src/test` 任何程式碼中硬編碼真實或模擬強密碼字面量（如 `PASSWORD = "Abc!123"`），避免觸發 Git Secret Guard／SonarQube 告警；環境機密一律由 `.env`／環境變數注入，單元與整合測試所需密碼一律於執行期以 `UUID.randomUUID()` 動態產生。
 
 ## 4. 程式碼格式與繁體中文 Javadoc 規範
 - **格式對齊與自動化檢查**：遵循根目錄 `.editorconfig`（Java 採 4 空白縮排、單行上限 120 字元、禁止 `*` wildcard import、UTF-8 與 LF 換行）；修改後端 Java 程式碼後須執行 `./mvnw spotless:apply`（Windows：`.\mvnw.cmd spotless:apply`）並確保 `spotless:check` 通過。

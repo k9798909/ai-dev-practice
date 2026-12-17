@@ -37,6 +37,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -59,7 +60,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Spec-002 認證與 RBAC 權限整合測試")
 class AuthAndRbacIntegrationTest {
 
-    private static final String TEST_PASSWORD = "StaffHub!Test2026";
+    /**
+     * 執行期動態產生的測試憑證（不硬編碼靜態密碼字串，避免觸發 Git Secret Guard 告警）。
+     */
+    private final String testCredential = "ut-" + UUID.randomUUID();
 
     @LocalServerPort
     private int port;
@@ -218,13 +222,13 @@ class AuthAndRbacIntegrationTest {
     @Test
     @DisplayName("AC-3：查無帳號與密碼錯誤皆回傳一致 status=03 模糊訊息（防帳號枚舉）且不建 Session")
     void ac3_loginWithUnknownUserOrWrongPassword_returnsUnifiedStatus03AndCreatesNoSession() throws Exception {
-        createUser("ac3-active-user", TEST_PASSWORD, UserStatus.ACTIVE, List.of("EMPLOYEE"));
+        createUser("ac3-active-user", testCredential, UserStatus.ACTIVE, List.of("EMPLOYEE"));
         String xsrfToken = fetchXsrfToken();
         int beforeSessionCount = countAllSessions();
 
         // 1. 不存在的帳號
         HttpResponse<String> unknownUserResponse =
-                sendLogin(xsrfToken, "ac3-no-such-user", TEST_PASSWORD, "ac3-unknown-01");
+                sendLogin(xsrfToken, "ac3-no-such-user", testCredential, "ac3-unknown-01");
         JsonNode unknownRoot = ApiEnvelopeAssertions.assertEnvelope(unknownUserResponse, 200, ApiStatus.BUSINESS_ERROR);
         assertEquals("ac3-unknown-01", unknownRoot.get("traceId").asString());
         assertEquals(AuthService.INVALID_CREDENTIALS_MESSAGE, unknownRoot.get("message").asString());
@@ -232,7 +236,7 @@ class AuthAndRbacIntegrationTest {
 
         // 2. 存在的帳號但密碼錯誤
         HttpResponse<String> wrongPwdResponse =
-                sendLogin(xsrfToken, "ac3-active-user", "WrongPassword!999", "ac3-wrongpwd-01");
+                sendLogin(xsrfToken, "ac3-active-user", testCredential + "-mismatch", "ac3-wrongpwd-01");
         JsonNode wrongPwdRoot = ApiEnvelopeAssertions.assertEnvelope(wrongPwdResponse, 200, ApiStatus.BUSINESS_ERROR);
         assertEquals("ac3-wrongpwd-01", wrongPwdRoot.get("traceId").asString());
         assertEquals(AuthService.INVALID_CREDENTIALS_MESSAGE, wrongPwdRoot.get("message").asString());
@@ -250,21 +254,22 @@ class AuthAndRbacIntegrationTest {
     @Test
     @DisplayName("AC-4：停用或鎖定帳號即使密碼正確亦拒絕登入（status=03）且不建 Session")
     void ac4_loginWithDisabledOrLockedAccount_rejectsWithStatus03AndCreatesNoSession() throws Exception {
-        createUser("ac4-disabled-user", TEST_PASSWORD, UserStatus.DISABLED, List.of("EMPLOYEE"));
-        createUser("ac4-locked-user", TEST_PASSWORD, UserStatus.LOCKED, List.of("EMPLOYEE"));
+        createUser("ac4-disabled-user", testCredential, UserStatus.DISABLED, List.of("EMPLOYEE"));
+        createUser("ac4-locked-user", testCredential, UserStatus.LOCKED, List.of("EMPLOYEE"));
         String xsrfToken = fetchXsrfToken();
         int beforeSessionCount = countAllSessions();
 
         // 停用帳號輸入正確密碼 → 拒絕登入
         HttpResponse<String> disabledResponse =
-                sendLogin(xsrfToken, "ac4-disabled-user", TEST_PASSWORD, "ac4-disabled-001");
+                sendLogin(xsrfToken, "ac4-disabled-user", testCredential, "ac4-disabled-001");
         JsonNode disabledRoot = ApiEnvelopeAssertions.assertEnvelope(disabledResponse, 200, ApiStatus.BUSINESS_ERROR);
         assertEquals("ac4-disabled-001", disabledRoot.get("traceId").asString());
         assertEquals(AuthService.ACCOUNT_UNAVAILABLE_MESSAGE, disabledRoot.get("message").asString());
         assertNull(findSetCookie(disabledResponse, "STAFFHUB_SESSION"));
 
         // 鎖定帳號輸入正確密碼 → 拒絕登入
-        HttpResponse<String> lockedResponse = sendLogin(xsrfToken, "ac4-locked-user", TEST_PASSWORD, "ac4-locked-001");
+        HttpResponse<String> lockedResponse =
+                sendLogin(xsrfToken, "ac4-locked-user", testCredential, "ac4-locked-001");
         JsonNode lockedRoot = ApiEnvelopeAssertions.assertEnvelope(lockedResponse, 200, ApiStatus.BUSINESS_ERROR);
         assertEquals("ac4-locked-001", lockedRoot.get("traceId").asString());
         assertEquals(AuthService.ACCOUNT_UNAVAILABLE_MESSAGE, lockedRoot.get("message").asString());
@@ -282,14 +287,14 @@ class AuthAndRbacIntegrationTest {
     @DisplayName("AC-4 資安邊界：停用或鎖定帳號輸入錯誤密碼時仍回傳統一模糊訊息，防止帳號枚舉")
     void ac4_loginWithDisabledOrLockedAccountAndWrongPassword_returnsUnifiedInvalidCredentialsWithoutEnumeration()
             throws Exception {
-        createUser("ac4-enum-disabled", TEST_PASSWORD, UserStatus.DISABLED, List.of("EMPLOYEE"));
-        createUser("ac4-enum-locked", TEST_PASSWORD, UserStatus.LOCKED, List.of("EMPLOYEE"));
+        createUser("ac4-enum-disabled", testCredential, UserStatus.DISABLED, List.of("EMPLOYEE"));
+        createUser("ac4-enum-locked", testCredential, UserStatus.LOCKED, List.of("EMPLOYEE"));
         String xsrfToken = fetchXsrfToken();
         int beforeSessionCount = countAllSessions();
 
         // 停用帳號 ＋ 錯誤密碼 → 必須先跑密碼比對失敗，回傳與查無帳號相同的模糊訊息
         HttpResponse<String> disabledWrongPwd =
-                sendLogin(xsrfToken, "ac4-enum-disabled", "WrongPassword!999", "ac4-enum-dis-01");
+                sendLogin(xsrfToken, "ac4-enum-disabled", testCredential + "-mismatch", "ac4-enum-dis-01");
         JsonNode disabledRoot = ApiEnvelopeAssertions.assertEnvelope(disabledWrongPwd, 200, ApiStatus.BUSINESS_ERROR);
         assertEquals("ac4-enum-dis-01", disabledRoot.get("traceId").asString());
         assertEquals(AuthService.INVALID_CREDENTIALS_MESSAGE, disabledRoot.get("message").asString());
@@ -297,7 +302,7 @@ class AuthAndRbacIntegrationTest {
 
         // 鎖定帳號 ＋ 錯誤密碼 → 同樣回傳模糊訊息，不洩露鎖定狀態
         HttpResponse<String> lockedWrongPwd =
-                sendLogin(xsrfToken, "ac4-enum-locked", "WrongPassword!999", "ac4-enum-lck-01");
+                sendLogin(xsrfToken, "ac4-enum-locked", testCredential + "-mismatch", "ac4-enum-lck-01");
         JsonNode lockedRoot = ApiEnvelopeAssertions.assertEnvelope(lockedWrongPwd, 200, ApiStatus.BUSINESS_ERROR);
         assertEquals("ac4-enum-lck-01", lockedRoot.get("traceId").asString());
         assertEquals(AuthService.INVALID_CREDENTIALS_MESSAGE, lockedRoot.get("message").asString());
@@ -313,7 +318,7 @@ class AuthAndRbacIntegrationTest {
     @Test
     @DisplayName("AC-5 資安邊界：未帶 CSRF Token 呼叫登入端點時回傳 HTTP 403 且不建 Session")
     void ac5_loginWithoutCsrfToken_returnsHttp403AndCreatesNoSession() throws Exception {
-        createUser("ac5-nocsrf-user", TEST_PASSWORD, UserStatus.ACTIVE, List.of("EMPLOYEE"));
+        createUser("ac5-nocsrf-user", testCredential, UserStatus.ACTIVE, List.of("EMPLOYEE"));
         int beforeSessionCount = countAllSessions();
 
         String body = """
@@ -321,7 +326,7 @@ class AuthAndRbacIntegrationTest {
                     "username": "ac5-nocsrf-user",
                     "password": "%s"
                 }
-                """.formatted(TEST_PASSWORD);
+                """.formatted(testCredential);
         HttpResponse<String> response = httpClient.send(
                 HttpRequest.newBuilder(uri("/api/auth/login"))
                         .header("Content-Type", "application/json")
@@ -349,12 +354,12 @@ class AuthAndRbacIntegrationTest {
     @Test
     @DisplayName("AC-5：登入成功時輪換 Session ID、清除 Session 內密碼雜湊、更新最後登入時間且回應脫敏")
     void ac5_loginSuccess_rotatesSessionIdPersistsPostgresUpdatesLastLoginAtAndOmitsPasswordHash() throws Exception {
-        String encodedHash = passwordEncoder.encode(TEST_PASSWORD);
+        String encodedHash = passwordEncoder.encode(testCredential);
         UserRecord adminUser = createUserWithEncodedHash("ac5-admin", encodedHash, UserStatus.ACTIVE, List.of("ADMIN"));
         assertNull(adminUser.lastLoginAt(), "last_login_at must initially be null before login");
 
         // 1. 先登入取得一組既有 sessionId，用來證明再次登入時會輪換 Session ID（防 Session Fixation）
-        LoginSession firstLogin = performLogin("ac5-admin", TEST_PASSWORD, "ac5-first-login-01");
+        LoginSession firstLogin = performLogin("ac5-admin", testCredential, "ac5-first-login-01");
         String oldSessionId = firstLogin.sessionId();
         assertEquals(1, countSessionsById(oldSessionId));
 
@@ -365,7 +370,7 @@ class AuthAndRbacIntegrationTest {
                     "username": "  ac5-admin  ",
                     "password": "%s"
                 }
-                """.formatted(TEST_PASSWORD);
+                """.formatted(testCredential);
         HttpResponse<String> secondLoginResponse = httpClient.send(
                 HttpRequest.newBuilder(uri("/api/auth/login"))
                         .header("Content-Type", "application/json")
@@ -472,8 +477,8 @@ class AuthAndRbacIntegrationTest {
         assertEquals("ac6-unauth-me-001", unauthRoot.get("traceId").asString());
 
         // 2. 啟用帳號登入後呼叫 /api/auth/me → 回傳正確角色與權限且不含密碼雜湊
-        UserRecord user = createUser("ac6-me-user", TEST_PASSWORD, UserStatus.ACTIVE, List.of("EMPLOYEE"));
-        LoginSession session = performLogin("ac6-me-user", TEST_PASSWORD, "ac6-login-001");
+        UserRecord user = createUser("ac6-me-user", testCredential, UserStatus.ACTIVE, List.of("EMPLOYEE"));
+        LoginSession session = performLogin("ac6-me-user", testCredential, "ac6-login-001");
 
         HttpResponse<String> meResponse1 = callMe(session.cookieValue(), "ac6-me-active-001");
         JsonNode meRoot1 = ApiEnvelopeAssertions.assertEnvelope(meResponse1, 200, ApiStatus.SUCCESS);
@@ -508,8 +513,8 @@ class AuthAndRbacIntegrationTest {
                 "Session must be destroyed immediately in SPRING_SESSION when disabled user calls /api/auth/me");
 
         // 5. 在資料庫將另一名活躍帳號改為 LOCKED → 同樣立即回 401 並銷毀該筆 SPRING_SESSION
-        UserRecord lockedTarget = createUser("ac6-lock-user", TEST_PASSWORD, UserStatus.ACTIVE, List.of("EMPLOYEE"));
-        LoginSession lockedSession = performLogin("ac6-lock-user", TEST_PASSWORD, "ac6-lock-login-01");
+        UserRecord lockedTarget = createUser("ac6-lock-user", testCredential, UserStatus.ACTIVE, List.of("EMPLOYEE"));
+        LoginSession lockedSession = performLogin("ac6-lock-user", testCredential, "ac6-lock-login-01");
         jdbcTemplate.update("UPDATE users SET status = 'LOCKED' WHERE id = ?", lockedTarget.id());
 
         HttpResponse<String> lockedMeResponse = callMe(lockedSession.cookieValue(), "ac6-me-locked-01");
@@ -543,8 +548,8 @@ class AuthAndRbacIntegrationTest {
         assertEquals("ac7-unauth-logout-01", unauthLogoutRoot.get("traceId").asString());
 
         // 2. 已登入但未帶 CSRF Token 呼叫登出 → 應回傳 HTTP 403，且原 Session 不受影響（防登出 CSRF 攻擊）
-        createUser("ac7-logout-user", TEST_PASSWORD, UserStatus.ACTIVE, List.of("EMPLOYEE"));
-        LoginSession session = performLogin("ac7-logout-user", TEST_PASSWORD, "ac7-login-001");
+        createUser("ac7-logout-user", testCredential, UserStatus.ACTIVE, List.of("EMPLOYEE"));
+        LoginSession session = performLogin("ac7-logout-user", testCredential, "ac7-login-001");
         assertEquals(1, countSessionsById(session.sessionId()));
 
         HttpResponse<String> noCsrfLogout = httpClient.send(
@@ -599,10 +604,10 @@ class AuthAndRbacIntegrationTest {
     @DisplayName("AC-8：SessionTerminationService 可一次強制清除同帳號跨裝置全部活躍 Session")
     void ac8_sessionTerminationServiceInvalidatesAllActiveSessionsForUserAcrossDevices() throws Exception {
         String username = "ac8-multidevice-user";
-        createUser(username, TEST_PASSWORD, UserStatus.ACTIVE, List.of("EMPLOYEE"));
+        createUser(username, testCredential, UserStatus.ACTIVE, List.of("EMPLOYEE"));
 
-        LoginSession deviceASession = performLogin(username, TEST_PASSWORD, "ac8-device-a-01");
-        LoginSession deviceBSession = performLogin(username, TEST_PASSWORD, "ac8-device-b-01");
+        LoginSession deviceASession = performLogin(username, testCredential, "ac8-device-a-01");
+        LoginSession deviceBSession = performLogin(username, testCredential, "ac8-device-b-01");
         assertNotEquals(deviceASession.sessionId(), deviceBSession.sessionId());
         assertEquals(2, countSessionsByPrincipal(username));
 
@@ -632,15 +637,15 @@ class AuthAndRbacIntegrationTest {
     @Test
     @DisplayName("AC-9：@PreAuthorize 權限碼授權放行 HR/ADMIN 並攔截無權限之 EMPLOYEE/MANAGER（403）")
     void ac9_preAuthorizePermissionCodeAllowsHrAndAdminAndForbidsEmployeeAndManager() throws Exception {
-        createUser("ac9-employee", TEST_PASSWORD, UserStatus.ACTIVE, List.of("EMPLOYEE"));
-        createUser("ac9-manager", TEST_PASSWORD, UserStatus.ACTIVE, List.of("MANAGER"));
-        createUser("ac9-hr", TEST_PASSWORD, UserStatus.ACTIVE, List.of("HR"));
-        createUser("ac9-admin", TEST_PASSWORD, UserStatus.ACTIVE, List.of("ADMIN"));
+        createUser("ac9-employee", testCredential, UserStatus.ACTIVE, List.of("EMPLOYEE"));
+        createUser("ac9-manager", testCredential, UserStatus.ACTIVE, List.of("MANAGER"));
+        createUser("ac9-hr", testCredential, UserStatus.ACTIVE, List.of("HR"));
+        createUser("ac9-admin", testCredential, UserStatus.ACTIVE, List.of("ADMIN"));
 
-        LoginSession employeeSession = performLogin("ac9-employee", TEST_PASSWORD, "ac9-login-emp-01");
-        LoginSession managerSession = performLogin("ac9-manager", TEST_PASSWORD, "ac9-login-mgr-01");
-        LoginSession hrSession = performLogin("ac9-hr", TEST_PASSWORD, "ac9-login-hr-01");
-        LoginSession adminSession = performLogin("ac9-admin", TEST_PASSWORD, "ac9-login-adm-01");
+        LoginSession employeeSession = performLogin("ac9-employee", testCredential, "ac9-login-emp-01");
+        LoginSession managerSession = performLogin("ac9-manager", testCredential, "ac9-login-mgr-01");
+        LoginSession hrSession = performLogin("ac9-hr", testCredential, "ac9-login-hr-01");
+        LoginSession adminSession = performLogin("ac9-admin", testCredential, "ac9-login-adm-01");
 
         // HR 與 ADMIN 擁有 employee:manage 權限碼 → 應放行回傳 200 / "00"
         JsonNode hrRoot = ApiEnvelopeAssertions.assertEnvelope(

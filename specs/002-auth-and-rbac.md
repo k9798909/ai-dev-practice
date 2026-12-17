@@ -75,7 +75,7 @@
 4. **開發環境測試帳號種子（`DevDataSeeder`）**：
    - **嚴禁將明文／測試密碼帳號寫入正式 Flyway `V2` SQL**！
    - `V2__init_auth_rbac.sql` 僅寫入系統固定的 `roles`（4 筆）、`permissions`（5 筆）與 `role_permissions` 對應字典。
-   - 另建 `@Profile("dev")` 專屬的 `DevDataSeeder`（實作 `ApplicationRunner`），以冪等方式建立 4 組本機開發測試帳號（`admin` / `hr` / `manager` / `employee`，密碼使用 `BCryptPasswordEncoder` 雜湊，且僅在帳號不存在時新增、不覆寫既有人員）。
+   - 另建 `@Profile("dev")` 專屬的 `DevDataSeeder`（實作 `ApplicationRunner`），以冪等方式建立 4 組本機開發測試帳號（`admin` / `hr` / `manager` / `employee`，密碼強制由本機 `.env` 環境變數 `STAFFHUB_DEV_SEED_PASSWORD` 注入、使用 `BCryptPasswordEncoder` 雜湊，未設定時記錄警告並安全跳過，絕不在程式碼硬編碼預設密碼，且僅在帳號不存在時新增、不覆寫既有人員）。
 5. **MyBatis 資安與程式碼規範**：
    - 所有 MyBatis SQL（XML 或註解）100% 使用 `#{param}` 參數綁定，**嚴禁 `${param}`**。
    - 遵循根目錄 `.editorconfig`、Lombok（不可變 DTO 維持 Java 25 `record`）、標準多行繁體中文 Javadoc 與 `.\mvnw.cmd verify`（含 `spotless:check`）。

@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,7 +50,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SpringSessionJdbcIntegrationTest {
 
     private static final String QA_USERNAME = "qa-session-employee";
-    private static final String QA_PASSWORD = "QaSession!2026";
+
+    /**
+     * 執行期動態產生的測試憑證（不硬編碼靜態密碼字串，避免觸發 Git Secret Guard 告警）。
+     */
+    private final String qaCredential = "qa-" + UUID.randomUUID();
 
     @LocalServerPort
     private int port;
@@ -74,7 +79,7 @@ class SpringSessionJdbcIntegrationTest {
 
     @BeforeEach
     void setUpTestUser() {
-        userMapper.insertUser(QA_USERNAME, passwordEncoder.encode(QA_PASSWORD), UserStatus.ACTIVE);
+        userMapper.insertUser(QA_USERNAME, passwordEncoder.encode(qaCredential), UserStatus.ACTIVE);
         UserRecord createdUser = userMapper.findByUsername(QA_USERNAME).orElseThrow();
         createdUserId = createdUser.id();
         Long employeeRoleId = roleMapper.findIdByCode("EMPLOYEE").orElseThrow();
@@ -135,7 +140,7 @@ class SpringSessionJdbcIntegrationTest {
                     "username": "%s",
                     "password": "%s"
                 }
-                """.formatted(QA_USERNAME, QA_PASSWORD);
+                """.formatted(QA_USERNAME, qaCredential);
         HttpResponse<String> loginResponse = httpClient.send(
                 HttpRequest.newBuilder(uri("/api/auth/login"))
                         .header("Content-Type", "application/json")
@@ -226,7 +231,7 @@ class SpringSessionJdbcIntegrationTest {
                     "username": "%s",
                     "password": "%s"
                 }
-                """.formatted(QA_USERNAME, QA_PASSWORD);
+                """.formatted(QA_USERNAME, qaCredential);
         HttpResponse<String> loginResponse = httpClient.send(
                 HttpRequest.newBuilder(uri("/api/auth/login"))
                         .header("Content-Type", "application/json")

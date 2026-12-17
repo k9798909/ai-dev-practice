@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -24,6 +25,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -46,7 +48,7 @@ class DevDataSeederTest {
         roleMapper = mock(RoleMapper.class);
         passwordEncoder = new BCryptPasswordEncoder();
         seeder = new DevDataSeeder(userMapper, roleMapper, passwordEncoder);
-        ReflectionTestUtils.setField(seeder, "defaultPassword", "StaffHub@Dev123");
+        ReflectionTestUtils.setField(seeder, "defaultPassword", "dev-ut-" + UUID.randomUUID());
     }
 
     /**
@@ -85,5 +87,19 @@ class DevDataSeederTest {
         verify(userMapper, times(1)).insertUser(eq("hr"), any(), eq(UserStatus.ACTIVE));
         verify(userMapper, times(1)).insertUser(eq("manager"), any(), eq(UserStatus.ACTIVE));
         verify(userMapper, times(1)).insertUser(eq("employee"), any(), eq(UserStatus.ACTIVE));
+    }
+
+    /**
+     * 驗證當本機未設定 {@code STAFFHUB_DEV_SEED_PASSWORD}（為空白或 null）時，
+     * 初始化器應安全略過且不對資料庫執行任何寫入。
+     */
+    @Test
+    @DisplayName("未設定種子密碼環境變數時安全跳過且不寫入任何帳號")
+    void run_skipsSeedingWhenDefaultPasswordIsBlank() {
+        ReflectionTestUtils.setField(seeder, "defaultPassword", "   ");
+
+        seeder.run(new DefaultApplicationArguments());
+
+        verifyNoInteractions(userMapper, roleMapper);
     }
 }
