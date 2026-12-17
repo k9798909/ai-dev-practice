@@ -1,3 +1,4 @@
+import { omit } from 'es-toolkit'
 import { ref, type Ref } from 'vue'
 
 import { ApiClientError } from '@/api/client'
@@ -113,9 +114,7 @@ export function useFormAction<TArgs extends unknown[], TResult>(
 
   function clearFieldError(field: string): void {
     if (field in fieldErrors.value) {
-      const next = { ...fieldErrors.value }
-      delete next[field]
-      fieldErrors.value = next
+      fieldErrors.value = omit(fieldErrors.value, [field])
     }
   }
 

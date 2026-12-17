@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import ElementPlus from 'element-plus'
+import ElementPlus, { ElMessage } from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -72,15 +72,18 @@ describe('認證後首頁（src/views/HomeView.vue）', () => {
     expect(wrapper.get('[data-testid="permission-card-system:admin"]').text()).toContain('未授權')
   })
 
-  it('點擊「重新驗證身分」成功時應呼叫 fetchMe 並顯示同步成功訊息', async () => {
+  it('點擊「重新驗證身分」成功時應呼叫 fetchMe 並以 ElMessage.success 顯示同步成功提示', async () => {
     const fetchMeSpy = vi.spyOn(authApi, 'fetchMe').mockResolvedValueOnce(mockManagerUser)
+    const successSpy = vi.spyOn(ElMessage, 'success').mockImplementation(() => ({
+      close: () => {},
+    }))
     const { wrapper } = await mountHomeView()
 
     await wrapper.get('[data-testid="refresh-session-btn"]').trigger('click')
     await flushPromises()
 
     expect(fetchMeSpy).toHaveBeenCalledTimes(1)
-    expect(wrapper.get('[data-testid="feedback-msg"]').text()).toContain('即時身分與權限同步')
+    expect(successSpy).toHaveBeenCalledWith('已完成即時身分與權限同步')
   })
 
   it('點擊「重新驗證身分」若後端回 401（如已遭停權）應清空狀態並導回登入頁', async () => {

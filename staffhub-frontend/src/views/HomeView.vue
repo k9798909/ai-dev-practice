@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Lock, Refresh, SwitchButton, Unlock } from '@element-plus/icons-vue'
-import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { PERMISSION_CODES, type UserStatus } from '@/api/types'
@@ -9,8 +10,6 @@ import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const authStore = useAuthStore()
-
-const feedbackMessage = ref('')
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: '系統管理員',
@@ -64,13 +63,12 @@ function formatRoleLabel(roleCode: string): string {
 }
 
 const { execute: handleRefreshIdentity, loading: refreshing } = useAsyncAction(async () => {
-  feedbackMessage.value = ''
   const latestUser = await authStore.fetchMe()
   if (!latestUser) {
     await router.replace({ name: 'login' })
     return
   }
-  feedbackMessage.value = '已完成即時身分與權限同步。'
+  ElMessage.success('已完成即時身分與權限同步')
 })
 
 const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () => {
@@ -116,16 +114,6 @@ const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () =
     </header>
 
     <main class="mx-auto max-w-5xl space-y-6 px-6 py-8">
-      <el-alert
-        v-if="feedbackMessage"
-        data-testid="feedback-msg"
-        type="success"
-        :title="feedbackMessage"
-        show-icon
-        closable
-        @close="feedbackMessage = ''"
-      />
-
       <el-card shadow="never" class="rounded-xl">
         <template #header>
           <div class="flex items-center justify-between">
