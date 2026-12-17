@@ -1,4 +1,4 @@
-import { useDark, useToggle } from '@vueuse/core'
+import { createSharedComposable, useDark, useToggle } from '@vueuse/core'
 import { computed } from 'vue'
 
 /**
@@ -8,9 +8,10 @@ export const THEME_STORAGE_KEY = 'staffhub-theme'
 
 /**
  * 全站主題模式管理 Composable（遵循 ADR-005）。
- * 基於 @vueuse/core useDark，自動同步 html.dark class 並持久化使用者偏好至 localStorage。
+ * 以 @vueuse/core createSharedComposable 包裝 useDark，確保所有元件共享單一響應式狀態，
+ * 自動同步 html.dark class 並持久化使用者偏好至 localStorage。
  */
-export function useTheme() {
+export const useTheme = createSharedComposable(() => {
   const isDark = useDark({
     selector: 'html',
     attribute: 'class',
@@ -28,4 +29,4 @@ export function useTheme() {
     toggleDark,
     themeLabel,
   }
-}
+})

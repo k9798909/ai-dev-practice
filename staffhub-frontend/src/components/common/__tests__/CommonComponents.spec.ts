@@ -15,12 +15,19 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
     document.documentElement.classList.remove('dark')
   })
 
-  it('StatusTag 應正確顯示各領域業務狀態中文與可選英文狀態碼', () => {
+  it('StatusTag 應正確顯示各領域業務狀態中文、支援自訂 label 且不誤命中原型鏈鍵名', () => {
     const active = mount(StatusTag, {
       props: { status: 'ACTIVE', showCode: true },
       global: { plugins: [ElementPlus] },
     })
     expect(active.text()).toBe('啟用中（ACTIVE）')
+
+    const customActive = mount(StatusTag, {
+      props: { status: 'ACTIVE', label: '在職' },
+      global: { plugins: [ElementPlus] },
+    })
+    expect(customActive.text()).toBe('在職')
+    expect(customActive.find('.el-tag--success').exists()).toBe(true)
 
     const onLeave = mount(StatusTag, {
       props: { status: 'ON_LEAVE' },
@@ -33,6 +40,13 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
       global: { plugins: [ElementPlus] },
     })
     expect(unknown.text()).toBe('未知狀態')
+
+    const prototypeKey = mount(StatusTag, {
+      props: { status: 'toString' },
+      global: { plugins: [ElementPlus] },
+    })
+    expect(prototypeKey.text()).toBe('toString')
+    expect(prototypeKey.find('.el-tag--info').exists()).toBe(true)
   })
 
   it('PageContainer 應渲染標準標題、副標題、actions 與主內容插槽', () => {
@@ -53,7 +67,7 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
     expect(wrapper.get('[data-testid="page-body"]').text()).toBe('部門樹內容')
   })
 
-  it('PermissionGuard 應依目前使用者權限碼決定渲染主內容或 fallback', () => {
+  it('PermissionGuard 應採 Fail-Closed 策略，完整驗證 code、anyOf、空值與複合條件', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const authStore = useAuthStore(pinia)
@@ -65,19 +79,33 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
       permissions: ['employee:self', 'employee:manage'],
     }
 
-    const granted = mount(PermissionGuard, {
-      props: { code: 'employee:manage' },
-      slots: { default: '<span>可編輯員工</span>', fallback: '<span>無權限</span>' },
-      global: { plugins: [pinia] },
-    })
-    expect(granted.text()).toBe('可編輯員工')
+    const slots = { default: '<span>允許存取</span>', fallback: '<span>無權限</span>' }
+    const mountGuard = (props?: { code?: string; anyOf?: readonly string[] }) =>
+      mount(PermissionGuard, {
+        props,
+        slots,
+        global: { plugins: [pinia] },
+      })
 
-    const denied = mount(PermissionGuard, {
-      props: { anyOf: ['system:admin', 'employee:dept'] },
-      slots: { default: '<span>系統設定</span>', fallback: '<span>僅限管理員</span>' },
-      global: { plugins: [pinia] },
-    })
-    expect(denied.text()).toBe('僅限管理員')
+    // code 有權限 / 無權限
+    expect(mountGuard({ code: 'employee:manage' }).text()).toBe('允許存取')
+    expect(mountGuard({ code: 'system:admin' }).text()).toBe('無權限')
+
+    // anyOf 有權限 / 無權限
+    expect(mountGuard({ anyOf: ['system:admin', 'employee:manage'] }).text()).toBe('允許存取')
+    expect(mountGuard({ anyOf: ['system:admin', 'employee:dept'] }).text()).toBe('無權限')
+
+    // Fail-Closed：未傳任何 prop、傳空字串或空陣列一律拒絕
+    expect(mountGuard().text()).toBe('無權限')
+    expect(mountGuard({ code: '' }).text()).toBe('無權限')
+    expect(mountGuard({ anyOf: [] }).text()).toBe('無權限')
+
+    // 同時傳入 code 與 anyOf 時必須兩者皆滿足
+    expect(
+      mountGuard({ code: 'employee:manage', anyOf: ['employee:self', 'system:admin'] }).text(),
+    ).toBe('允許存取')
+    expect(mountGuard({ code: 'employee:manage', anyOf: ['system:admin'] }).text()).toBe('無權限')
+    expect(mountGuard({ code: 'system:admin', anyOf: ['employee:manage'] }).text()).toBe('無權限')
   })
 
   it('ThemeToggleButton 點擊應即時切換 html.dark 類別', async () => {
@@ -88,5 +116,6 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
     await wrapper.get('[data-testid="theme-toggle-btn"]').trigger('click')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
+    wrapper.unmount()
   })
 })

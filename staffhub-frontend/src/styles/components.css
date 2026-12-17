@@ -99,6 +99,13 @@
     border-top: 1px solid var(--sh-border-color);
   }
 
+  .sh-sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+
   /* 頂部導覽列與主內容區 */
   .sh-main-column {
     display: flex;
@@ -158,6 +165,9 @@
 
   /* 通用卡片與文字樣式 */
   .sh-surface-card {
+    --el-card-bg-color: var(--sh-bg-surface);
+    --el-card-border-color: var(--sh-border-color);
+    --el-card-border-radius: var(--sh-radius-lg);
     border-radius: var(--sh-radius-lg);
     border-color: var(--sh-border-color);
     background-color: var(--sh-bg-surface);
@@ -221,6 +231,9 @@
   .sh-auth-card {
     width: 100%;
     max-width: 26rem;
+    --el-card-bg-color: var(--sh-bg-surface);
+    --el-card-border-color: var(--sh-border-color);
+    --el-card-border-radius: var(--sh-radius-lg);
     border-radius: var(--sh-radius-lg);
     border-color: var(--sh-border-color);
     background-color: var(--sh-bg-surface);

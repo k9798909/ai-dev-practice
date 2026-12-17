@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1（`Spec-002` 後端 Flyway／認證／RBAC、`CsrfCookieFilter`、Vue 3 前端認證基底、`ADR-005` 風格 A 雙主題設計系統與 `AppLayout` 共用框架皆已完成，後端 53 項測試＋前端 49 項測試全綠；準備進入 `Spec-003` 組織部門樹）。
+- **目前階段**：Phase 1（`Spec-002` 後端 Flyway／認證／RBAC、`CsrfCookieFilter`、Vue 3 前端認證基底、`ADR-005` 風格 A 雙主題設計系統與 `AppLayout` 共用框架皆已完成，後端 53 項測試＋前端 56 項測試全綠；準備進入 `Spec-003` 組織部門樹）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 

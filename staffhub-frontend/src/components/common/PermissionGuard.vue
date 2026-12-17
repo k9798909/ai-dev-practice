@@ -16,12 +16,33 @@ const props = defineProps<{
 const authStore = useAuthStore()
 
 const isAllowed = computed(() => {
-  if (props.code) {
-    return authStore.hasPermission(props.code)
+  const hasCodeProp = props.code !== undefined
+  const hasAnyOfProp = props.anyOf !== undefined
+
+  // Fail-Closed：未傳任何權限條件、傳入空字串或空陣列時一律預設拒絕
+  if (!hasCodeProp && !hasAnyOfProp) {
+    return false
   }
-  if (props.anyOf && props.anyOf.length > 0) {
-    return props.anyOf.some((item) => authStore.hasPermission(item))
+
+  if (hasCodeProp) {
+    const normalizedCode = props.code!.trim()
+    if (!normalizedCode || !authStore.hasPermission(normalizedCode)) {
+      return false
+    }
   }
+
+  if (hasAnyOfProp) {
+    if (
+      props.anyOf!.length === 0 ||
+      !props.anyOf!.some((item) => {
+        const trimmed = item.trim()
+        return Boolean(trimmed) && authStore.hasPermission(trimmed)
+      })
+    ) {
+      return false
+    }
+  }
+
   return true
 })
 </script>

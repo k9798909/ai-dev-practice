@@ -45,6 +45,9 @@
   --el-bg-color: var(--sh-bg-surface);
   --el-bg-color-page: var(--sh-bg-page);
   --el-border-color-light: var(--sh-border-color);
+  --el-card-bg-color: var(--sh-bg-surface);
+  --el-card-border-color: var(--sh-border-color);
+  --el-card-border-radius: var(--sh-radius-lg);
 }
 
 html.dark {
@@ -84,7 +87,11 @@ html.dark {
   --el-bg-color: var(--sh-bg-surface);
   --el-bg-color-overlay: var(--sh-bg-subtle);
   --el-bg-color-page: var(--sh-bg-page);
+  --el-fill-color-blank: var(--sh-bg-surface);
   --el-border-color: var(--sh-border-strong);
   --el-border-color-light: var(--sh-border-color);
   --el-border-color-lighter: var(--sh-border-color);
+  --el-card-bg-color: var(--sh-bg-surface);
+  --el-card-border-color: var(--sh-border-color);
+  --el-card-border-radius: var(--sh-radius-lg);
 }

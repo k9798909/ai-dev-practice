@@ -33,7 +33,13 @@ export function useConfirmAction<TArgs extends unknown[], TResult>(
   options: ConfirmActionOptions,
   action: (...args: TArgs) => Promise<TResult>,
 ) {
-  const asyncAction = useAsyncAction(action)
+  // 以顯式成功旗標判斷 action 是否正常完成，避免回傳 Promise<void>（undefined）或 null 時漏彈成功 Toast
+  let succeeded = false
+  const asyncAction = useAsyncAction(async (...args: TArgs) => {
+    const value = await action(...args)
+    succeeded = true
+    return value
+  })
 
   async function execute(...args: TArgs): Promise<TResult | undefined> {
     if (asyncAction.loading.value) {
@@ -51,8 +57,9 @@ export function useConfirmAction<TArgs extends unknown[], TResult>(
       return undefined
     }
 
+    succeeded = false
     const result = await asyncAction.execute(...args)
-    if (result !== undefined && options.successMessage) {
+    if (succeeded && options.successMessage) {
       ElMessage.success(options.successMessage)
     }
     return result

@@ -62,8 +62,11 @@ const { execute: handleRefreshIdentity, loading: refreshing } = useAsyncAction(a
 })
 
 const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () => {
-  await authStore.logout()
-  await router.replace({ name: 'login' })
+  try {
+    await authStore.logout()
+  } finally {
+    await router.replace({ name: 'login' })
+  }
 })
 </script>
 

@@ -27,30 +27,41 @@ const STATUS_META: Record<
 const props = withDefaults(
   defineProps<{
     status?: string | null
+    /** 可選的自訂語意標籤（例如將員工的 ACTIVE 顯示覆寫為「在職」） */
+    label?: string
     /** 是否一併顯示原始英文狀態碼（例如：啟用中（ACTIVE）） */
     showCode?: boolean
     size?: 'small' | 'default' | 'large'
   }>(),
   {
     status: null,
+    label: undefined,
     showCode: false,
     size: 'default',
   },
 )
 
 const resolved = computed(() => {
+  const customLabel = props.label?.trim()
+
   if (!props.status) {
-    return { label: '未知狀態', type: 'info' as const }
+    return { label: customLabel || '未知狀態', type: 'info' as const }
+  }
+
+  if (!Object.hasOwn(STATUS_META, props.status)) {
+    const fallbackLabel = customLabel || props.status
+    return {
+      label: props.showCode && customLabel ? `${customLabel}（${props.status}）` : fallbackLabel,
+      type: 'info' as const,
+    }
   }
 
   const meta = STATUS_META[props.status as DomainStatus]
-  if (!meta) {
-    return { label: props.status, type: 'info' as const }
-  }
+  const baseLabel = customLabel || meta.label
 
   return {
     type: meta.type,
-    label: props.showCode ? `${meta.label}（${props.status}）` : meta.label,
+    label: props.showCode ? `${baseLabel}（${props.status}）` : baseLabel,
   }
 })
 </script>

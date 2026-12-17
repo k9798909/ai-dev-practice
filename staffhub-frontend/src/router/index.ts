@@ -74,7 +74,7 @@ export function installAuthGuard(targetRouter: Router, pinia?: Pinia): void {
       await authStore.fetchMe()
     }
 
-    if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    if (to.matched.some((record) => record.meta.requiresAuth) && !authStore.isAuthenticated) {
       const safeRedirect = sanitizeRedirectPath(to.fullPath, '')
       return safeRedirect
         ? { name: 'login', query: { redirect: safeRedirect } }

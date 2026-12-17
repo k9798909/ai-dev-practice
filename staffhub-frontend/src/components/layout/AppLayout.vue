@@ -84,9 +84,19 @@ const currentPageTitle = computed(() => {
 
 const userInitial = computed(() => (authStore.user?.username?.[0] ?? 'U').toUpperCase())
 
+function isNavItemActive(to: string): boolean {
+  if (to === '/') {
+    return route.path === '/'
+  }
+  return route.path === to || route.path.startsWith(`${to}/`)
+}
+
 const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () => {
-  await authStore.logout()
-  await router.replace({ name: 'login' })
+  try {
+    await authStore.logout()
+  } finally {
+    await router.replace({ name: 'login' })
+  }
 })
 
 function handleUserCommand(command: string): void {
@@ -106,18 +116,25 @@ function handleUserCommand(command: string): void {
 
       <nav class="sh-nav-list" aria-label="主導覽選單">
         <template v-for="item in visibleNavItems" :key="item.key">
-          <RouterLink
+          <el-tooltip
             v-if="item.to && !item.comingSoon"
-            :to="item.to"
-            class="sh-nav-item"
-            :class="{ 'sh-nav-item--active': route.path === item.to }"
-            :data-testid="`nav-item-${item.key}`"
+            :content="item.label"
+            placement="right"
+            :disabled="!sidebarCollapsed"
           >
-            <el-icon :size="18">
-              <component :is="item.icon" />
-            </el-icon>
-            <span v-if="!sidebarCollapsed" class="truncate">{{ item.label }}</span>
-          </RouterLink>
+            <RouterLink
+              :to="item.to"
+              class="sh-nav-item"
+              :class="{ 'sh-nav-item--active': isNavItemActive(item.to) }"
+              :aria-label="item.label"
+              :data-testid="`nav-item-${item.key}`"
+            >
+              <el-icon :size="18">
+                <component :is="item.icon" />
+              </el-icon>
+              <span v-if="!sidebarCollapsed" class="truncate">{{ item.label }}</span>
+            </RouterLink>
+          </el-tooltip>
 
           <el-tooltip
             v-else
@@ -143,7 +160,7 @@ function handleUserCommand(command: string): void {
       </nav>
 
       <div v-if="!sidebarCollapsed" class="sh-sidebar-footer">
-        <div class="flex items-center gap-3 px-2 py-1">
+        <div class="sh-sidebar-user">
           <el-avatar :size="32">{{ userInitial }}</el-avatar>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold">{{ authStore.user?.username ?? '-' }}</p>
