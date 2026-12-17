@@ -13,14 +13,26 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-final class ApiEnvelopeAssertions {
+/**
+ * 整合測試共用之五欄位 {@code ApiResponse} 信封斷言工具（遵循 ADR-003）。
+ */
+public final class ApiEnvelopeAssertions {
 
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     private ApiEnvelopeAssertions() {
     }
 
-    static JsonNode assertEnvelope(MvcResult result, int expectedHttpStatus, ApiStatus expectedApiStatus)
+    /**
+     * 斷言 MockMvc 回應符合 ADR-003 規範之 HTTP Status、{@code $.status}、{@code $.traceId} 與 {@code X-Trace-Id} Header。
+     *
+     * @param result             MockMvc 執行結果
+     * @param expectedHttpStatus 預期 HTTP 狀態碼
+     * @param expectedApiStatus  預期 API 狀態碼列舉
+     * @return 解析後的 JSON 根節點
+     * @throws Exception 讀取回應內容失敗時拋出
+     */
+    public static JsonNode assertEnvelope(MvcResult result, int expectedHttpStatus, ApiStatus expectedApiStatus)
             throws Exception {
         int actualHttpStatus = result.getResponse().getStatus();
         String contentType = result.getResponse().getContentType();
@@ -30,7 +42,16 @@ final class ApiEnvelopeAssertions {
                 actualHttpStatus, contentType, headerTraceId, body, expectedHttpStatus, expectedApiStatus);
     }
 
-    static JsonNode assertEnvelope(HttpResponse<String> response, int expectedHttpStatus, ApiStatus expectedApiStatus) {
+    /**
+     * 斷言真實 HTTP 回應符合 ADR-003 規範之 HTTP Status、{@code $.status}、{@code $.traceId} 與 {@code X-Trace-Id} Header。
+     *
+     * @param response           HTTP 用戶端回應
+     * @param expectedHttpStatus 預期 HTTP 狀態碼
+     * @param expectedApiStatus  預期 API 狀態碼列舉
+     * @return 解析後的 JSON 根節點
+     */
+    public static JsonNode assertEnvelope(
+            HttpResponse<String> response, int expectedHttpStatus, ApiStatus expectedApiStatus) {
         int actualHttpStatus = response.statusCode();
         String contentType = response.headers().firstValue("Content-Type").orElse(null);
         String headerTraceId =

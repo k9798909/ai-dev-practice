@@ -14,7 +14,7 @@ StaffHub 採用 **PostgreSQL ＋ MyBatis（手寫 SQL）**，在開始設計第�
   - 優點：DB 層自動攔截孤兒資料。
   - 缺點：在高併發寫入、批次資料匯入、歷史表歸檔或未來資料拆分時，物理外鍵鎖定與操作彈性受限。
 - **方案 B：現代精確型別 ＋ 禁用物理外鍵（搭配 4 條應用層與索引護欄）**
-  - 優點：保留 PostgreSQL 精確型別（`DATE`、`TIMESTAMPTZ`、`DECIMAL`）、語意英文狀態與 `NOT NULL / UNIQUE / CHECK` 硬約束，同時保有中大型企業常見的無物理 FK 操作彈性；透過強制索引、ER 圖與整合測試補足關聯一致性。
+  - 優點：保留 PostgreSQL 精確型別（`DATE`、`TIMESTAMP`、`DECIMAL`）、語意英文狀態與 `NOT NULL / UNIQUE / CHECK` 硬約束，同時保有中大型企業常見的無物理 FK 操作彈性；透過強制索引、ER 圖與整合測試補足關聯一致性。
   - 缺點：須嚴格執行無 FK 護欄，禁止應用層漏驗父紀錄或漏建 `*_id` 索引。
 - **方案 C：全面模擬傳統企業強制規範（無 FK ＋ 數字代碼制 ＋ `CHAR(8)` 字串日期）**
   - 缺點：需額外維護大量 `TypeHandler` 與代碼表對照，對無歷史包袱的新系統會增加不必要複雜度。
@@ -30,7 +30,7 @@ StaffHub 採用 **PostgreSQL ＋ MyBatis（手寫 SQL）**，在開始設計第�
 - **數值與日期時間**：
   - 金額、時數、天數等精確數值一律使用 **`DECIMAL(10, 2)`**（嚴禁 `FLOAT` / `DOUBLE`）。
   - 純日期（如到職日、請假日期）使用 **`DATE`**。
-  - 事件時間點（如建立時間、簽核時間）一律使用 **`TIMESTAMPTZ`**（統一存 UTC，由前端顯示層轉使用者時區）。
+  - 事件時間點（如建立時間、最後登入時間）一律使用 **`TIMESTAMP`**（`TIMESTAMP WITHOUT TIME ZONE`，全系統統一鎖定單一時區 **`Asia/Taipei`**，對應 Java **`LocalDateTime`**；2026-12-16 由架構師於 `V2` 合併前修訂）。
 - **保留資料庫約束**：除了禁用物理 `FOREIGN KEY` 之外，**強制善用 `NOT NULL`、`UNIQUE` 與 `CHECK`**（例如 `CHECK (remaining_hours >= 0)`、`CHECK (end_date >= start_date)`），讓資料庫承擔最大程度的資料正確性防呆。
 
 ### 2. 禁用物理外鍵（No Physical FK）的 4 條強制防雷護欄
@@ -42,8 +42,8 @@ StaffHub 採用 **PostgreSQL ＋ MyBatis（手寫 SQL）**，在開始設計第�
 ### 3. 業務狀態優先、稽核欄位與併發控制
 - **業務狀態優先（不無腦軟刪除）**：人員離職、帳號停用、單據作廢一律採明確業務狀態，**不盲目加 `deleted_at`**，從源頭避開軟刪除與 `UNIQUE` 約束衝突的地雷。
 - **統一 4 個稽核欄位**：所有核心業務表必須包含：
-  - `created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`
-  - `updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - `created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - `updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP`
   - `created_by BIGINT`（對應操作者 `users.id`，系統初始化／排程可為 `NULL`）
   - `updated_by BIGINT`
 - **併發控制**：

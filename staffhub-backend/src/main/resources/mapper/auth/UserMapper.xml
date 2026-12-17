@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.auth.mapper.UserMapper">
+
+    <resultMap id="UserRecordResultMap" type="com.staffhub.auth.entity.UserRecord">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="password_hash" javaType="java.lang.String"/>
+            <arg column="status" javaType="com.staffhub.auth.enums.UserStatus"/>
+            <arg column="last_login_at" javaType="java.time.LocalDateTime"/>
+            <arg column="version" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="UserColumns">
+        id,
+        username,
+        password_hash,
+        status,
+        last_login_at,
+        version,
+        created_at,
+        updated_at
+    </sql>
+
+    <select id="findByUsername" resultMap="UserRecordResultMap">
+        SELECT
+            <include refid="UserColumns"/>
+        FROM users
+        WHERE username = #{username}
+    </select>
+
+    <select id="findById" resultMap="UserRecordResultMap">
+        SELECT
+            <include refid="UserColumns"/>
+        FROM users
+        WHERE id = #{id}
+    </select>
+
+    <select id="findRoleCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT r.code
+        FROM roles r
+        INNER JOIN user_roles ur ON ur.role_id = r.id
+        WHERE ur.user_id = #{userId}
+        ORDER BY r.code ASC
+    </select>
+
+    <select id="findPermissionCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT p.code
+        FROM permissions p
+        INNER JOIN role_permissions rp ON rp.permission_id = p.id
+        INNER JOIN user_roles ur ON ur.role_id = rp.role_id
+        WHERE ur.user_id = #{userId}
+        ORDER BY p.code ASC
+    </select>
+
+    <update id="updateLastLoginAt">
+        UPDATE users
+        SET last_login_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <insert id="insertUser">
+        INSERT INTO users (username, password_hash, status)
+        VALUES (#{username}, #{passwordHash}, #{status})
+    </insert>
+
+    <insert id="insertUserRole">
+        INSERT INTO user_roles (user_id, role_id)
+        VALUES (#{userId}, #{roleId})
+    </insert>
+
+</mapper>

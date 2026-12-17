@@ -9,17 +9,23 @@
 - **後端**：Java 25（JDK 25）＋ Spring Boot 4.1.3 ＋ Maven（`./mvnw`，Maven 3.10.2）＋ Lombok（BOM 託管，與 Java `record` 併用精簡樣板碼）＋ Spotless（對齊 IntelliJ 原生 `.editorconfig`：4 spaces、清未使用 import、import 順序與行尾衛生檢查）
   - 專案骨架：**強制由 Spring Initializr（`start.spring.io`）官方生成**至 `staffhub-backend/`
 - **資料存取層**：MyBatis（`mybatis-spring-boot-starter` 4.1.0）
-- **資料庫**：PostgreSQL 17 ＋ Flyway Migration（依 `ADR-004` 於下一張 PR 導入，收編 `SPRING_SESSION` 並關閉自動建表）
+- **資料庫**：PostgreSQL 17 ＋ Flyway Migration（已於 `Spec-002` 導入：`V1` 收編 `SPRING_SESSION` 並關閉 `initialize-schema: never`，`V2` 建立認證與 RBAC 5 表；`application-prod.yml` 預設 `spring.flyway.enabled: false` 交由 DBA／獨立發版執行）
 - **前端**：Vue 3（3.5）＋ TypeScript（6.0）＋ Vite（8.4）＋ Pinia ＋ Vue Router ＋ Vitest ＋ Oxlint / ESLint ＋ Prettier
   - 專案骨架：**強制由 `npm create vue@latest` 官方生成**至 `staffhub-frontend/`
 - **契約同步與驗證**：OpenAPI（後端匯出）→ 前端自動生成 TypeScript 型別（細項待補）
 
 ## 二、系統分層與模組邊界
 - 採單一倉庫（Monorepo：`staffhub-backend/` ＋ `staffhub-frontend/`）。
-- 後端採按業務功能分包（Package-by-Feature：`auth/`、`employee/`、`leave/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
+- 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
+- **功能模組內部標準分層慣例（全模組統一遵守）**：
+  - `controller/`（REST API 入口）、`service/`（業務邏輯與交易邊界）、`mapper/`（MyBatis 介面）、`dto/`（對外 Request/Response record）、`entity/`（對應資料表模型）、`enums/`（列舉）、`constant/`（常數，如權限碼）、`security/`（安全主體與安全擴充）、`seed/`（開發環境種子資料）。
+- **MyBatis Mapper 拆分規範（純原生手寫 XML，採業界混合折衷派；不導入 MyBatis Generator / MyBatis-Plus）**：
+  - **核心主檔／交易表（具獨立生命週期）**：嚴格 **一表一 Mapper**（例如 `users` → `UserMapper`、`roles` → `RoleMapper`、`departments` → `DepartmentMapper`、`employees` → `EmployeeMapper`）。
+  - **純多對多關聯表（無獨立生命週期）**：掛載於「擁有該關聯之主表 Mapper」，不單獨開 Mapper（例如 `user_roles` 掛 `UserMapper`、`role_permissions` 掛 `RoleMapper`、`department_managers` 掛 `DepartmentMapper`）。
+  - **跨多表唯讀複雜查詢／報表**：單純查詢可放主查表 Mapper；若跨多張核心表且回傳專用 DTO/VO 之查詢增多，獨立拆出 `XxxQueryMapper`（輕量 CQRS）。
 
 ## 三、資料模型與邏輯關聯（ER 圖，規範詳見 `ADR-004`）
-- **核心設計規則**：小寫 `snake_case`（表名複數）、`BIGINT GENERATED ALWAYS AS IDENTITY` 自增主鍵（對外業務編號另欄 `UNIQUE`）、語意英文狀態 `VARCHAR(32)`、`DECIMAL(10,2)`、`DATE` / `TIMESTAMPTZ`（UTC）、業務狀態優先不盲加 `deleted_at`、統一 4 稽核欄位（`created_at` / `updated_at` / `created_by` / `updated_by`）與必要之 `version` 樂觀鎖。
+- **核心設計規則**：小寫 `snake_case`（表名複數）、`BIGINT GENERATED ALWAYS AS IDENTITY` 自增主鍵（對外業務編號另欄 `UNIQUE`）、語意英文狀態 `VARCHAR(32)`、`DECIMAL(10,2)`、`DATE` / `TIMESTAMP`（全系統統一台灣時間 `Asia/Taipei`，對應 Java `LocalDateTime`）、業務狀態優先不盲加 `deleted_at`、統一 4 稽核欄位（`created_at` / `updated_at` / `created_by` / `updated_by`）與必要之 `version` 樂觀鎖。
 - **無物理外鍵（No Physical FK）護欄**：不建立 DB 物理外鍵；所有邏輯關聯欄位統一命名 `*_id`、強制建索引、於 Migration 註解與本節 ER 圖標明關聯，並由 Service `@Transactional` 檢核父紀錄存在與整合測試把關。
 - **組織樹查詢與快取擴充策略**：`departments` 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`/`level`），查詢時單次載入輕量部門清單交由純 Java `DepartmentTreeResolver` 展開子樹並以 `visited` 防環（杜絕 N+1 查詢）；讀取入口獨立封裝，保留後續導入共享快取（Spring Cache ＋ Redis）之零重構彈性。
 - **首版邏輯 ER 圖（對應 `Spec-002` ～ `Spec-004`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
@@ -41,7 +47,7 @@ erDiagram
         varchar username UK
         varchar password_hash
         varchar status "ACTIVE/DISABLED/LOCKED"
-        timestamptz last_login_at
+        timestamp last_login_at
         bigint version
     }
 
@@ -53,7 +59,7 @@ erDiagram
 
     permissions {
         bigint id PK
-        varchar code UK "如 employee:read:self"
+        varchar code UK "如 employee:self"
         varchar name
         varchar module
     }
@@ -117,3 +123,5 @@ erDiagram
 | `com.staffhub.common.exception.BusinessException`、`ResourceNotFoundException` | 業務規則拒絕（`"03"`）與查無資料（`"01"`）標準例外 | Service 層業務防呆，由 `GlobalExceptionHandler` 統一轉成 `HTTP 200` 信封 |
 | `com.staffhub.common.exception.GlobalExceptionHandler` | 全域例外攔截與 500 脫敏輸出 | 自動攔截業務例外、`@Valid` 參數錯誤、403、404 與未預期例外 |
 | `com.staffhub.common.web.TraceIdContext`、`TraceIdFilter` | 請求追蹤碼（`X-Trace-Id`）白名單驗證、SLF4J MDC 綁定與清理 | 全請求追蹤、日誌關聯與 `ApiResponse` 自動帶入 `traceId` |
+| `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 5 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
+| `com.staffhub.auth.service.SessionTerminationService` | 透過 Spring Session `FindByIndexNameSessionRepository` 依帳號強制清除所有活躍 Session | 員工離職、停權或強制踢除跨裝置／多機 Session（禁手寫 SQL 刪 `SPRING_SESSION`） |
