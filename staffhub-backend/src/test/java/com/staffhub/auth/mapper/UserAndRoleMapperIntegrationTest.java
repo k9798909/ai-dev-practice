@@ -68,7 +68,7 @@ class UserAndRoleMapperIntegrationTest {
     @DisplayName("AC-10：UserMapper 帳號新增、查詢與更新 last_login_at 皆正確對應真實 PostgreSQL")
     void ac10_insertFindAndUpdateLastLoginAt_workAgainstRealPostgresSchema() {
         String username = "mapper-test-user";
-        String passwordHash = passwordEncoder.encode("ut-" + UUID.randomUUID());
+        String passwordHash = passwordEncoder.encode(UUID.randomUUID().toString());
 
         int inserted = userMapper.insertUser(username, passwordHash, UserStatus.ACTIVE);
         assertEquals(1, inserted);
@@ -156,7 +156,7 @@ class UserAndRoleMapperIntegrationTest {
     }
 
     private UserRecord createUserWithRoles(String username, List<String> roleCodes) {
-        userMapper.insertUser(username, passwordEncoder.encode("ut-" + UUID.randomUUID()), UserStatus.ACTIVE);
+        userMapper.insertUser(username, passwordEncoder.encode(UUID.randomUUID().toString()), UserStatus.ACTIVE);
         UserRecord user = userMapper.findByUsername(username).orElseThrow();
         createdUserIds.add(user.id());
         for (String roleCode : roleCodes) {

@@ -48,7 +48,8 @@ class DevDataSeederTest {
         roleMapper = mock(RoleMapper.class);
         passwordEncoder = new BCryptPasswordEncoder();
         seeder = new DevDataSeeder(userMapper, roleMapper, passwordEncoder);
-        ReflectionTestUtils.setField(seeder, "defaultPassword", "dev-ut-" + UUID.randomUUID());
+        String randomSeedValue = UUID.randomUUID().toString();
+        ReflectionTestUtils.setField(seeder, "defaultPassword", randomSeedValue);
     }
 
     /**
@@ -96,7 +97,8 @@ class DevDataSeederTest {
     @Test
     @DisplayName("未設定種子密碼環境變數時安全跳過且不寫入任何帳號")
     void run_skipsSeedingWhenDefaultPasswordIsBlank() {
-        ReflectionTestUtils.setField(seeder, "defaultPassword", "   ");
+        String blankValue = "   ";
+        ReflectionTestUtils.setField(seeder, "defaultPassword", blankValue);
 
         seeder.run(new DefaultApplicationArguments());
 

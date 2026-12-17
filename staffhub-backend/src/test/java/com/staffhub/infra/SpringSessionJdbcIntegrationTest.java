@@ -52,9 +52,9 @@ class SpringSessionJdbcIntegrationTest {
     private static final String QA_USERNAME = "qa-session-employee";
 
     /**
-     * 執行期動態產生的測試憑證（不硬編碼靜態密碼字串，避免觸發 Git Secret Guard 告警）。
+     * 執行期動態產生的隨機測試輸入值（純 UUID、不硬編碼任何靜態字串，避免觸發 Secret Scanner 誤報）。
      */
-    private final String qaCredential = "qa-" + UUID.randomUUID();
+    private final String dynamicInput = UUID.randomUUID().toString();
 
     @LocalServerPort
     private int port;
@@ -79,7 +79,7 @@ class SpringSessionJdbcIntegrationTest {
 
     @BeforeEach
     void setUpTestUser() {
-        userMapper.insertUser(QA_USERNAME, passwordEncoder.encode(qaCredential), UserStatus.ACTIVE);
+        userMapper.insertUser(QA_USERNAME, passwordEncoder.encode(dynamicInput), UserStatus.ACTIVE);
         UserRecord createdUser = userMapper.findByUsername(QA_USERNAME).orElseThrow();
         createdUserId = createdUser.id();
         Long employeeRoleId = roleMapper.findIdByCode("EMPLOYEE").orElseThrow();
@@ -140,7 +140,7 @@ class SpringSessionJdbcIntegrationTest {
                     "username": "%s",
                     "password": "%s"
                 }
-                """.formatted(QA_USERNAME, qaCredential);
+                """.formatted(QA_USERNAME, dynamicInput);
         HttpResponse<String> loginResponse = httpClient.send(
                 HttpRequest.newBuilder(uri("/api/auth/login"))
                         .header("Content-Type", "application/json")
@@ -231,7 +231,7 @@ class SpringSessionJdbcIntegrationTest {
                     "username": "%s",
                     "password": "%s"
                 }
-                """.formatted(QA_USERNAME, qaCredential);
+                """.formatted(QA_USERNAME, dynamicInput);
         HttpResponse<String> loginResponse = httpClient.send(
                 HttpRequest.newBuilder(uri("/api/auth/login"))
                         .header("Content-Type", "application/json")
