@@ -117,11 +117,14 @@ try {
     }
 
     Write-Host "[2/2] Checking existing Pull Request for '$currentBranch'..."
-    $existingUrl = (& gh pr view $currentBranch --json url --jq ".url" 2>$null)
-    if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($existingUrl)) {
+    $existingUrl = (& gh pr list --head $currentBranch --state open --json url --jq ".[0].url")
+    if ($LASTEXITCODE -ne 0) {
+        throw "gh pr list failed (exit code: $LASTEXITCODE)."
+    }
+    if (-not [string]::IsNullOrWhiteSpace($existingUrl)) {
         $existingUrl = $existingUrl.Trim()
         Write-Host "Open PR already exists. Updating title and body: $existingUrl"
-        & gh pr edit $currentBranch --title $Title --body-file $BodyFile
+        & gh pr edit $existingUrl --title $Title --body-file $BodyFile
         if ($LASTEXITCODE -ne 0) {
             throw "gh pr edit failed (exit code: $LASTEXITCODE)."
         }
