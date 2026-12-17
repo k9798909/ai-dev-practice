@@ -1,21 +1,29 @@
 # L0 規則：AI 協作流程與 Git 紀律
 
 ## 1. 規格先行與人類關卡（3 Gates）
-- **實作前必讀 Spec**：未有明確核准的 Feature Spec（`specs/`）或 Change Spec，不得擅自開始大量撰寫業務程式碼。
-- **尊重 Non-Goals**：Spec 中明確列出「本次不做」的項目不得擅自順手實作。
-- **不可推翻既有 ADR**：若認為 `docs/project/adr/` 中的既定決策需要變更，須先向人類提案並建立新 ADR，不得自行重構推翻。
+- **實作前必讀 Spec**：未有核准之 Feature / Change Spec（`specs/`），不得大量寫業務碼；明確標示的 Non-Goals 禁止順手實作。
+- **不可推翻既有 ADR**：變更 `docs/project/adr/` 既定決策前須先向人類提案並立新 ADR。
+- **階段切對話**：Gate 1/2 核准 Spec 後，建議提醒人類**開全新乾淨對話**再進實作，避免背負冗長討論歷史。
 
-## 2. 角色分工與獨立審查（嚴禁球員兼裁判）
-- **強制獨立閉環**：凡新功能實作或跨模組架構改造，主對話僅擔任 **Tech Lead（協調者）**，強制依 `.agents/skills/feature-delivery/SKILL.md` 執行獨立 **Builder → QA → 唯讀 Reviewer（`research`）** 閉環後才可交付 Gate 3（純文案／單行 typo 等微幅修正不在此限）。
-- **職責與權限隔離**：Builder 禁止修改 Spec 驗收標準，QA 禁止直接修改業務程式碼，Reviewer 強制採唯讀上下文審查完整 Diff。
-- **PR 前置放行門檻**：開立 PR 前必經獨立唯讀 Reviewer 確認所有 `Blocking` 項目清零，且無防作弊寫法與文件同步缺漏。
+## 2. 風險分級協作（核心 2 角色：防球員兼裁判 × 省 Token）
+依 `.agents/skills/feature-delivery/SKILL.md` 按風險分級，**原則採「主對話直做 ＋ 單一唯讀 Reviewer」2 角色即可，不硬拆 4 角色**：
+- **Tier 0（1 角色｜單人快打）**：純文件／筆記、文案、單行修正、小設定微調，或**人類明示省額度／快速模式** → 主對話直接完成並跑 0-Token 檢查，免派子代理。
+- **Tier 1（2 角色｜日常標準）**：一般功能、CRUD、UI／元件、頁面串接、測試補強 → **主對話實作** ＋ V1/V2 ＋ 0-Token 紅旗預掃 ＋ **1 位唯讀 Reviewer（`research`，指定 `flash` 模型）** 審 `git diff`。
+- **Tier 2（2～3 角色｜高風險加強）**：認證／Session／CSRF、RBAC／IDOR 權限核心、併發／狀態機或跨多模組大改 → 同樣**新對話主線實作 ＋ 唯讀 Reviewer（高階模型）**；僅需真實瀏覽器操作驗證時才選派 `browser`（`flash`），僅超大型多工才拆獨立 Builder。
+- **放行門檻**：Reviewer 嚴格唯讀；開 PR 前須清零所有 **`Blocking`**（資安／IDOR／防作弊／功能資料錯誤／違背 ADR）。
 
 ## 3. 自我驗證、熔斷與防作弊
-- **證據導向交付**：宣稱任務完成前，必須附上實際執行的檢查與測試結果證據。
-- **禁止作弊**：嚴禁透過 `.skip`、刪減斷言、`@ts-ignore`、`@SuppressWarnings`、或放寬 Spec 驗收條件來讓測試假通過。
-- **熔斷上限**：同一錯誤自動修正最多嘗試 **3 次**；超過即強制停手，整理已試方向與完整錯誤日誌回報人類。
+- **證據導向**：宣稱完成前必附實際測試／檢查結果摘要（勿貼整包 INFO Log）。
+- **禁止作弊**：嚴禁 `.skip`、`@Disabled`、`@ts-ignore`、`@SuppressWarnings`、刪減斷言或放寬 Spec AC。
+- **熔斷上限**：同一錯誤自動修正上限 **3 次**；未解即停手整理線索回報人類。
 
-## 4. Git 權限與操作紅線
-- **禁止直接動 `main`**：嚴禁在 `main` 分支直接修改與 `git push origin main`。
-- **禁止 AI 自行合併 PR**：允許建立短命功能分支、小步提交（Conventional Commits）、推送功能分支與建立 PR；**嚴禁執行 `gh pr merge` 或任何合併主線操作**，合併權限專屬於人類。
-- **維護文件同步**：改動架構、資料庫結構、共用工具或完成功能時，須同步更新 `docs/project/ARCHITECTURE.md`、`docs/project/DATABASE.md` 與 `docs/project/PROGRESS.md`。
+## 4. Git 與文件同步紀律
+- **主線保護**：嚴禁直接在 `main` / `master` 修改推送；**嚴禁執行 `gh pr merge`**（合併專屬於人類）。
+- **按需同步文件**：僅針對實際受影響的區段更新 `ARCHITECTURE.md`、`DATABASE.md`、`PROGRESS.md`（先定位標題／行號再讀改，免全文載入）。
+
+## 5. Token 成本治理但書
+- **0-Token 預掃優先**：派 Reviewer 前必先跑 `scan-redflags.ps1`，AI 只審語意資安與架構。
+- **分層測試與 CLI 靜音降噪**：開發除錯期只跑定向單測（`-BackendTest`／`-FrontendTest`），只跑有異動的那一端（純文件異動免跑測試），僅於交件／開 PR 前跑 **1 次**受影響端全量回歸；AI 執行時一律使用 `verify-quiet.ps1` 或 CLI 降噪參數（`-B -ntp -Dspring.main.banner-mode=off -Dlogging.level.root=WARN`、`--reporter=dot`），**禁止修改 `application-test.yml` 等專案設定**以免影響人類本機 Debug。
+- **模型降級與續用**：非核心審查／研究子代理優先用 `flash`；退回修正續用原對話（`send_message`），不重開冷子代理。
+- **防小瑕觸發全重跑**：Javadoc 漏字、進度檔漏登、格式微調屬 **`Minor`**，主對話直接補齊並跑快速靜態檢查即可，不重跑 Reviewer。
+- **精簡輸出與 Diff 過濾**：查 Diff 先看 `git diff --stat` 並排除 lock 檔；報告中 PASS 一行帶過，只展開 `FAIL` 與 `Blocking`；同輪剛驗證過且未再改碼時，禁止重複重跑 `clean verify`。

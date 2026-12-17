@@ -2,6 +2,8 @@
 
 > **狀態**：核心技術棧（[ADR-001](./adr/001-tech-stack.md)）、認證機制（[ADR-002](./adr/002-authentication-session-jdbc.md)）、API 回傳規範（[ADR-003](./adr/003-api-response-format.md)）、資料庫 Schema／Migration 規範（[ADR-004](./adr/004-db-schema-and-migration.md)）與前端 UI／工具鏈／分層錯誤處理規範（[ADR-005](./adr/005-frontend-ui-and-error-handling.md)）皆已拍板。
 
+> **快速索引（省 Token 按需精讀）**：一、技術棧與專案識別｜二、系統分層與模組邊界（Package-by-Feature、Mapper 拆分）｜三、資料模型與邏輯關聯（ER 圖）｜四、認證、API 回傳與錯誤規範｜五、共用工具索引（Shared Utilities）
+
 ---
 
 ## 一、技術棧與專案識別（已定案，詳見 `ADR-001`）

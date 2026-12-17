@@ -18,7 +18,7 @@ description: 使用本專案 .env 的單一 Repo Fine-grained PAT（GH_PR_TOKEN�
 
 ### 1. 事前確認
 1. 確認工作樹乾淨且位於功能分支（不可為 `master` / `main`）。
-2. 確認已完成必要驗證（後端 `.\mvnw.cmd spotless:apply clean verify`、前端 `type-check` / `lint` / `test:unit` / `build`）並已同步 `AGENTS.md`、`docs/project/ARCHITECTURE.md`、`docs/project/PROGRESS.md`。
+2. 確認已完成必要驗證並已同步受影響之專案文件（`AGENTS.md`、`ARCHITECTURE.md`、`DATABASE.md`、`PROGRESS.md`）；**若本輪實作剛通過全量驗證且未再修改程式碼，直接沿用該次驗證證據，禁止重複重跑 `clean verify`**。
 
 ### 2. 產生符合模板的 PR 內文檔
 依據 `.github/PULL_REQUEST_TEMPLATE.md` 撰寫完整繁體中文 PR 說明，存成 UTF-8 暫存檔（例如寫在對話 scratch 目錄或 `target/pr-body.md`，**勿提交進 Git**）：
