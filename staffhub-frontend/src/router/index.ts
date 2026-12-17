@@ -1,23 +1,111 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import type { Pinia } from 'pinia'
+import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router'
+
+import { registerUnauthorizedHandler } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
+import HomeView from '@/views/HomeView.vue'
+import LoginView from '@/views/LoginView.vue'
+import { sanitizeRedirectPath } from './redirect'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** 必須登入才能存取 */
+    requiresAuth?: boolean
+    /** 僅限未登入訪客存取（已登入自動導回首頁） */
+    guestOnly?: boolean
+    /** 頁面標題 */
+    title?: string
+  }
+}
+
+/**
+ * 應用程式路由定義（抽出匯出以供測試建立獨立記憶體路由實例）。
+ */
+export const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginView,
+    meta: {
+      guestOnly: true,
+      title: '登入 - StaffHub',
+    },
+  },
+  {
+    path: '/',
+    name: 'home',
+    component: HomeView,
+    meta: {
+      requiresAuth: true,
+      title: '首頁 - StaffHub',
+    },
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
+  },
+]
+
+/**
+ * 安裝全域認證路由守衛：
+ * 1. 首次進入且尚未初始化登入狀態時，先向後端呼叫 fetchMe() 同步狀態。
+ * 2. 未登入者存取受保護路由時，安全攜帶 redirect 參數導向 /login。
+ * 3. 已登入者存取訪客限定路由（如 /login）時，導回首頁 /。
+ *
+ * @param targetRouter Vue Router 實例
+ * @param pinia 選用的 Pinia 實例（測試環境可顯式注入）
+ */
+export function installAuthGuard(targetRouter: Router, pinia?: Pinia): void {
+  targetRouter.beforeEach(async (to) => {
+    const authStore = useAuthStore(pinia)
+
+    if (!authStore.initialized) {
+      await authStore.fetchMe()
+    }
+
+    if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+      const safeRedirect = sanitizeRedirectPath(to.fullPath, '')
+      return safeRedirect
+        ? { name: 'login', query: { redirect: safeRedirect } }
+        : { name: 'login' }
+    }
+
+    if (to.meta.guestOnly && authStore.isAuthenticated) {
+      return { name: 'home' }
+    }
+
+    return true
+  })
+}
+
+/**
+ * 綁定 API Client 全域 401 未授權回呼：
+ * 清空本地認證狀態，並在目前不在登入頁時安全導向 /login。
+ *
+ * @param targetRouter Vue Router 實例
+ * @param pinia 選用的 Pinia 實例（測試環境可顯式注入）
+ */
+export function setupUnauthorizedRedirect(targetRouter: Router, pinia?: Pinia): void {
+  registerUnauthorizedHandler(async () => {
+    const authStore = useAuthStore(pinia)
+    authStore.clearAuthState()
+
+    if (targetRouter.currentRoute.value.name === 'login') {
+      return
+    }
+
+    const safeRedirect = sanitizeRedirectPath(targetRouter.currentRoute.value.fullPath, '')
+    await targetRouter.replace(
+      safeRedirect ? { name: 'login', query: { redirect: safeRedirect } } : { name: 'login' },
+    )
+  })
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: HomeView,
-    },
-    {
-      path: '/about',
-      name: 'about',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
-      component: () => import('../views/AboutView.vue'),
-    },
-  ],
+  routes,
 })
+
+installAuthGuard(router)
 
 export default router
