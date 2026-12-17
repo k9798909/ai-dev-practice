@@ -70,34 +70,41 @@ class UserAndRoleMapperIntegrationTest {
         String username = "mapper-test-user";
         String passwordHash = passwordEncoder.encode(UUID.randomUUID().toString());
 
-        int inserted = userMapper.insertUser(username, passwordHash, UserStatus.ACTIVE);
+        UserRecord newUser = UserRecord.builder()
+                .username(username)
+                .passwordHash(passwordHash)
+                .status(UserStatus.ACTIVE)
+                .build();
+        int inserted = userMapper.insertUser(newUser);
         assertEquals(1, inserted);
+        assertNotNull(newUser.getId(), "useGeneratedKeys must populate generated user id");
 
         Optional<UserRecord> foundByUsername = userMapper.findByUsername(username);
         assertTrue(foundByUsername.isPresent());
         UserRecord user = foundByUsername.get();
-        createdUserIds.add(user.id());
+        createdUserIds.add(user.getId());
 
-        assertEquals(username, user.username());
-        assertEquals(passwordHash, user.passwordHash());
-        assertEquals(UserStatus.ACTIVE, user.status());
-        assertNull(user.lastLoginAt());
-        assertEquals(0L, user.version());
-        assertNotNull(user.createdAt());
-        assertNotNull(user.updatedAt());
+        assertEquals(newUser.getId(), user.getId());
+        assertEquals(username, user.getUsername());
+        assertEquals(passwordHash, user.getPasswordHash());
+        assertEquals(UserStatus.ACTIVE, user.getStatus());
+        assertNull(user.getLastLoginAt());
+        assertEquals(0L, user.getVersion());
+        assertNotNull(user.getCreatedAt());
+        assertNotNull(user.getUpdatedAt());
 
-        Optional<UserRecord> foundById = userMapper.findById(user.id());
+        Optional<UserRecord> foundById = userMapper.findById(user.getId());
         assertTrue(foundById.isPresent());
-        assertEquals(user.id(), foundById.get().id());
+        assertEquals(user.getId(), foundById.get().getId());
 
         assertTrue(userMapper.findByUsername("mapper-non-existent").isEmpty());
         assertTrue(userMapper.findById(-9999L).isEmpty());
 
-        int updated = userMapper.updateLastLoginAt(user.id());
+        int updated = userMapper.updateLastLoginAt(user.getId());
         assertEquals(1, updated);
 
-        UserRecord afterLogin = userMapper.findById(user.id()).orElseThrow();
-        assertNotNull(afterLogin.lastLoginAt(), "last_login_at must be populated after updateLastLoginAt");
+        UserRecord afterLogin = userMapper.findById(user.getId()).orElseThrow();
+        assertNotNull(afterLogin.getLastLoginAt(), "last_login_at must be populated after updateLastLoginAt");
     }
 
     /**
@@ -108,16 +115,17 @@ class UserAndRoleMapperIntegrationTest {
     @DisplayName("AC-10：單角色與多角色權限碼查詢正確去重升冪排序，且查無角色回傳 empty")
     void ac10_findRoleCodesAndPermissionCodesByUserId_returnsExactSortedRbacMappings() {
         UserRecord hrUser = createUserWithRoles("mapper-hr", List.of("HR"));
-        assertEquals(List.of("HR"), userMapper.findRoleCodesByUserId(hrUser.id()));
+        assertEquals(List.of("HR"), userMapper.findRoleCodesByUserId(hrUser.getId()));
         assertEquals(
                 List.of(
                         PermissionCodes.DEPARTMENT_MANAGE,
                         PermissionCodes.EMPLOYEE_MANAGE,
                         PermissionCodes.EMPLOYEE_SELF),
-                userMapper.findPermissionCodesByUserId(hrUser.id()));
+                userMapper.findPermissionCodesByUserId(hrUser.getId()));
 
         UserRecord multiRoleUser = createUserWithRoles("mapper-multi", List.of("EMPLOYEE", "MANAGER", "ADMIN"));
-        assertEquals(List.of("ADMIN", "EMPLOYEE", "MANAGER"), userMapper.findRoleCodesByUserId(multiRoleUser.id()));
+        assertEquals(
+                List.of("ADMIN", "EMPLOYEE", "MANAGER"), userMapper.findRoleCodesByUserId(multiRoleUser.getId()));
         assertEquals(
                 List.of(
                         PermissionCodes.DEPARTMENT_MANAGE,
@@ -125,7 +133,7 @@ class UserAndRoleMapperIntegrationTest {
                         PermissionCodes.EMPLOYEE_MANAGE,
                         PermissionCodes.EMPLOYEE_SELF,
                         PermissionCodes.SYSTEM_ADMIN),
-                userMapper.findPermissionCodesByUserId(multiRoleUser.id()));
+                userMapper.findPermissionCodesByUserId(multiRoleUser.getId()));
 
         assertTrue(roleMapper.findIdByCode("NON_EXISTENT_ROLE").isEmpty());
     }
@@ -156,12 +164,17 @@ class UserAndRoleMapperIntegrationTest {
     }
 
     private UserRecord createUserWithRoles(String username, List<String> roleCodes) {
-        userMapper.insertUser(username, passwordEncoder.encode(UUID.randomUUID().toString()), UserStatus.ACTIVE);
-        UserRecord user = userMapper.findByUsername(username).orElseThrow();
-        createdUserIds.add(user.id());
+        UserRecord toInsert = UserRecord.builder()
+                .username(username)
+                .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
+                .status(UserStatus.ACTIVE)
+                .build();
+        userMapper.insertUser(toInsert);
+        UserRecord user = userMapper.findById(toInsert.getId()).orElseThrow();
+        createdUserIds.add(user.getId());
         for (String roleCode : roleCodes) {
             Long roleId = roleMapper.findIdByCode(roleCode).orElseThrow();
-            userMapper.insertUserRole(user.id(), roleId);
+            userMapper.insertUserRole(user.getId(), roleId);
         }
         return user;
     }

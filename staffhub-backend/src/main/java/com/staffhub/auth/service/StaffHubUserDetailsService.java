@@ -38,9 +38,9 @@ public class StaffHubUserDetailsService implements UserDetailsService {
         UserRecord user = userMapper
                 .findByUsername(normalizedUsername)
                 .orElseThrow(() -> new UsernameNotFoundException("查無登入帳號"));
-        List<String> roles = userMapper.findRoleCodesByUserId(user.id());
-        List<String> permissions = userMapper.findPermissionCodesByUserId(user.id());
+        List<String> roles = userMapper.findRoleCodesByUserId(user.getId());
+        List<String> permissions = userMapper.findPermissionCodesByUserId(user.getId());
         return new StaffHubUserPrincipal(
-                user.id(), user.username(), user.passwordHash(), user.status(), roles, permissions);
+                user.getId(), user.getUsername(), user.getPasswordHash(), user.getStatus(), roles, permissions);
     }
 }

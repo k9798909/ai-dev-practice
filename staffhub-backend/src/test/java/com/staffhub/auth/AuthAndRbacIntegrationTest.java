@@ -130,11 +130,14 @@ class AuthAndRbacIntegrationTest {
 
         List<Map<String, Object>> historyRows = jdbcTemplate.queryForList(
                 "SELECT version, description, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank ASC");
-        assertEquals(2, historyRows.size(), "flyway_schema_history must record exactly 2 migrations (V1 & V2)");
+        assertTrue(historyRows.size() >= 2, "flyway_schema_history must include at least V1 & V2 migrations");
         assertEquals("1", historyRows.get(0).get("version"));
         assertEquals(Boolean.TRUE, historyRows.get(0).get("success"));
         assertEquals("2", historyRows.get(1).get("version"));
         assertEquals(Boolean.TRUE, historyRows.get(1).get("success"));
+        assertTrue(
+                historyRows.stream().allMatch(row -> Boolean.TRUE.equals(row.get("success"))),
+                "all applied Flyway migrations must succeed");
 
         List<String> roleCodes = jdbcTemplate.queryForList("SELECT code FROM roles ORDER BY code ASC", String.class);
         assertEquals(List.of("ADMIN", "EMPLOYEE", "HR", "MANAGER"), roleCodes);
@@ -356,7 +359,7 @@ class AuthAndRbacIntegrationTest {
     void ac5_loginSuccess_rotatesSessionIdPersistsPostgresUpdatesLastLoginAtAndOmitsPasswordHash() throws Exception {
         String encodedHash = passwordEncoder.encode(dynamicInput);
         UserRecord adminUser = createUserWithEncodedHash("ac5-admin", encodedHash, UserStatus.ACTIVE, List.of("ADMIN"));
-        assertNull(adminUser.lastLoginAt(), "last_login_at must initially be null before login");
+        assertNull(adminUser.getLastLoginAt(), "last_login_at must initially be null before login");
 
         // 1. 先登入取得一組既有 sessionId，用來證明再次登入時會輪換 Session ID（防 Session Fixation）
         LoginSession firstLogin = performLogin("ac5-admin", dynamicInput, "ac5-first-login-01");
@@ -391,7 +394,7 @@ class AuthAndRbacIntegrationTest {
         assertFalse(rawBody.contains(encodedHash), "Response must NEVER expose BCrypt hash value");
 
         JsonNode data = root.get("data");
-        assertEquals(adminUser.id().longValue(), data.get("id").asLong());
+        assertEquals(adminUser.getId().longValue(), data.get("id").asLong());
         assertEquals("ac5-admin", data.get("username").asString());
         assertEquals("ACTIVE", data.get("status").asString());
         assertEquals(List.of("ADMIN"), readStringArray(data.get("roles")));
@@ -454,8 +457,8 @@ class AuthAndRbacIntegrationTest {
         }
 
         // 6. 驗證 PostgreSQL users.last_login_at 已於成功登入後更新
-        UserRecord refreshed = userMapper.findById(adminUser.id()).orElseThrow();
-        assertNotNull(refreshed.lastLoginAt(), "users.last_login_at must be updated on successful login");
+        UserRecord refreshed = userMapper.findById(adminUser.getId()).orElseThrow();
+        assertNotNull(refreshed.getLastLoginAt(), "users.last_login_at must be updated on successful login");
     }
 
     /**
@@ -489,7 +492,7 @@ class AuthAndRbacIntegrationTest {
 
         // 3. 在資料庫動態補發 HR 角色 → /api/auth/me 立即反映最新角色與權限碼（不依賴舊 Session 快取）
         Long hrRoleId = roleMapper.findIdByCode("HR").orElseThrow();
-        userMapper.insertUserRole(user.id(), hrRoleId);
+        userMapper.insertUserRole(user.getId(), hrRoleId);
 
         HttpResponse<String> meResponse2 = callMe(session.cookieValue(), "ac6-me-updated-01");
         JsonNode meRoot2 = ApiEnvelopeAssertions.assertEnvelope(meResponse2, 200, ApiStatus.SUCCESS);
@@ -502,7 +505,7 @@ class AuthAndRbacIntegrationTest {
                 readStringArray(meRoot2.get("data").get("permissions")));
 
         // 4. 在資料庫將帳號改為 DISABLED → 再次呼叫 /api/auth/me 立即回 401 並刪除該筆 SPRING_SESSION
-        jdbcTemplate.update("UPDATE users SET status = 'DISABLED' WHERE id = ?", user.id());
+        jdbcTemplate.update("UPDATE users SET status = 'DISABLED' WHERE id = ?", user.getId());
 
         HttpResponse<String> disabledMeResponse = callMe(session.cookieValue(), "ac6-me-disabled-01");
         JsonNode disabledMeRoot = ApiEnvelopeAssertions.assertEnvelope(disabledMeResponse, 401, ApiStatus.UNAUTHORIZED);
@@ -515,7 +518,7 @@ class AuthAndRbacIntegrationTest {
         // 5. 在資料庫將另一名活躍帳號改為 LOCKED → 同樣立即回 401 並銷毀該筆 SPRING_SESSION
         UserRecord lockedTarget = createUser("ac6-lock-user", dynamicInput, UserStatus.ACTIVE, List.of("EMPLOYEE"));
         LoginSession lockedSession = performLogin("ac6-lock-user", dynamicInput, "ac6-lock-login-01");
-        jdbcTemplate.update("UPDATE users SET status = 'LOCKED' WHERE id = ?", lockedTarget.id());
+        jdbcTemplate.update("UPDATE users SET status = 'LOCKED' WHERE id = ?", lockedTarget.getId());
 
         HttpResponse<String> lockedMeResponse = callMe(lockedSession.cookieValue(), "ac6-me-locked-01");
         JsonNode lockedMeRoot = ApiEnvelopeAssertions.assertEnvelope(lockedMeResponse, 401, ApiStatus.UNAUTHORIZED);
@@ -684,13 +687,18 @@ class AuthAndRbacIntegrationTest {
 
     private UserRecord createUserWithEncodedHash(
             String username, String passwordHash, UserStatus status, List<String> roleCodes) {
-        userMapper.insertUser(username, passwordHash, status);
-        UserRecord user = userMapper.findByUsername(username).orElseThrow();
-        createdUserIds.add(user.id());
+        UserRecord toInsert = UserRecord.builder()
+                .username(username)
+                .passwordHash(passwordHash)
+                .status(status)
+                .build();
+        userMapper.insertUser(toInsert);
+        UserRecord user = userMapper.findById(toInsert.getId()).orElseThrow();
+        createdUserIds.add(user.getId());
         createdUsernames.add(username);
         for (String roleCode : roleCodes) {
             Long roleId = roleMapper.findIdByCode(roleCode).orElseThrow();
-            userMapper.insertUserRole(user.id(), roleId);
+            userMapper.insertUserRole(user.getId(), roleId);
         }
         return user;
     }

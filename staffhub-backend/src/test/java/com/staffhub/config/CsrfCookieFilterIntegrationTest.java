@@ -229,12 +229,17 @@ class CsrfCookieFilterIntegrationTest {
     }
 
     private void createActiveEmployee(String username, String rawPassword) {
-        userMapper.insertUser(username, passwordEncoder.encode(rawPassword), UserStatus.ACTIVE);
-        UserRecord user = userMapper.findByUsername(username).orElseThrow();
-        createdUserIds.add(user.id());
+        UserRecord toInsert = UserRecord.builder()
+                .username(username)
+                .passwordHash(passwordEncoder.encode(rawPassword))
+                .status(UserStatus.ACTIVE)
+                .build();
+        userMapper.insertUser(toInsert);
+        UserRecord user = userMapper.findById(toInsert.getId()).orElseThrow();
+        createdUserIds.add(user.getId());
         createdUsernames.add(username);
         Long employeeRoleId = roleMapper.findIdByCode("EMPLOYEE").orElseThrow();
-        userMapper.insertUserRole(user.id(), employeeRoleId);
+        userMapper.insertUserRole(user.getId(), employeeRoleId);
     }
 
     private String fetchXsrfToken(String traceId) throws Exception {

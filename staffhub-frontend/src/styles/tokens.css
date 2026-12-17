@@ -29,16 +29,16 @@
   /* 版面尺寸與圓角 */
   --sh-radius-md: 8px;
   --sh-radius-lg: 12px;
-  --sh-sidebar-width: 240px;
-  --sh-sidebar-collapsed-width: 68px;
-  --sh-topbar-height: 60px;
+  --sh-sidebar-width: 264px;
+  --sh-sidebar-collapsed-width: 72px;
+  --sh-topbar-height: 64px;
 
-  /* 字體尺寸與字重（微調放大與加粗，提升繁中閱讀清晰度） */
-  --sh-font-size-xs: 0.875rem;
-  --sh-font-size-sm: 0.9375rem;
-  --sh-font-size-base: 1rem;
-  --sh-font-size-lg: 1.0625rem;
-  --sh-font-size-title: 1.5rem;
+  /* 字體尺寸與字重（配合寬版面放大一階，提升繁中閱讀清晰度） */
+  --sh-font-size-xs: 0.9375rem;
+  --sh-font-size-sm: 1rem;
+  --sh-font-size-base: 1.0625rem;
+  --sh-font-size-lg: 1.1875rem;
+  --sh-font-size-title: 1.75rem;
   --sh-font-weight-base: 500;
   --sh-font-weight-medium: 600;
   --sh-font-weight-bold: 700;
@@ -51,12 +51,12 @@
   --el-color-primary-light-8: #dbeafe;
   --el-color-primary-light-9: #eff6ff;
   --el-color-primary-dark-2: #1d4ed8;
-  --el-font-size-extra-small: 13px;
-  --el-font-size-small: 14px;
-  --el-font-size-base: 15px;
-  --el-font-size-medium: 17px;
-  --el-font-size-large: 19px;
-  --el-font-size-extra-large: 22px;
+  --el-font-size-extra-small: 14px;
+  --el-font-size-small: 15px;
+  --el-font-size-base: 16px;
+  --el-font-size-medium: 18px;
+  --el-font-size-large: 20px;
+  --el-font-size-extra-large: 24px;
   --el-font-weight-primary: 600;
   --el-border-radius-base: 8px;
   --el-bg-color: var(--sh-bg-surface);

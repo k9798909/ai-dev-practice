@@ -21,7 +21,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -66,15 +66,23 @@ class DevDataSeederTest {
                 .thenAnswer(inv -> Optional.ofNullable(storedUsers.get(inv.getArgument(0))));
         when(roleMapper.findIdByCode(anyString()))
                 .thenAnswer(inv -> Optional.ofNullable(roleIds.get(inv.getArgument(0))));
-        when(userMapper.insertUser(anyString(), anyString(), eq(UserStatus.ACTIVE)))
+        when(userMapper.insertUser(any(UserRecord.class)))
                 .thenAnswer(inv -> {
-                    String username = inv.getArgument(0);
-                    String passwordHash = inv.getArgument(1);
+                    UserRecord input = inv.getArgument(0);
                     long id = storedUsers.size() + 10L;
                     LocalDateTime now = LocalDateTime.now();
+                    input.setId(id);
                     storedUsers.put(
-                            username,
-                            new UserRecord(id, username, passwordHash, UserStatus.ACTIVE, null, 0L, now, now));
+                            input.getUsername(),
+                            UserRecord.builder()
+                                    .id(id)
+                                    .username(input.getUsername())
+                                    .passwordHash(input.getPasswordHash())
+                                    .status(input.getStatus())
+                                    .version(0L)
+                                    .createdAt(now)
+                                    .updatedAt(now)
+                                    .build());
                     return 1;
                 });
 
@@ -82,12 +90,16 @@ class DevDataSeederTest {
         // 第二次執行應保持冪等，不得重複寫入帳號或角色關聯
         seeder.run(new DefaultApplicationArguments());
 
-        verify(userMapper, times(4)).insertUser(anyString(), anyString(), eq(UserStatus.ACTIVE));
+        verify(userMapper, times(4)).insertUser(any(UserRecord.class));
         verify(userMapper, times(4)).insertUserRole(anyLong(), anyLong());
-        verify(userMapper, times(1)).insertUser(eq("admin"), any(), eq(UserStatus.ACTIVE));
-        verify(userMapper, times(1)).insertUser(eq("hr"), any(), eq(UserStatus.ACTIVE));
-        verify(userMapper, times(1)).insertUser(eq("manager"), any(), eq(UserStatus.ACTIVE));
-        verify(userMapper, times(1)).insertUser(eq("employee"), any(), eq(UserStatus.ACTIVE));
+        verify(userMapper, times(1))
+                .insertUser(argThat(u -> "admin".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+        verify(userMapper, times(1))
+                .insertUser(argThat(u -> "hr".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+        verify(userMapper, times(1))
+                .insertUser(argThat(u -> "manager".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+        verify(userMapper, times(1))
+                .insertUser(argThat(u -> "employee".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
     }
 
     /**

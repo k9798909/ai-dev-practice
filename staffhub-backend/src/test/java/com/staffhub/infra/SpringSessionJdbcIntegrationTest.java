@@ -79,9 +79,13 @@ class SpringSessionJdbcIntegrationTest {
 
     @BeforeEach
     void setUpTestUser() {
-        userMapper.insertUser(QA_USERNAME, passwordEncoder.encode(dynamicInput), UserStatus.ACTIVE);
-        UserRecord createdUser = userMapper.findByUsername(QA_USERNAME).orElseThrow();
-        createdUserId = createdUser.id();
+        UserRecord toInsert = UserRecord.builder()
+                .username(QA_USERNAME)
+                .passwordHash(passwordEncoder.encode(dynamicInput))
+                .status(UserStatus.ACTIVE)
+                .build();
+        userMapper.insertUser(toInsert);
+        createdUserId = toInsert.getId();
         Long employeeRoleId = roleMapper.findIdByCode("EMPLOYEE").orElseThrow();
         userMapper.insertUserRole(createdUserId, employeeRoleId);
     }

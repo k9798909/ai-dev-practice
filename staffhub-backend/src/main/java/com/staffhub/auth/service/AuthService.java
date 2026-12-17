@@ -126,15 +126,15 @@ public class AuthService {
             return Optional.empty();
         }
 
-        if (userRecord.isEmpty() || !userRecord.get().status().isActive()) {
+        if (userRecord.isEmpty() || !userRecord.get().getStatus().isActive()) {
             return Optional.empty();
         }
 
         UserRecord activeUser = userRecord.get();
-        List<String> roles = userMapper.findRoleCodesByUserId(activeUser.id());
-        List<String> permissions = userMapper.findPermissionCodesByUserId(activeUser.id());
+        List<String> roles = userMapper.findRoleCodesByUserId(activeUser.getId());
+        List<String> permissions = userMapper.findPermissionCodesByUserId(activeUser.getId());
         return Optional.of(new CurrentUserResponse(
-                activeUser.id(), activeUser.username(), activeUser.status(), roles, permissions));
+                activeUser.getId(), activeUser.getUsername(), activeUser.getStatus(), roles, permissions));
     }
 
     private static String sanitizeForLog(String value) {

@@ -44,13 +44,8 @@ const NAV_ITEMS: readonly SidebarNavItem[] = [
   {
     key: 'departments',
     label: '組織架構',
+    to: '/departments',
     icon: OfficeBuilding,
-    requiredAnyPermissions: [
-      PERMISSION_CODES.DEPARTMENT_MANAGE,
-      PERMISSION_CODES.EMPLOYEE_DEPT,
-      PERMISSION_CODES.EMPLOYEE_MANAGE,
-    ],
-    comingSoon: true,
   },
   {
     key: 'employees',
@@ -111,7 +106,7 @@ function handleUserCommand(command: string): void {
     <aside class="sh-sidebar" :class="{ 'sh-sidebar--collapsed': sidebarCollapsed }">
       <div class="sh-sidebar-brand">
         <span class="sh-brand-mark">SH</span>
-        <span v-if="!sidebarCollapsed" class="truncate text-base font-bold">StaffHub</span>
+        <span v-if="!sidebarCollapsed" class="truncate text-lg font-bold">StaffHub</span>
       </div>
 
       <nav class="sh-nav-list" aria-label="主導覽選單">
@@ -129,7 +124,7 @@ function handleUserCommand(command: string): void {
               :aria-label="item.label"
               :data-testid="`nav-item-${item.key}`"
             >
-              <el-icon :size="18">
+              <el-icon :size="20">
                 <component :is="item.icon" />
               </el-icon>
               <span v-if="!sidebarCollapsed" class="truncate">{{ item.label }}</span>
@@ -147,7 +142,7 @@ function handleUserCommand(command: string): void {
               :data-testid="`nav-item-${item.key}`"
               aria-disabled="true"
             >
-              <el-icon :size="18">
+              <el-icon :size="20">
                 <component :is="item.icon" />
               </el-icon>
               <span v-if="!sidebarCollapsed" class="flex-1 truncate">{{ item.label }}</span>
@@ -161,10 +156,10 @@ function handleUserCommand(command: string): void {
 
       <div v-if="!sidebarCollapsed" class="sh-sidebar-footer">
         <div class="sh-sidebar-user">
-          <el-avatar :size="32">{{ userInitial }}</el-avatar>
+          <el-avatar :size="36">{{ userInitial }}</el-avatar>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold">{{ authStore.user?.username ?? '-' }}</p>
-            <p class="sh-muted-text truncate text-xs">{{ authStore.roles.join(' / ') || '-' }}</p>
+            <p class="truncate text-base font-semibold">{{ authStore.user?.username ?? '-' }}</p>
+            <p class="sh-muted-text truncate text-sm">{{ authStore.roles.join(' / ') || '-' }}</p>
           </div>
         </div>
       </div>
