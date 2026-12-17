@@ -1,4 +1,4 @@
-package com.staffhub.auth;
+package com.staffhub.auth.controller;
 
 import com.staffhub.common.api.ApiResponse;
 import org.springframework.security.web.csrf.CsrfToken;

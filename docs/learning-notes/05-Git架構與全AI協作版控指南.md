@@ -77,6 +77,15 @@ main（保護主分支：永遠保持「可編譯、測試全綠、可部署」�
    - ❌ **嚴格禁止**：`git push origin main`、`gh pr merge`（合併鍵永遠由人類執行）。
 4. **人類公審與放行**：檢視 AI 提供的 PR 連結、確認 `Files changed` 與 CI 狀態，無誤後由人類按下 **Squash and Merge**。
 
+### 安全自動發 PR 的權限隔離實作（個人帳號含公司組織權限時）
+若你的 GitHub 帳號同時加入公司組織，**切勿直接執行全域 `gh auth login`**（OAuth 授權預設涵蓋整個帳號與組織權限，風險過大）。標準的企業級隔離做法為「**三層防呆（Zero Trust）**」：
+
+1. **第一層（最小權限單一 Repo Token）**：至 GitHub 建立 **Fine-grained Personal Access Token**，`Repository access` 僅勾選 **`Only select repositories` → 指定單一專案 Repo**；`Repository permissions` 僅開 `Contents: Read and write`（推送分支）與 `Pull requests: Read and write`（建立 PR），其餘權限與組織權限全設 `No access`，並設 90 天效期。
+2. **第二層（專案隔離與零全域憑證污染）**：
+   - Token **只寫在該專案根目錄的 `.env`**（如 `GH_PR_TOKEN=...`，已被 `.gitignore` 排除），不設成系統全域環境變數，避免影響電腦上其他公司專案的 `gh` / Git 憑證；且**嚴禁將 Token 貼進 AI 對話框或寫進 `.git/config`**。
+   - 將推分支與開 PR 封裝進專案專屬 Skill 腳本（如 `.agents/skills/create-pr/`）：執行時先硬擋 `main`/`master` 與未提交工作樹，僅於**該次行程記憶體**讀入 `GH_TOKEN`（結束於 `finally` 清除），並以 `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push -u origin <branch>` 暫時覆寫憑證來源、零污染本機 `~/.gitconfig` 與 IDE 公司登入，最後搭配 `.github/PULL_REQUEST_TEMPLATE.md` 呼叫 `gh pr create`。
+3. **第三層（遠端分支保護 ＋ L0 紅線）**：在 GitHub Repo 的 **Branch Protection / Rulesets** 鎖死主線禁止直接 push 與強制走 PR，配合 L0 禁令嚴禁 AI 執行 `gh pr merge`，確保主線合併權 100% 掌握在人類手中。
+
 ---
 
 ## 五、進階架構：Monorepo vs. Multi-Repo 與多 AI 並行（Git Worktree）

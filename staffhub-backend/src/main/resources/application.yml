@@ -7,9 +7,13 @@ spring:
       - optional:file:../.env[.properties]
   profiles:
     default: dev
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: Asia/Taipei
   session:
     jdbc:
-      initialize-schema: always
+      initialize-schema: never
 
 server:
   servlet:
@@ -26,5 +30,6 @@ logging:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p ${PID:- } --- [%15.15t] [%X{traceId:-}] %-40.40logger{39} : %m%n%wEx"
 
 mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true

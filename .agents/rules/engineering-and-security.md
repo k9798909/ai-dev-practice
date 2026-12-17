@@ -13,9 +13,11 @@
 - **後端強制鑑權與防 IDOR**：前端隱藏元件絕非安全防線；所有受保護 API 必在後端驗證角色權限與資料歸屬，操作者身分一律從後端安全上下文取得，嚴禁信任前端傳入的 `userId` / `employeeId`。
 - **DTO 隔離**：Controller 禁止直接接收或回傳資料庫 Entity。
 - **防注入與日誌脫敏**：SQL 100% 參數綁定（嚴禁 `${}` 與字串拼接）；Log 禁止印出密碼、Token、身分證字號等機密個資；錯誤回應禁止對外洩漏 Stack Trace。
+- **零硬編碼機密與測試密碼**：嚴禁於 `src/main` 或 `src/test` 任何程式碼中硬編碼真實或模擬強密碼字面量（如 `PASSWORD = "Abc!123"`），避免觸發 Git Secret Guard／SonarQube 告警；環境機密一律由 `.env`／環境變數注入，單元與整合測試所需密碼一律於執行期以 `UUID.randomUUID()` 動態產生。
 
 ## 4. 程式碼格式與繁體中文 Javadoc 規範
 - **格式對齊與自動化檢查**：遵循根目錄 `.editorconfig`（Java 採 4 空白縮排、單行上限 120 字元、禁止 `*` wildcard import、UTF-8 與 LF 換行）；修改後端 Java 程式碼後須執行 `./mvnw spotless:apply`（Windows：`.\mvnw.cmd spotless:apply`）並確保 `spotless:check` 通過。
 - **繁體中文 Javadoc**：所有 Javadoc 與說明註解一律使用**繁體中文**，且 Javadoc 一律採用**標準多行格式**（`/**` 與 `*/` 獨立成行，不使用單行 `/** ... */`），與 IntelliJ 原生排版對齊。
   - **必寫範圍**：所有 `public` 類別／介面／Enum／`record` 必寫類別說明（職責定位與設計目的）；所有 `public` 方法（Controller 端點、Service 業務方法、共用工具、自訂例外）必寫用途、關鍵業務規則、`@param`、`@return` 與 `@throws`。
+  - **測試檔繁中說明**：所有單元與整合測試類別及測試輔助類別必寫繁體中文類別說明；每個 `@Test` 方法必附繁體中文 Javadoc（或搭配 `@DisplayName`）說清楚「測試情境（Given / When）與預期驗證結果（Then）」，長整合測試的關鍵步驟亦須以繁體中文分段標註，方便審查與 IntelliJ 測試樹檢視。
   - **解釋 Why 而非翻譯語法**：安全防呆或特殊實作（如正則邊界、Filter 順序）應補註解說明「為何這樣寫」；嚴禁為顯而易見的簡單 getter 或 Lombok 欄位撰寫重複名稱的廢話註解。

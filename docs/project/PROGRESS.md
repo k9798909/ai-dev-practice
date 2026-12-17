@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜PRD 定稿與首版邏輯 ER 圖完成**：已完成 [PRD.md](./PRD.md)（公司→處→組階層組織、多主管與 4 角色權限矩陣）與 [ARCHITECTURE.md](./ARCHITECTURE.md) 首版 8 表邏輯 ER 圖（分支 `docs/prd-and-initial-er`），準備進入 `Spec-002`（Flyway ＋ 認證登入／登出與 RBAC）。
+- **Phase 1｜`Spec-002`（Flyway ＋ 認證登入／登出與 RBAC）實作與獨立審查修正完成（待 Gate 3 驗收）**：已在分支 `feat/002-auth-and-rbac` 完成 Flyway（`V1` 收編 `SPRING_SESSION` 並關閉 `initialize-schema: never`、`V2` 建置認證與 RBAC 5 表）、MyBatis `UserMapper`／`RoleMapper`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`、`SessionTerminationService`、`DevDataSeeder`，並經獨立唯讀 Reviewer 審查與修正全部 Blocking 項目，`.\mvnw.cmd spotless:apply clean verify` 51 項測試全綠。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -20,16 +20,16 @@
 - [x] 完成 `Spec-001` 後端核心基礎設施並合併回 `master`（`5d9997b`）：Spring Session JDBC ＋ `SecurityConfig`（SPA CSRF / `SameSite=Lax`）＋ `ApiResponse` ＋ `TraceIdFilter` ＋ `GlobalExceptionHandler` ＋ Lombok 導入，經獨立 Reviewer 審查與修正，35 項單元與整合測試全綠
 - [x] 建立根目錄 `.editorconfig`、導入 `spotless-maven-plugin`（對齊 IntelliJ 原生排版之基礎衛生檢查，綁定 `verify`）、寫入 L0 格式與繁體中文 Javadoc 規範，並為後端 14 支主程式補齊繁體中文 Javadoc（`.\mvnw.cmd spotless:apply verify` 全綠）
 - [x] 拍板資料庫 Schema 規範與 Migration 策略並立檔 `ADR-004`（已合併 `master`）
-- [x] 定稿 `PRD.md`（MVP 範圍、公司→處→組組織模型、4 角色權限矩陣與 Global Non-Goals），並於 `ARCHITECTURE.md` 繪製首版邏輯 ER 圖與建立 `DATABASE.md`（完整 10 張資料表逐欄字典）
+- [x] 定稿 `PRD.md`（MVP 範圍、公司→處→組組織模型、4 角色權限矩陣與 Global Non-Goals），並於 `ARCHITECTURE.md` 繪製首版邏輯 ER 圖與建立 `DATABASE.md`（完整 10 張資料表逐欄字典，已合併 `master`）
+- [x] 完成 `Spec-002`（分支 `feat/002-auth-and-rbac`）：導入 Flyway（`V1` 收編 `SPRING_SESSION`、`V2` 認證與 RBAC 5 表 ＋ 精簡 5 功能權限碼）、MyBatis `UserMapper`／`RoleMapper`（混合折衷派）、登入／登出／`/api/auth/me`、`SessionTerminationService`、`DevDataSeeder`，經獨立唯讀 Reviewer 審查並修正帳號枚舉順序、連線池防呆與邊界測試；並完成全系統時間型別對齊（`TIMESTAMP` ＋ Java `LocalDateTime` ＋ 鎖定 `Asia/Taipei`）與標準模組分層（`controller/`、`entity/`、`enums/`、`constant/`、`security/`），`.\mvnw.cmd spotless:apply clean verify` 51 項測試 ＋ `spotless:check` 全綠
 
 ## 接下來待辦（Next Steps）
-- [ ] 檢視並合併 `docs/prd-and-initial-er` 回 `master`
-- [ ] 撰寫並實作 `Spec-002`（導入 Flyway：`V1` 收編 `SPRING_SESSION`、`V2` 認證與 RBAC 5 表 ＋ 登入／登出／`/api/auth/me`）
-- [ ] 撰寫並實作 `Spec-003`（`V3` 組織部門樹 `departments` ＋ 多主管關聯 `department_managers`）
+- [ ] Gate 3 驗收：提交並合併 `feat/002-auth-and-rbac` PR 回 `master`
+- [ ] 撰寫並實作 `Spec-003`（`V3` 組織部門樹 `departments` ＋ 多主管關聯 `department_managers` ＋ 純 Java `DepartmentTreeResolver`）
 - [ ] 撰寫並實作 `Spec-004`（`V4` 員工主檔 `employees` ＋ 階層資料範圍防越權查詢）
 - [ ] 補齊 OpenAPI（`springdoc`）＋ 前端 `sync:api`、根目錄統一 `verify` 指令與 GitHub Actions CI
 
 ## 待決事項 / 備忘
 - 本機環境皆已就緒：Temurin JDK `25.0.5.1 LTS`、Node.js `v26.15.0`、Docker `29.10.2`（Compose `v5.8.1`）、GitHub CLI `2.106.1`。
-- 考量公司 GitHub 權限隔離，`gh` 維持不登入狀態，PR 採網頁手動建立（自動套用 `.github/PULL_REQUEST_TEMPLATE.md`）；未來若需 CLI 自動開 PR 再改用單一 Repo Fine-grained PAT。
+- 考量公司 GitHub 權限隔離，`gh` 全域維持不登入狀態，改採「**單一 Repo 最小權限 Fine-grained PAT（存於本機 `.env` 之 `GH_PR_TOKEN`）＋ `.agents/skills/create-pr/` 隔離腳本**」安全推送功能分支與自動開立 PR（嚴守 L0 紅線，合併仍由人類於 GitHub 手動執行）。
 - 提醒：若在未重啟的舊終端機／IDE 視窗執行 Maven，記得設定系統 `JAVA_HOME` 指向 JDK 25 並重開終端機／IDE，避免抓到舊的 JDK 21。

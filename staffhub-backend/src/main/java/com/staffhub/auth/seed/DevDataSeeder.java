@@ -1,0 +1,94 @@
+package com.staffhub.auth.seed;
+
+import com.staffhub.auth.entity.UserRecord;
+import com.staffhub.auth.enums.UserStatus;
+import com.staffhub.auth.mapper.RoleMapper;
+import com.staffhub.auth.mapper.UserMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * 本機開發環境專屬（{@code dev} Profile）測試帳號種子初始化器。
+ *
+ * <p>依 Spec-002 安全規範，測試帳號與密碼嚴禁寫入正式 Flyway Migration SQL；
+ * 本元件僅在 {@code dev} 環境啟動時以冪等方式建立 {@code admin}／{@code hr}／{@code manager}／{@code employee}
+ * 四組開發測試帳號，若帳號已存在則跳過且不覆寫，並嚴禁於日誌輸出任何明文密碼。
+ */
+@Slf4j
+@Component
+@Profile("dev")
+@RequiredArgsConstructor
+public class DevDataSeeder implements ApplicationRunner {
+
+    private static final List<SeedAccount> DEFAULT_ACCOUNTS = List.of(
+            new SeedAccount("admin", "ADMIN"),
+            new SeedAccount("hr", "HR"),
+            new SeedAccount("manager", "MANAGER"),
+            new SeedAccount("employee", "EMPLOYEE"));
+
+    private final UserMapper userMapper;
+    private final RoleMapper roleMapper;
+    private final PasswordEncoder passwordEncoder;
+
+    @Value("${staffhub.dev-seed.default-password:}")
+    private String defaultPassword;
+
+    /**
+     * 於本機開發環境啟動完成後冪等建立預設測試帳號與對應角色關聯。
+     *
+     * <p>為避免程式碼硬編碼任何預設密碼，本初始化器強制從環境變數（{@code STAFFHUB_DEV_SEED_PASSWORD}）讀取密碼；
+     * 若未設定或為空白則記錄警告並安全跳過。
+     *
+     * @param args 應用程式啟動參數
+     */
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        if (defaultPassword == null || defaultPassword.isBlank()) {
+            log.warn(
+                    "DevDataSeeder skipped: set STAFFHUB_DEV_SEED_PASSWORD in local .env to seed default dev accounts");
+            return;
+        }
+        int createdCount = 0;
+        for (SeedAccount account : DEFAULT_ACCOUNTS) {
+            if (seedAccountIfAbsent(account.username(), account.roleCode())) {
+                createdCount++;
+            }
+        }
+        if (createdCount > 0) {
+            log.info("DevDataSeeder initialized {} default local development account(s)", createdCount);
+        } else {
+            log.debug("DevDataSeeder skipped: all default development accounts already exist");
+        }
+    }
+
+    private boolean seedAccountIfAbsent(String username, String roleCode) {
+        if (userMapper.findByUsername(username).isPresent()) {
+            return false;
+        }
+        // 無物理外鍵護欄：寫入 user_roles 前先確認對應角色父紀錄存在
+        Long roleId = roleMapper
+                .findIdByCode(roleCode)
+                .orElseThrow(() -> new IllegalStateException("Missing required initial role in database: " + roleCode));
+
+        String passwordHash = passwordEncoder.encode(defaultPassword);
+        userMapper.insertUser(username, passwordHash, UserStatus.ACTIVE);
+        UserRecord createdUser = userMapper
+                .findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Failed to load newly seeded user: " + username));
+        userMapper.insertUserRole(createdUser.id(), roleId);
+        return true;
+    }
+
+    private record SeedAccount(String username, String roleCode) {
+    }
+}

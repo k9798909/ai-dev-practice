@@ -17,8 +17,8 @@
 
 | 欄位名稱 | 型別 | 可為 Null | 預設值 / 約束 | 說明 |
 | :--- | :--- | :---: | :--- | :--- |
-| `created_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 資料建立時間（UTC） |
-| `updated_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 最後修改時間（UTC） |
+| `created_at` | `TIMESTAMP` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 資料建立時間（台灣時間 `Asia/Taipei`） |
+| `updated_at` | `TIMESTAMP` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 最後修改時間（台灣時間 `Asia/Taipei`） |
 | `created_by` | `BIGINT` | 是 | 邏輯關聯 `users.id` | 建立者帳號 ID（系統初始化／排程可為 `NULL`） |
 | `updated_by` | `BIGINT` | 是 | 邏輯關聯 `users.id` | 最後修改者帳號 ID（系統初始化／排程可為 `NULL`） |
 
@@ -61,7 +61,7 @@
 | `username` | `VARCHAR(64)` | 否 | `UNIQUE` | 登入帳號（建議小寫英數或公司信箱前綴） |
 | `password_hash` | `VARCHAR(100)` | 否 | — | `BCrypt` 密碼雜湊值（嚴禁明文、嚴禁暴露於 DTO 或 Log） |
 | `status` | `VARCHAR(32)` | 否 | `DEFAULT 'ACTIVE'`, `CHECK (status IN ('ACTIVE','DISABLED','LOCKED'))` | 帳號狀態：`ACTIVE` 啟用、`DISABLED` 停用（離職／人工停權）、`LOCKED` 鎖定 |
-| `last_login_at` | `TIMESTAMPTZ` | 是 | — | 最後成功登入時間（UTC） |
+| `last_login_at` | `TIMESTAMP` | 是 | — | 最後成功登入時間（台灣時間 `Asia/Taipei`） |
 | `version` | `BIGINT` | 否 | `DEFAULT 0` | 樂觀鎖版本號 |
 
 ### 4. `roles`（系統角色定義）
@@ -80,7 +80,7 @@
 | 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 權限主鍵 ID |
-| `code` | `VARCHAR(64)` | 否 | `UNIQUE` | 權限碼（格式 `<模組>:<動作>[:<範圍>]`，如 `employee:read:self`、`employee:read:dept`、`employee:read:all`、`employee:write`、`department:write`、`role:assign`） |
+| `code` | `VARCHAR(64)` | 否 | `UNIQUE` | 功能權限碼（精簡功能導向命名，如 `employee:self`、`employee:dept`、`employee:manage`、`department:manage`、`system:admin`；單一功能模組可直接採單碼如 `notify`） |
 | `name` | `VARCHAR(64)` | 否 | — | 權限中文名稱 |
 | `module` | `VARCHAR(32)` | 否 | `IDX` | 所屬業務模組（如 `auth`、`department`、`employee`） |
 
@@ -92,7 +92,7 @@
 | `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 關聯主鍵 ID |
 | `user_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (user_id, role_id)` | 邏輯關聯 `users.id` |
 | `role_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (user_id, role_id)` | 邏輯關聯 `roles.id` |
-| `created_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 指派時間（UTC） |
+| `created_at` | `TIMESTAMP` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 指派時間（台灣時間 `Asia/Taipei`） |
 | `created_by` | `BIGINT` | 是 | — | 指派操作者 `users.id` |
 
 ### 7. `role_permissions`（角色 ↔ 權限關聯表）
@@ -103,7 +103,7 @@
 | `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 關聯主鍵 ID |
 | `role_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (role_id, permission_id)` | 邏輯關聯 `roles.id` |
 | `permission_id` | `BIGINT` | 否 | `IDX`, 複合 `UNIQUE (role_id, permission_id)` | 邏輯關聯 `permissions.id` |
-| `created_at` | `TIMESTAMPTZ` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 建立時間（UTC） |
+| `created_at` | `TIMESTAMP` | 否 | `DEFAULT CURRENT_TIMESTAMP` | 建立時間（台灣時間 `Asia/Taipei`） |
 | `created_by` | `BIGINT` | 是 | — | 操作者 `users.id` |
 
 ---
