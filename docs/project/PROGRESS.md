@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜`Spec-002`（Flyway ＋ 認證登入／登出與 RBAC）實作與獨立審查修正完成（待 Gate 3 驗收）**：已在分支 `feat/002-auth-and-rbac` 完成 Flyway（`V1` 收編 `SPRING_SESSION` 並關閉 `initialize-schema: never`、`V2` 建置認證與 RBAC 5 表）、MyBatis `UserMapper`／`RoleMapper`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`、`SessionTerminationService`、`DevDataSeeder`，並經獨立唯讀 Reviewer 審查與修正全部 Blocking 項目，`.\mvnw.cmd spotless:apply clean verify` 50 項測試全綠。
+- **Phase 1｜`Spec-002`（Flyway ＋ 認證登入／登出與 RBAC）實作與獨立審查修正完成（待 Gate 3 驗收）**：已在分支 `feat/002-auth-and-rbac` 完成 Flyway（`V1` 收編 `SPRING_SESSION` 並關閉 `initialize-schema: never`、`V2` 建置認證與 RBAC 5 表）、MyBatis `UserMapper`／`RoleMapper`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`、`SessionTerminationService`、`DevDataSeeder`，並經獨立唯讀 Reviewer 審查與修正全部 Blocking 項目，`.\mvnw.cmd spotless:apply clean verify` 51 項測試全綠。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -21,7 +21,7 @@
 - [x] 建立根目錄 `.editorconfig`、導入 `spotless-maven-plugin`（對齊 IntelliJ 原生排版之基礎衛生檢查，綁定 `verify`）、寫入 L0 格式與繁體中文 Javadoc 規範，並為後端 14 支主程式補齊繁體中文 Javadoc（`.\mvnw.cmd spotless:apply verify` 全綠）
 - [x] 拍板資料庫 Schema 規範與 Migration 策略並立檔 `ADR-004`（已合併 `master`）
 - [x] 定稿 `PRD.md`（MVP 範圍、公司→處→組組織模型、4 角色權限矩陣與 Global Non-Goals），並於 `ARCHITECTURE.md` 繪製首版邏輯 ER 圖與建立 `DATABASE.md`（完整 10 張資料表逐欄字典，已合併 `master`）
-- [x] 完成 `Spec-002`（分支 `feat/002-auth-and-rbac`）：導入 Flyway（`V1` 收編 `SPRING_SESSION`、`V2` 認證與 RBAC 5 表 ＋ 精簡 5 功能權限碼）、MyBatis `UserMapper`／`RoleMapper`（混合折衷派）、登入／登出／`/api/auth/me`、`SessionTerminationService`、`DevDataSeeder`，經獨立唯讀 Reviewer 審查並修正帳號枚舉順序、連線池防呆與邊界測試；並完成全系統時間型別對齊（`TIMESTAMP` ＋ Java `LocalDateTime` ＋ 鎖定 `Asia/Taipei`）與標準模組分層（`controller/`、`entity/`、`enums/`、`constant/`、`security/`），`.\mvnw.cmd spotless:apply clean verify` 50 項測試 ＋ `spotless:check` 全綠
+- [x] 完成 `Spec-002`（分支 `feat/002-auth-and-rbac`）：導入 Flyway（`V1` 收編 `SPRING_SESSION`、`V2` 認證與 RBAC 5 表 ＋ 精簡 5 功能權限碼）、MyBatis `UserMapper`／`RoleMapper`（混合折衷派）、登入／登出／`/api/auth/me`、`SessionTerminationService`、`DevDataSeeder`，經獨立唯讀 Reviewer 審查並修正帳號枚舉順序、連線池防呆與邊界測試；並完成全系統時間型別對齊（`TIMESTAMP` ＋ Java `LocalDateTime` ＋ 鎖定 `Asia/Taipei`）與標準模組分層（`controller/`、`entity/`、`enums/`、`constant/`、`security/`），`.\mvnw.cmd spotless:apply clean verify` 51 項測試 ＋ `spotless:check` 全綠
 
 ## 接下來待辦（Next Steps）
 - [ ] Gate 3 驗收：提交並合併 `feat/002-auth-and-rbac` PR 回 `master`
