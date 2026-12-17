@@ -127,5 +127,8 @@ erDiagram
 | `com.staffhub.auth.service.SessionTerminationService` | 透過 Spring Session `FindByIndexNameSessionRepository` 依帳號強制清除所有活躍 Session | 員工離職、停權或強制踢除跨裝置／多機 Session（禁手寫 SQL 刪 `SPRING_SESSION`） |
 | `staffhub-frontend/src/api/client.ts`（`apiClient`、`httpClient`、`ApiClientError`、`registerErrorNotifier`、`registerUnauthorizedHandler`） | 共用 Axios 實例：自動帶 Cookie 憑證、SPA CSRF 自動讀取／握手、五欄位信封解包、401 攔截與全域錯誤 Toast 通知（支援 `silentError`） | 全前端所有 API 呼叫（禁止元件或 Store 直接使用裸 `axios`／`fetch`） |
 | `staffhub-frontend/src/composables/useFormAction.ts`（`useFormAction`、`useAsyncAction`） | 統一管理非同步 `loading`、後端 `"02"` 欄位驗證錯誤自動映射至 `fieldErrors` 與錯誤摘要狀態 | 所有前端表單提交與非同步按鈕操作（禁止每頁重複手寫 `try/catch` 與欄位錯誤迴圈） |
+| `staffhub-frontend/src/composables/useConfirmAction.ts`（`useConfirmAction`） | 封裝 `ElMessageBox.confirm` 二次確認彈窗 ＋ `useAsyncAction` loading 與成功 Toast | 停用部門、停權帳號、刪除或重要狀態變更等二次確認操作 |
+| `staffhub-frontend/src/composables/useTheme.ts`（`useTheme`） | 基於 `@vueuse/core` `useDark` 同步 `html.dark` 深淺主題並持久化至 `localStorage` | 全站深淺色模式切換（配合 `src/styles/tokens.css` 與 Element Plus 深色變數） |
+| `staffhub-frontend/src/components/layout/AppLayout.vue`、`common/PageContainer.vue`、`common/StatusTag.vue`、`common/PermissionGuard.vue`、`common/ThemeToggleButton.vue` | 風格 A 企業後台主框架（權限側邊欄、麵包屑、主題切換）、標準頁框、業務狀態徽章與語意化權限顯隱元件 | 所有登入後業務頁面（避免重寫版型與 Tailwind class 接龍，詳見 `ADR-005`） |
 | `staffhub-frontend/src/router/redirect.ts`（`sanitizeRedirectPath`） | 驗證站內安全重導向路徑，阻擋外站 URL 與 `/login` 迴圈 | 登入導回與 401 未授權跳轉 |
 | `staffhub-frontend/src/utils/date.ts`（`formatDate`、`formatDateTime`） | 封裝 `dayjs` 統一日期與時間顯示格式（對齊 `ADR-004` `Asia/Taipei`） | 全前端日期／時間顯示（禁止引入 `moment.js`） |

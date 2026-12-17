@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Lock, Refresh, SwitchButton, Unlock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { PERMISSION_CODES, type UserStatus } from '@/api/types'
+import { PERMISSION_CODES } from '@/api/types'
+import PageContainer from '@/components/common/PageContainer.vue'
+import StatusTag from '@/components/common/StatusTag.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useAuthStore } from '@/stores/auth'
 
@@ -16,12 +17,6 @@ const ROLE_LABELS: Record<string, string> = {
   HR: '人資專員',
   MANAGER: '各級主管',
   EMPLOYEE: '一般員工',
-}
-
-const STATUS_META: Record<UserStatus, { label: string; type: 'success' | 'danger' | 'warning' }> = {
-  ACTIVE: { label: '啟用中（ACTIVE）', type: 'success' },
-  DISABLED: { label: '已停用（DISABLED）', type: 'danger' },
-  LOCKED: { label: '已鎖定（LOCKED）', type: 'warning' },
 }
 
 const CAPABILITY_ITEMS = [
@@ -52,11 +47,6 @@ const CAPABILITY_ITEMS = [
   },
 ] as const
 
-const statusMeta = computed(() => {
-  const status = authStore.user?.status
-  return status ? STATUS_META[status] : { label: '未知狀態', type: 'warning' as const }
-})
-
 function formatRoleLabel(roleCode: string): string {
   const name = ROLE_LABELS[roleCode]
   return name ? `${roleCode}（${name}）` : roleCode
@@ -78,150 +68,124 @@ const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () =
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100">
-    <header class="border-b border-slate-200 bg-white">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-        <div class="flex items-center gap-3">
-          <span class="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-bold tracking-wider text-white">
-            StaffHub
-          </span>
-          <span class="text-base font-semibold text-slate-800">企業內部員工系統</span>
-        </div>
+  <PageContainer title="個人身分與權限總覽" description="檢視目前登入工作階段、所屬角色與功能權限範圍">
+    <template #actions>
+      <el-button
+        data-testid="refresh-session-btn"
+        :icon="Refresh"
+        :loading="refreshing"
+        :disabled="loggingOut"
+        @click="handleRefreshIdentity"
+      >
+        重新驗證身分
+      </el-button>
+      <el-button
+        data-testid="logout-btn"
+        type="danger"
+        plain
+        :icon="SwitchButton"
+        :loading="loggingOut"
+        :disabled="refreshing"
+        @click="handleLogout"
+      >
+        登出
+      </el-button>
+    </template>
 
-        <div class="flex items-center gap-3">
-          <el-button
-            data-testid="refresh-session-btn"
-            :icon="Refresh"
-            :loading="refreshing"
-            :disabled="loggingOut"
-            @click="handleRefreshIdentity"
-          >
-            重新驗證身分
-          </el-button>
-          <el-button
-            data-testid="logout-btn"
-            type="danger"
-            plain
-            :icon="SwitchButton"
-            :loading="loggingOut"
-            :disabled="refreshing"
-            @click="handleLogout"
-          >
-            登出
-          </el-button>
+    <el-card shadow="never" class="sh-surface-card">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <span class="sh-card-title">目前登入身分摘要</span>
+          <StatusTag data-testid="profile-status" :status="authStore.user?.status" show-code />
+        </div>
+      </template>
+
+      <el-descriptions :column="2" border>
+        <el-descriptions-item label="員工帳號">
+          <span data-testid="profile-username" class="font-semibold">
+            {{ authStore.user?.username ?? '-' }}
+          </span>
+        </el-descriptions-item>
+
+        <el-descriptions-item label="使用者編號">
+          <span data-testid="profile-id" class="sh-mono-code">
+            #{{ authStore.user?.id ?? '-' }}
+          </span>
+        </el-descriptions-item>
+
+        <el-descriptions-item label="所屬角色" :span="2">
+          <div class="flex flex-wrap gap-2">
+            <el-tag
+              v-for="role in authStore.roles"
+              :key="role"
+              data-testid="role-badge"
+              type="primary"
+              effect="light"
+            >
+              {{ formatRoleLabel(role) }}
+            </el-tag>
+            <span v-if="authStore.roles.length === 0" class="sh-muted-text">尚未指派角色</span>
+          </div>
+        </el-descriptions-item>
+
+        <el-descriptions-item label="細粒度功能權限碼" :span="2">
+          <div class="flex flex-wrap gap-2">
+            <el-tag
+              v-for="code in authStore.permissions"
+              :key="code"
+              data-testid="permission-badge"
+              type="info"
+              effect="plain"
+              class="sh-mono-code"
+            >
+              {{ code }}
+            </el-tag>
+            <span v-if="authStore.permissions.length === 0" class="sh-muted-text">無任何權限碼</span>
+          </div>
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-card>
+
+    <el-card shadow="never" class="sh-surface-card">
+      <template #header>
+        <span class="sh-card-title">功能權限矩陣檢視（hasPermission）</span>
+      </template>
+
+      <el-alert
+        data-testid="ux-security-notice"
+        type="info"
+        :closable="false"
+        show-icon
+        title="安全邊界說明：前端介面權限判斷僅供使用者體驗（UX）顯示控制，所有 API 存取與資料歸屬皆由後端強制鑑權把關。"
+        class="mb-5"
+      />
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          v-for="item in CAPABILITY_ITEMS"
+          :key="item.code"
+          :data-testid="`permission-card-${item.code}`"
+          class="sh-capability-card"
+          :class="{ 'sh-capability-card--granted': authStore.hasPermission(item.code) }"
+        >
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold">{{ item.title }}</span>
+              <el-tag size="small" :type="authStore.hasPermission(item.code) ? 'success' : 'info'">
+                <span class="inline-flex items-center gap-1">
+                  <el-icon>
+                    <Unlock v-if="authStore.hasPermission(item.code)" />
+                    <Lock v-else />
+                  </el-icon>
+                  {{ authStore.hasPermission(item.code) ? '已授權' : '未授權' }}
+                </span>
+              </el-tag>
+            </div>
+            <p class="sh-muted-text">{{ item.description }}</p>
+          </div>
+          <p class="sh-mono-code sh-muted-text mt-3">{{ item.code }}</p>
         </div>
       </div>
-    </header>
-
-    <main class="mx-auto max-w-5xl space-y-6 px-6 py-8">
-      <el-card shadow="never" class="rounded-xl">
-        <template #header>
-          <div class="flex items-center justify-between">
-            <span class="text-base font-semibold text-slate-900">目前登入身分摘要</span>
-            <el-tag data-testid="profile-status" :type="statusMeta.type" effect="light">
-              {{ statusMeta.label }}
-            </el-tag>
-          </div>
-        </template>
-
-        <el-descriptions :column="2" border>
-          <el-descriptions-item label="員工帳號">
-            <span data-testid="profile-username" class="font-semibold text-slate-900">
-              {{ authStore.user?.username ?? '-' }}
-            </span>
-          </el-descriptions-item>
-
-          <el-descriptions-item label="使用者編號">
-            <span data-testid="profile-id" class="font-mono text-slate-700">
-              #{{ authStore.user?.id ?? '-' }}
-            </span>
-          </el-descriptions-item>
-
-          <el-descriptions-item label="所屬角色" :span="2">
-            <div class="flex flex-wrap gap-2">
-              <el-tag
-                v-for="role in authStore.roles"
-                :key="role"
-                data-testid="role-badge"
-                type="primary"
-                effect="light"
-              >
-                {{ formatRoleLabel(role) }}
-              </el-tag>
-              <span v-if="authStore.roles.length === 0" class="text-sm text-slate-400">
-                尚未指派角色
-              </span>
-            </div>
-          </el-descriptions-item>
-
-          <el-descriptions-item label="細粒度功能權限碼" :span="2">
-            <div class="flex flex-wrap gap-2">
-              <el-tag
-                v-for="code in authStore.permissions"
-                :key="code"
-                data-testid="permission-badge"
-                type="info"
-                effect="plain"
-                class="font-mono"
-              >
-                {{ code }}
-              </el-tag>
-              <span v-if="authStore.permissions.length === 0" class="text-sm text-slate-400">
-                無任何權限碼
-              </span>
-            </div>
-          </el-descriptions-item>
-        </el-descriptions>
-      </el-card>
-
-      <el-card shadow="never" class="rounded-xl">
-        <template #header>
-          <span class="text-base font-semibold text-slate-900">功能權限矩陣檢視（hasPermission）</span>
-        </template>
-
-        <el-alert
-          data-testid="ux-security-notice"
-          type="info"
-          :closable="false"
-          show-icon
-          title="安全邊界說明：前端介面權限判斷僅供使用者體驗（UX）顯示控制，所有 API 存取與資料歸屬皆由後端強制鑑權把關。"
-          class="mb-5"
-        />
-
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <div
-            v-for="item in CAPABILITY_ITEMS"
-            :key="item.code"
-            :data-testid="`permission-card-${item.code}`"
-            class="flex flex-col justify-between rounded-lg border p-4 transition-colors"
-            :class="
-              authStore.hasPermission(item.code)
-                ? 'border-emerald-200 bg-emerald-50/50'
-                : 'border-slate-200 bg-slate-50/70 opacity-75'
-            "
-          >
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold text-slate-900">{{ item.title }}</span>
-                <el-tag
-                  size="small"
-                  :type="authStore.hasPermission(item.code) ? 'success' : 'info'"
-                >
-                  <span class="inline-flex items-center gap-1">
-                    <el-icon>
-                      <Unlock v-if="authStore.hasPermission(item.code)" />
-                      <Lock v-else />
-                    </el-icon>
-                    {{ authStore.hasPermission(item.code) ? '已授權' : '未授權' }}
-                  </span>
-                </el-tag>
-              </div>
-              <p class="text-sm text-slate-600">{{ item.description }}</p>
-            </div>
-            <p class="mt-3 font-mono text-xs text-slate-500">{{ item.code }}</p>
-          </div>
-        </div>
-      </el-card>
-    </main>
-  </div>
+    </el-card>
+  </PageContainer>
 </template>

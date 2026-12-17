@@ -1,0 +1,90 @@
+/**
+ * StaffHub 全站 Design Tokens（風格 A：現代極簡商務藍 ＋ 深淺雙模式）。
+ * 同時映射 Element Plus 變數（--el-*），確保元件庫與自訂區塊共享一致主色、圓角與對比層次。
+ */
+:root {
+  /* 表面與邊框（淺色模式） */
+  --sh-bg-page: #f5f7fa;
+  --sh-bg-surface: #ffffff;
+  --sh-bg-subtle: #f8fafc;
+  --sh-bg-hover: #f1f5f9;
+  --sh-border-color: #e5e7eb;
+  --sh-border-strong: #cbd5e1;
+
+  /* 文字層級 */
+  --sh-text-primary: #0f172a;
+  --sh-text-secondary: #475569;
+  --sh-text-muted: #64748b;
+
+  /* 品牌主色（現代企業商務藍） */
+  --sh-brand: #2563eb;
+  --sh-brand-hover: #1d4ed8;
+  --sh-brand-soft: #eff6ff;
+  --sh-brand-border: #bfdbfe;
+
+  /* 狀態語意色（權限卡片等輕提示） */
+  --sh-success-bg: #ecfdf5;
+  --sh-success-border: #a7f3d0;
+
+  /* 版面尺寸與圓角 */
+  --sh-radius-md: 8px;
+  --sh-radius-lg: 12px;
+  --sh-sidebar-width: 240px;
+  --sh-sidebar-collapsed-width: 68px;
+  --sh-topbar-height: 60px;
+
+  /* 對齊 Element Plus 全域主題變數 */
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #60a5fa;
+  --el-color-primary-light-5: #93c5fd;
+  --el-color-primary-light-7: #bfdbfe;
+  --el-color-primary-light-8: #dbeafe;
+  --el-color-primary-light-9: #eff6ff;
+  --el-color-primary-dark-2: #1d4ed8;
+  --el-border-radius-base: 8px;
+  --el-bg-color: var(--sh-bg-surface);
+  --el-bg-color-page: var(--sh-bg-page);
+  --el-border-color-light: var(--sh-border-color);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* 表面與邊框（深色模式：沉穩石板深藍） */
+  --sh-bg-page: #0b1120;
+  --sh-bg-surface: #111827;
+  --sh-bg-subtle: #162032;
+  --sh-bg-hover: #1e293b;
+  --sh-border-color: #1f2937;
+  --sh-border-strong: #334155;
+
+  /* 文字層級 */
+  --sh-text-primary: #f1f5f9;
+  --sh-text-secondary: #cbd5e1;
+  --sh-text-muted: #94a3b8;
+
+  /* 品牌主色（深色背景提升對比度） */
+  --sh-brand: #3b82f6;
+  --sh-brand-hover: #60a5fa;
+  --sh-brand-soft: rgba(59, 130, 246, 0.16);
+  --sh-brand-border: rgba(59, 130, 246, 0.35);
+
+  /* 狀態語意色 */
+  --sh-success-bg: rgba(16, 185, 129, 0.12);
+  --sh-success-border: rgba(16, 185, 129, 0.32);
+
+  /* 同步對齊 Element Plus 深色表面與主色 */
+  --el-color-primary: #3b82f6;
+  --el-color-primary-light-3: #60a5fa;
+  --el-color-primary-light-5: #2563eb;
+  --el-color-primary-light-7: #1d4ed8;
+  --el-color-primary-light-8: #1e3a8a;
+  --el-color-primary-light-9: rgba(59, 130, 246, 0.16);
+  --el-color-primary-dark-2: #60a5fa;
+  --el-bg-color: var(--sh-bg-surface);
+  --el-bg-color-overlay: var(--sh-bg-subtle);
+  --el-bg-color-page: var(--sh-bg-page);
+  --el-border-color: var(--sh-border-strong);
+  --el-border-color-light: var(--sh-border-color);
+  --el-border-color-lighter: var(--sh-border-color);
+}

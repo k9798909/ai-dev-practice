@@ -1,8 +1,8 @@
 @layer base {
   body {
     min-height: 100vh;
-    color: #0f172a;
-    background-color: #f4f6f9;
+    color: var(--sh-text-primary);
+    background-color: var(--sh-bg-page);
     font-family:
       'Noto Sans TC',
       Inter,

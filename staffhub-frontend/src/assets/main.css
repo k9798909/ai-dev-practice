@@ -1,5 +1,9 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@import '../styles/tokens.css';
 @import './base.css';
+@import '../styles/components.css';
 
 #app {
   min-height: 100vh;
