@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜認證全端基底與前端工程規範（`Spec-002` ＋ `CsrfCookieFilter` ＋ Vue 3 前端認證基底 ＋ `ADR-005`）已全數合併 `master`（`8e4c720`）**：後端 53 項測試（含 Spotless）與前端 40 項測試（含 `type-check` / `lint` / `build`）全綠，準備展開 `Spec-003`（組織部門樹與多主管管理）。
+- **Phase 1｜認證全端基底與前端風格 A 雙主題設計系統（`Spec-002` ＋ `CsrfCookieFilter` ＋ Vue 3 認證基底 ＋ `ADR-005` 設計系統與共用元件）已完成**：後端 53 項測試（含 Spotless）與前端 49 項測試（含 `type-check` / `lint` / `build`）全綠，待 PR #7 合併後即可展開 `Spec-003`（組織部門樹與多主管管理）。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -24,6 +24,7 @@
 - [x] 完成 `Spec-002`（PR #3 已合併 `master`）：導入 Flyway（`V1` 收編 `SPRING_SESSION`、`V2` 認證與 RBAC 5 表 ＋ 精簡 5 功能權限碼）、MyBatis `UserMapper`／`RoleMapper`（混合折衷派）、登入／登出／`/api/auth/me`、`SessionTerminationService`、`DevDataSeeder`，並完成全系統時間型別對齊（`TIMESTAMP` ＋ Java `LocalDateTime` ＋ 鎖定 `Asia/Taipei`）與標準模組分層
 - [x] 完成後端 SPA CSRF 強化（PR #4 已合併 `master`）：新增 `CsrfCookieFilter` 掛載於 `BasicAuthenticationFilter` 之後自動觸發下發 `XSRF-TOKEN` Cookie（保留 `CsrfController` 供未登入首次握手），補齊真實資料庫整合測試，`.\mvnw.cmd spotless:apply clean verify` 53 項測試 ＋ `spotless:check` 全綠
 - [x] 完成 Vue 3 前端認證基底串接 `Spec-002` 並立檔 `ADR-005`（PR #5 已合併 `master`）：導入 `axios`、`element-plus`（`zh-tw`）、`@element-plus/icons-vue`、`tailwindcss`、`@vueuse/core`、`es-toolkit`、`dayjs`；封裝統一 Axios API Client（`withCredentials`、自動 `XSRF-TOKEN` 讀取與缺 Cookie 自動握手、ADR-003 五欄位信封解包、401 攔截與全域錯誤 Toast）、`useFormAction`/`useAsyncAction`、Pinia `useAuthStore`、Vue Router 守衛與防開放重導向、Element Plus 登入頁與主頁，`type-check` / `lint` / `test:unit`（8 檔 40 項）/ `build` 全綠
+- [x] 完成前端風格 A 雙主題設計系統與高頻共用元件封裝（分支 `feat/frontend-design-system`，PR #7）：建立 `src/styles/tokens.css`（淺色商務藍／深色石板藍雙主題 Design Tokens 同步對齊 Element Plus `--el-*`）與 `src/styles/components.css`（4 層樣式治理、告別模板 class 接龍）；新增 `useTheme`、`useConfirmAction`、`AppLayout`（權限側邊欄、麵包屑、深淺模式切換與使用者選單）、`PageContainer`、`StatusTag`、`PermissionGuard`、`ThemeToggleButton` 並重構 `LoginView` / `HomeView`，同步更新 `ADR-005`、`ARCHITECTURE.md`、`AGENTS.md` 與 `PROGRESS.md`，前端 12 檔 49 項測試 ＋ `lint` / `type-check` / `build` 全綠
 
 ## 接下來待辦（Next Steps）
 - [ ] 撰寫並實作 `Spec-003`（`V3` 組織部門樹 `departments` ＋ 多主管關聯 `department_managers` ＋ 純 Java `DepartmentTreeResolver` ＋ 後端 API 與前端 Element Plus `ElTree` 頁面）
