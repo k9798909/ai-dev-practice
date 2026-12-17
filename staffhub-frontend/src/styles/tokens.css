@@ -33,6 +33,16 @@
   --sh-sidebar-collapsed-width: 68px;
   --sh-topbar-height: 60px;
 
+  /* 字體尺寸與字重（微調放大與加粗，提升繁中閱讀清晰度） */
+  --sh-font-size-xs: 0.875rem;
+  --sh-font-size-sm: 0.9375rem;
+  --sh-font-size-base: 1rem;
+  --sh-font-size-lg: 1.0625rem;
+  --sh-font-size-title: 1.5rem;
+  --sh-font-weight-base: 500;
+  --sh-font-weight-medium: 600;
+  --sh-font-weight-bold: 700;
+
   /* 對齊 Element Plus 全域主題變數 */
   --el-color-primary: #2563eb;
   --el-color-primary-light-3: #60a5fa;
@@ -41,6 +51,13 @@
   --el-color-primary-light-8: #dbeafe;
   --el-color-primary-light-9: #eff6ff;
   --el-color-primary-dark-2: #1d4ed8;
+  --el-font-size-extra-small: 13px;
+  --el-font-size-small: 14px;
+  --el-font-size-base: 15px;
+  --el-font-size-medium: 17px;
+  --el-font-size-large: 19px;
+  --el-font-size-extra-large: 22px;
+  --el-font-weight-primary: 600;
   --el-border-radius-base: 8px;
   --el-bg-color: var(--sh-bg-surface);
   --el-bg-color-page: var(--sh-bg-page);
