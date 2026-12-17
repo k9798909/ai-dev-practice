@@ -14,6 +14,8 @@ declare module 'axios' {
     skipUnauthorizedHandler?: boolean
     /** 設為 true 時，跳過自動讀取與握手 CSRF Token */
     skipCsrf?: boolean
+    /** 設為 true 時，不自動觸發全域錯誤提示 Toast（供表單以頁內 Alert 自行呈現時使用） */
+    silentError?: boolean
   }
 }
 
@@ -65,6 +67,11 @@ export class ApiClientError extends Error {
 export type UnauthorizedHandler = () => void | Promise<void>
 
 /**
+ * 收到非 401 / 非 "02" 欄位錯誤時執行的全域錯誤提示回呼（如綁定 Element Plus ElMessage.error）。
+ */
+export type ErrorNotifier = (error: ApiClientError) => void
+
+/**
  * API 請求選項設定。
  */
 export interface ApiRequestOptions {
@@ -77,10 +84,13 @@ export interface ApiRequestOptions {
   skipUnauthorizedHandler?: boolean
   /** 設為 true 時，跳過自動讀取與握手 CSRF Token */
   skipCsrf?: boolean
+  /** 設為 true 時，不觸發全域錯誤提示 Toast */
+  silentError?: boolean
   signal?: AbortSignal
 }
 
 let unauthorizedHandler: UnauthorizedHandler | null = null
+let errorNotifier: ErrorNotifier | null = null
 let inFlightCsrfHandshake: Promise<void> | null = null
 
 /**
@@ -90,6 +100,15 @@ let inFlightCsrfHandshake: Promise<void> | null = null
  */
 export function registerUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
   unauthorizedHandler = handler
+}
+
+/**
+ * 註冊全域錯誤提示回呼（如 ElMessage.error；傳入 null 可清除，方便測試環境隔離）。
+ *
+ * @param notifier 收到需全域提示之 ApiClientError 時要執行的通知函式
+ */
+export function registerErrorNotifier(notifier: ErrorNotifier | null): void {
+  errorNotifier = notifier
 }
 
 /**
@@ -169,6 +188,21 @@ function notifyUnauthorized(): void {
 }
 
 /**
+ * 觸發已註冊的全域錯誤提示（如 Toast），並吞除通知器內部異常以避免蓋過原始錯誤。
+ */
+function notifyError(error: ApiClientError, silentError?: boolean): void {
+  if (silentError || !errorNotifier) {
+    return
+  }
+
+  try {
+    errorNotifier(error)
+  } catch {
+    // 確保通知 UI 失敗不會覆蓋呼叫端取得的 ApiClientError
+  }
+}
+
+/**
  * 共用 Axios 實例：集中設定同源憑證（withCredentials）、CSRF Cookie/Header 映射與預設超時。
  */
 export const httpClient: AxiosInstance = axios.create({
@@ -242,14 +276,14 @@ httpClient.interceptors.response.use(
     const traceId = envelope?.traceId || extractTraceIdHeader(response)
 
     if (!envelope) {
-      return Promise.reject(
-        new ApiClientError({
-          httpStatus: response.status,
-          status: API_STATUS.INTERNAL_ERROR,
-          message: '伺服器回應格式異常，請稍後再試',
-          traceId,
-        }),
-      )
+      const formatError = new ApiClientError({
+        httpStatus: response.status,
+        status: API_STATUS.INTERNAL_ERROR,
+        message: '伺服器回應格式異常，請稍後再試',
+        traceId,
+      })
+      notifyError(formatError, response.config.silentError)
+      return Promise.reject(formatError)
     }
 
     // 若後端於信封中回傳 "401" 狀態碼，比照 HTTP 401 統一處理
@@ -271,15 +305,20 @@ httpClient.interceptors.response.use(
 
     // HTTP 200 且業務狀態非 "00"（如 "01" / "02" / "03"）保留 errors 與 traceId 拋出
     if (envelope.status !== API_STATUS.SUCCESS) {
-      return Promise.reject(
-        new ApiClientError({
-          httpStatus: response.status,
-          status: envelope.status,
-          message: envelope.message,
-          errors: envelope.errors ?? [],
-          traceId,
-        }),
-      )
+      const businessError = new ApiClientError({
+        httpStatus: response.status,
+        status: envelope.status,
+        message: envelope.message,
+        errors: envelope.errors ?? [],
+        traceId,
+      })
+      // "02" 具欄位錯誤明細時交由表單 Composable 映射至欄位紅字，其餘業務錯依全域設定自動 Toast
+      const isFieldValidationError =
+        envelope.status === API_STATUS.VALIDATION_ERROR && businessError.errors.length > 0
+      if (!isFieldValidationError) {
+        notifyError(businessError, response.config.silentError)
+      }
+      return Promise.reject(businessError)
     }
 
     return response
@@ -312,11 +351,13 @@ function toApiClientError(error: AxiosError<unknown>): ApiClientError {
   // 網路異常或請求逾時（未收到伺服器 HTTP 回應）
   if (!response) {
     const isTimeout = error.code === 'ECONNABORTED'
-    return new ApiClientError({
+    const networkError = new ApiClientError({
       httpStatus: 0,
       status: API_STATUS.INTERNAL_ERROR,
       message: isTimeout ? '請求逾時，請稍後再試' : '無法連線至伺服器，請確認網路狀態或稍後再試',
     })
+    notifyError(networkError, error.config?.silentError)
+    return networkError
   }
 
   const envelope = isApiResponseEnvelope<unknown>(response.data) ? response.data : null
@@ -337,13 +378,15 @@ function toApiClientError(error: AxiosError<unknown>): ApiClientError {
     })
   }
 
-  return new ApiClientError({
+  const httpError = new ApiClientError({
     httpStatus: response.status,
     status: envelope?.status ?? String(response.status),
     message: envelope?.message ?? `系統請求失敗（HTTP ${response.status}）`,
     errors: envelope?.errors ?? [],
     traceId,
   })
+  notifyError(httpError, error.config?.silentError)
+  return httpError
 }
 
 /**
@@ -364,6 +407,7 @@ export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}
     timeout: options.timeout,
     skipUnauthorizedHandler: options.skipUnauthorizedHandler,
     skipCsrf: options.skipCsrf,
+    silentError: options.silentError,
     signal: options.signal,
   })
 

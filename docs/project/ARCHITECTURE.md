@@ -1,6 +1,6 @@
 # ARCHITECTURE：StaffHub 系統架構藍圖（L1）
 
-> **狀態**：核心技術棧（[ADR-001](./adr/001-tech-stack.md)）、認證機制（[ADR-002](./adr/002-authentication-session-jdbc.md)）、API 回傳規範（[ADR-003](./adr/003-api-response-format.md)）與資料庫 Schema／Migration 規範（[ADR-004](./adr/004-db-schema-and-migration.md)）皆已拍板，準備導入 Flyway 與展開業務功能開發。
+> **狀態**：核心技術棧（[ADR-001](./adr/001-tech-stack.md)）、認證機制（[ADR-002](./adr/002-authentication-session-jdbc.md)）、API 回傳規範（[ADR-003](./adr/003-api-response-format.md)）、資料庫 Schema／Migration 規範（[ADR-004](./adr/004-db-schema-and-migration.md)）與前端 UI／工具鏈／分層錯誤處理規範（[ADR-005](./adr/005-frontend-ui-and-error-handling.md)）皆已拍板。
 
 ---
 
@@ -10,7 +10,7 @@
   - 專案骨架：**強制由 Spring Initializr（`start.spring.io`）官方生成**至 `staffhub-backend/`
 - **資料存取層**：MyBatis（`mybatis-spring-boot-starter` 4.1.0）
 - **資料庫**：PostgreSQL 17 ＋ Flyway Migration（已於 `Spec-002` 導入：`V1` 收編 `SPRING_SESSION` 並關閉 `initialize-schema: never`，`V2` 建立認證與 RBAC 5 表；`application-prod.yml` 預設 `spring.flyway.enabled: false` 交由 DBA／獨立發版執行）
-- **前端**：Vue 3（3.5）＋ TypeScript（6.0）＋ Vite（8.4）＋ Pinia ＋ Vue Router ＋ Vitest ＋ Oxlint / ESLint ＋ Prettier
+- **前端**：Vue 3（3.5）＋ TypeScript（6.0）＋ Vite（8.4）＋ Pinia ＋ Vue Router ＋ **Element Plus（`zh-tw`）＋ Tailwind CSS ＋ Axios ＋ `@vueuse/core` ＋ `es-toolkit` ＋ `dayjs`**（詳見 `ADR-005`）＋ Vitest ＋ Oxlint / ESLint ＋ Prettier
   - 專案骨架：**強制由 `npm create vue@latest` 官方生成**至 `staffhub-frontend/`
 - **契約同步與驗證**：OpenAPI（後端匯出）→ 前端自動生成 TypeScript 型別（細項待補）
 
@@ -125,3 +125,7 @@ erDiagram
 | `com.staffhub.common.web.TraceIdContext`、`TraceIdFilter` | 請求追蹤碼（`X-Trace-Id`）白名單驗證、SLF4J MDC 綁定與清理 | 全請求追蹤、日誌關聯與 `ApiResponse` 自動帶入 `traceId` |
 | `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 5 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
 | `com.staffhub.auth.service.SessionTerminationService` | 透過 Spring Session `FindByIndexNameSessionRepository` 依帳號強制清除所有活躍 Session | 員工離職、停權或強制踢除跨裝置／多機 Session（禁手寫 SQL 刪 `SPRING_SESSION`） |
+| `staffhub-frontend/src/api/client.ts`（`apiClient`、`httpClient`、`ApiClientError`、`registerErrorNotifier`、`registerUnauthorizedHandler`） | 共用 Axios 實例：自動帶 Cookie 憑證、SPA CSRF 自動讀取／握手、五欄位信封解包、401 攔截與全域錯誤 Toast 通知（支援 `silentError`） | 全前端所有 API 呼叫（禁止元件或 Store 直接使用裸 `axios`／`fetch`） |
+| `staffhub-frontend/src/composables/useFormAction.ts`（`useFormAction`、`useAsyncAction`） | 統一管理非同步 `loading`、後端 `"02"` 欄位驗證錯誤自動映射至 `fieldErrors` 與錯誤摘要狀態 | 所有前端表單提交與非同步按鈕操作（禁止每頁重複手寫 `try/catch` 與欄位錯誤迴圈） |
+| `staffhub-frontend/src/router/redirect.ts`（`sanitizeRedirectPath`） | 驗證站內安全重導向路徑，阻擋外站 URL 與 `/login` 迴圈 | 登入導回與 401 未授權跳轉 |
+| `staffhub-frontend/src/utils/date.ts`（`formatDate`、`formatDateTime`） | 封裝 `dayjs` 統一日期與時間顯示格式（對齊 `ADR-004` `Asia/Taipei`） | 全前端日期／時間顯示（禁止引入 `moment.js`） |

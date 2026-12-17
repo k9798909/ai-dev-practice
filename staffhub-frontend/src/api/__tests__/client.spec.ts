@@ -12,6 +12,7 @@ import {
   apiRequest,
   httpClient,
   readCookie,
+  registerErrorNotifier,
   registerUnauthorizedHandler,
 } from '../client'
 import { API_STATUS, type ApiResponse } from '../types'
@@ -68,6 +69,7 @@ describe('統一 API Client（Axios 實作：src/api/client.ts）', () => {
   beforeEach(() => {
     clearXsrfCookie()
     registerUnauthorizedHandler(null)
+    registerErrorNotifier(null)
     adapterMock.mockReset()
     httpClient.defaults.adapter = adapterMock
   })
@@ -75,6 +77,7 @@ describe('統一 API Client（Axios 實作：src/api/client.ts）', () => {
   afterEach(() => {
     clearXsrfCookie()
     registerUnauthorizedHandler(null)
+    registerErrorNotifier(null)
     httpClient.defaults.adapter = originalAdapter
   })
 
@@ -383,5 +386,88 @@ describe('統一 API Client（Axios 實作：src/api/client.ts）', () => {
       status: '500',
       message: '無法連線至伺服器，請確認網路狀態或稍後再試',
     })
+  })
+
+  it('全域錯誤通知應對 "03" 與 403/500 自動觸發，但對 "02" 欄位錯、401 與 silentError: true 保持靜音', async () => {
+    const errorNotifier = vi.fn<(error: ApiClientError) => void>()
+    const onUnauthorized = vi.fn<() => void>()
+    registerErrorNotifier(errorNotifier)
+    registerUnauthorizedHandler(onUnauthorized)
+
+    // 1. "03" 業務錯（未靜音）應觸發全域錯誤通知
+    adapterMock.mockImplementationOnce(async (config) =>
+      createAxiosResponse(
+        config,
+        {
+          status: API_STATUS.BUSINESS_ERROR,
+          message: '部門下仍有在職員工，無法停用',
+          data: null,
+          errors: null,
+          traceId: 'trace-notify-03',
+        },
+        200,
+      ),
+    )
+    await expect(apiClient.delete('/api/departments/1', { skipCsrf: true })).rejects.toBeInstanceOf(
+      ApiClientError,
+    )
+    expect(errorNotifier).toHaveBeenCalledTimes(1)
+    expect(errorNotifier.mock.calls[0]![0].message).toBe('部門下仍有在職員工，無法停用')
+
+    // 2. silentError: true 不觸發全域錯誤通知
+    adapterMock.mockImplementationOnce(async (config) =>
+      createAxiosResponse(
+        config,
+        {
+          status: API_STATUS.BUSINESS_ERROR,
+          message: '帳號或密碼錯誤',
+          data: null,
+          errors: null,
+          traceId: 'trace-silent-03',
+        },
+        200,
+      ),
+    )
+    await expect(
+      apiClient.post('/api/auth/login', {}, { skipCsrf: true, silentError: true }),
+    ).rejects.toBeInstanceOf(ApiClientError)
+    expect(errorNotifier).toHaveBeenCalledTimes(1)
+
+    // 3. "02" 具欄位錯誤明細不觸發全域 Toast（交由表單欄位顯示）
+    adapterMock.mockImplementationOnce(async (config) =>
+      createAxiosResponse(
+        config,
+        {
+          status: API_STATUS.VALIDATION_ERROR,
+          message: '輸入參數驗證失敗',
+          data: null,
+          errors: [{ field: 'username', message: '帳號不可為空白' }],
+          traceId: 'trace-silent-02',
+        },
+        200,
+      ),
+    )
+    await expect(
+      apiClient.post('/api/auth/login', {}, { skipCsrf: true }),
+    ).rejects.toBeInstanceOf(ApiClientError)
+    expect(errorNotifier).toHaveBeenCalledTimes(1)
+
+    // 4. 401 僅觸發 onUnauthorized，不重複觸發 errorNotifier
+    adapterMock.mockImplementationOnce(async (config) => {
+      throw createHttpAxiosError(
+        config,
+        {
+          status: API_STATUS.UNAUTHORIZED,
+          message: '登入已過期',
+          data: null,
+          errors: null,
+          traceId: 'trace-401-only',
+        },
+        401,
+      )
+    })
+    await expect(apiClient.get('/api/protected')).rejects.toBeInstanceOf(ApiClientError)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+    expect(errorNotifier).toHaveBeenCalledTimes(1)
   })
 })

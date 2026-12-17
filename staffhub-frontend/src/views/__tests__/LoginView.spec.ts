@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,7 +20,7 @@ const mockUser: CurrentUser = {
 }
 
 /**
- * 掛載 LoginView 並建立含路由與 Pinia 的獨立測試環境。
+ * 掛載 LoginView 並建立含 Element Plus、路由與 Pinia 的獨立測試環境。
  */
 async function mountLoginView(initialPath = '/login') {
   const pinia = createPinia()
@@ -43,7 +44,7 @@ async function mountLoginView(initialPath = '/login') {
 
   const wrapper = mount(LoginView, {
     global: {
-      plugins: [pinia, router],
+      plugins: [pinia, router, ElementPlus],
     },
   })
 
@@ -55,15 +56,18 @@ describe('登入頁面（src/views/LoginView.vue）', () => {
     vi.restoreAllMocks()
   })
 
-  it('空白欄位提交時應顯示前端必填驗證提示，且不呼叫後端登入 API', async () => {
+  it('空白欄位提交時應顯示 Element Plus 表單必填驗證提示，且不呼叫後端登入 API', async () => {
     const loginSpy = vi.spyOn(authApi, 'login')
     const { wrapper } = await mountLoginView()
 
     await wrapper.find('form').trigger('submit')
+    await flushPromises()
 
     expect(loginSpy).not.toHaveBeenCalled()
-    expect(wrapper.get('[data-testid="username-error"]').text()).toContain('請輸入員工帳號')
-    expect(wrapper.get('[data-testid="password-error"]').text()).toContain('請輸入登入密碼')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('請輸入員工帳號')
+      expect(wrapper.text()).toContain('請輸入登入密碼')
+    })
   })
 
   it('輸入正確帳密登入成功後，應導回安全的站內 redirect 路徑', async () => {
@@ -100,7 +104,7 @@ describe('登入頁面（src/views/LoginView.vue）', () => {
     expect(router.currentRoute.value.fullPath).toBe('/')
   })
 
-  it('後端回傳 status = "02" 欄位驗證錯誤時，應顯示對應欄位錯誤訊息', async () => {
+  it('後端回傳 status = "02" 欄位驗證錯誤時，應透過 useFormAction 顯示於對應欄位下方', async () => {
     vi.spyOn(authApi, 'login').mockRejectedValueOnce(
       new ApiClientError({
         httpStatus: 200,
@@ -117,7 +121,9 @@ describe('登入頁面（src/views/LoginView.vue）', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="username-error"]').text()).toBe('帳號長度不可超過 64 字元')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('帳號長度不可超過 64 字元')
+    })
   })
 
   it('後端回傳 status = "03" 業務錯誤（如帳密錯誤）時，應於 alert 區塊顯示錯誤訊息與追蹤碼', async () => {

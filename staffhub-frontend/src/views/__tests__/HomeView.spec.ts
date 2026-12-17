@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -38,7 +39,7 @@ async function mountHomeView(user: CurrentUser = mockManagerUser) {
 
   const wrapper = mount(HomeView, {
     global: {
-      plugins: [pinia, router],
+      plugins: [pinia, router, ElementPlus],
     },
   })
 
