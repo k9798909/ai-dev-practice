@@ -110,10 +110,10 @@
 
 ---
 
-## 四、`V3`（`Spec-003`）— 組織部門樹與多主管管理
+## 四、`V3`（`Spec-003`）— 組織部門樹（`departments` 已建置；`department_managers` 延後至 `Spec-004` 後）
 
 ### 8. `departments`（企業階層組織單位：公司 → 處 → 組）
-> 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`／`level`）；由後端單次輕量查詢交由純 Java `DepartmentTreeResolver` 展開子樹並防環。含標準 4 稽核欄。
+> 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`／`level`）；由後端單次輕量查詢交由純 Java `DepartmentTreeResolver` 展開子樹並防環。含標準 4 稽核欄。索引：`uk_departments_code`、`idx_departments_parent_id`、`idx_departments_status`。
 
 | 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
 | :--- | :--- | :---: | :--- | :--- |
@@ -122,11 +122,11 @@
 | `name` | `VARCHAR(100)` | 否 | — | 組織名稱（如「總公司」、「人資處」、「招募組」） |
 | `unit_type` | `VARCHAR(32)` | 否 | `CHECK (unit_type IN ('COMPANY','DIVISION','TEAM'))` | 組織層級：`COMPANY` 公司、`DIVISION` 處、`TEAM` 組 |
 | `parent_id` | `BIGINT` | 是 | `IDX` | 邏輯關聯 `departments.id`（最上層公司為 `NULL`，處指公司，組指處） |
-| `status` | `VARCHAR(32)` | 否 | `DEFAULT 'ACTIVE'`, `CHECK (status IN ('ACTIVE','INACTIVE'))` | 組織狀態：`ACTIVE` 運作中、`INACTIVE` 停用／裁撤（取代物理刪除） |
+| `status` | `VARCHAR(32)` | 否 | `IDX`, `DEFAULT 'ACTIVE'`, `CHECK (status IN ('ACTIVE','INACTIVE'))` | 組織狀態：`ACTIVE` 運作中、`INACTIVE` 停用／裁撤（取代物理刪除） |
 | `version` | `BIGINT` | 否 | `DEFAULT 0` | 樂觀鎖版本號（防止多人同時調整組織歸屬覆蓋） |
 
-### 9. `department_managers`（組織單位多主管關聯表）
-> 支援同一公司掛 1 位老闆 ＋ 多位副老闆、同一組掛多位組長，以及同一人跨單位兼任主管。含標準 4 稽核欄。
+### 9. `department_managers`（組織單位多主管關聯表 — 延後至 `Spec-004` 後之 Migration）
+> 因依賴 `employees.id`，本表未納入 `V3__init_departments.sql`，延後至 `Spec-004` 建立員工主檔後另行建立。支援同一公司掛 1 位老闆 ＋ 多位副老闆、同一組掛多位組長，以及同一人跨單位兼任主管。含標準 4 稽核欄。
 
 | 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
 | :--- | :--- | :---: | :--- | :--- |

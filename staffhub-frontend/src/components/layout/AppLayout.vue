@@ -44,13 +44,8 @@ const NAV_ITEMS: readonly SidebarNavItem[] = [
   {
     key: 'departments',
     label: '組織架構',
+    to: '/departments',
     icon: OfficeBuilding,
-    requiredAnyPermissions: [
-      PERMISSION_CODES.DEPARTMENT_MANAGE,
-      PERMISSION_CODES.EMPLOYEE_DEPT,
-      PERMISSION_CODES.EMPLOYEE_MANAGE,
-    ],
-    comingSoon: true,
   },
   {
     key: 'employees',

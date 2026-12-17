@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.department.mapper.DepartmentMapper">
+
+    <resultMap id="DepartmentResultMap" type="com.staffhub.department.entity.Department">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="unit_type" javaType="com.staffhub.department.enums.DepartmentUnitType"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="status" javaType="com.staffhub.department.enums.DepartmentStatus"/>
+            <arg column="version" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_by" javaType="java.lang.Long"/>
+            <arg column="updated_by" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="DepartmentColumns">
+        id,
+        code,
+        name,
+        unit_type,
+        parent_id,
+        status,
+        version,
+        created_at,
+        updated_at,
+        created_by,
+        updated_by
+    </sql>
+
+    <select id="findAll" resultMap="DepartmentResultMap">
+        SELECT
+            <include refid="DepartmentColumns"/>
+        FROM departments
+        ORDER BY code ASC, id ASC
+    </select>
+
+    <select id="findByStatus" resultMap="DepartmentResultMap">
+        SELECT
+            <include refid="DepartmentColumns"/>
+        FROM departments
+        WHERE status = #{status}
+        ORDER BY code ASC, id ASC
+    </select>
+
+    <select id="findById" resultMap="DepartmentResultMap">
+        SELECT
+            <include refid="DepartmentColumns"/>
+        FROM departments
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByCode" resultMap="DepartmentResultMap">
+        SELECT
+            <include refid="DepartmentColumns"/>
+        FROM departments
+        WHERE code = #{code}
+    </select>
+
+    <select id="countActiveChildrenByParentId" resultType="long">
+        SELECT COUNT(1)
+        FROM departments
+        WHERE parent_id = #{parentId}
+          AND status = 'ACTIVE'
+    </select>
+
+    <insert id="insert">
+        INSERT INTO departments (
+            code,
+            name,
+            unit_type,
+            parent_id,
+            status,
+            created_by,
+            updated_by
+        )
+        VALUES (
+            #{code},
+            #{name},
+            #{unitType},
+            #{parentId},
+            #{status},
+            #{createdBy},
+            #{updatedBy}
+        )
+    </insert>
+
+    <update id="updateWithOptimisticLock">
+        UPDATE departments
+        SET code = #{code},
+            name = #{name},
+            parent_id = #{parentId},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="updateStatusWithOptimisticLock">
+        UPDATE departments
+        SET status = #{status},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+</mapper>

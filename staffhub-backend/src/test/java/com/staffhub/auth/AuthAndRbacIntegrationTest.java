@@ -130,11 +130,14 @@ class AuthAndRbacIntegrationTest {
 
         List<Map<String, Object>> historyRows = jdbcTemplate.queryForList(
                 "SELECT version, description, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank ASC");
-        assertEquals(2, historyRows.size(), "flyway_schema_history must record exactly 2 migrations (V1 & V2)");
+        assertTrue(historyRows.size() >= 2, "flyway_schema_history must include at least V1 & V2 migrations");
         assertEquals("1", historyRows.get(0).get("version"));
         assertEquals(Boolean.TRUE, historyRows.get(0).get("success"));
         assertEquals("2", historyRows.get(1).get("version"));
         assertEquals(Boolean.TRUE, historyRows.get(1).get("success"));
+        assertTrue(
+                historyRows.stream().allMatch(row -> Boolean.TRUE.equals(row.get("success"))),
+                "all applied Flyway migrations must succeed");
 
         List<String> roleCodes = jdbcTemplate.queryForList("SELECT code FROM roles ORDER BY code ASC", String.class);
         assertEquals(List.of("ADMIN", "EMPLOYEE", "HR", "MANAGER"), roleCodes);

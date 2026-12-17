@@ -59,7 +59,7 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     document.documentElement.classList.remove('dark')
   })
 
-  it('應依權限碼動態顯示側邊欄選單：一般員工僅見總覽首頁，管理員可見全部選單', async () => {
+  it('應依權限碼動態顯示側邊欄選單：一般員工可見總覽首頁與組織架構，管理員可見全部選單', async () => {
     const employeeView = await mountLayout({
       id: 4,
       username: 'employee',
@@ -68,7 +68,9 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
       permissions: ['employee:self'],
     })
     expect(employeeView.wrapper.find('[data-testid="nav-item-home"]').exists()).toBe(true)
-    expect(employeeView.wrapper.find('[data-testid="nav-item-departments"]').exists()).toBe(false)
+    const empDeptLink = employeeView.wrapper.find('[data-testid="nav-item-departments"]')
+    expect(empDeptLink.exists()).toBe(true)
+    expect(empDeptLink.attributes('href')).toBe('/departments')
     expect(employeeView.wrapper.find('[data-testid="nav-item-employees"]').exists()).toBe(false)
     expect(employeeView.wrapper.find('[data-testid="nav-item-system"]').exists()).toBe(false)
     employeeView.wrapper.unmount()

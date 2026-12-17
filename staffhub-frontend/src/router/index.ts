@@ -6,6 +6,7 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
+import DepartmentListView from '@/views/departments/DepartmentListView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
 declare module 'vue-router' {
@@ -47,6 +48,15 @@ export const routes: RouteRecordRaw[] = [
         meta: {
           requiresAuth: true,
           title: '首頁 - StaffHub',
+        },
+      },
+      {
+        path: 'departments',
+        name: 'departments',
+        component: DepartmentListView,
+        meta: {
+          requiresAuth: true,
+          title: '組織架構 - StaffHub',
         },
       },
     ],

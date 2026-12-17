@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜認證全端基底與前端風格 A 雙主題設計系統（`Spec-002` ＋ `CsrfCookieFilter` ＋ Vue 3 認證基底 ＋ `ADR-005` 設計系統與共用元件）已完成**：後端 53 項測試（含 Spotless）與前端 56 項測試（含 `type-check` / `lint` / `build`）全綠，待 PR #7 合併後即可展開 `Spec-003`（組織部門樹與多主管管理）。
+- **Phase 1｜`Spec-003` 組織部門樹（純組織單位 CRUD）前後端實作與驗證已完成**（分支 `feat/003-department-tree`）：後端 64 項測試（含 `spotless:check`）與前端 13 檔 64 項測試（含 `type-check` / `lint` / `build`）全綠，準備開立 PR 並進入 `Spec-004`（員工主檔）。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -26,9 +26,10 @@
 - [x] 完成 Vue 3 前端認證基底串接 `Spec-002` 並立檔 `ADR-005`（PR #5 已合併 `master`）：導入 `axios`、`element-plus`（`zh-tw`）、`@element-plus/icons-vue`、`tailwindcss`、`@vueuse/core`、`es-toolkit`、`dayjs`；封裝統一 Axios API Client（`withCredentials`、自動 `XSRF-TOKEN` 讀取與缺 Cookie 自動握手、ADR-003 五欄位信封解包、401 攔截與全域錯誤 Toast）、`useFormAction`/`useAsyncAction`、Pinia `useAuthStore`、Vue Router 守衛與防開放重導向、Element Plus 登入頁與主頁，`type-check` / `lint` / `test:unit`（8 檔 40 項）/ `build` 全綠
 - [x] 完成前端風格 A 雙主題設計系統與高頻共用元件封裝（分支 `feat/frontend-design-system`，PR #7）：建立 `src/styles/tokens.css`（淺色商務藍／深色石板藍雙主題 Design Tokens 同步對齊 Element Plus `--el-*`）與 `src/styles/components.css`（4 層樣式治理、告別模板 class 接龍）；新增 `useTheme`、`useConfirmAction`、`AppLayout`（權限側邊欄、麵包屑、深淺模式切換與使用者選單）、`PageContainer`、`StatusTag`、`PermissionGuard`、`ThemeToggleButton` 並重構 `LoginView` / `HomeView`，同步更新 `ADR-005`、`ARCHITECTURE.md`、`AGENTS.md` 與 `PROGRESS.md`，前端 12 檔 56 項測試 ＋ `lint` / `type-check` / `build` 全綠
 
+- [x] 完成 `Spec-003` 組織部門樹前後端實作（分支 `feat/003-department-tree`）：新增 `V3__init_departments.sql`（單表 `departments`，`department_managers` 延後至 `Spec-004` 後）、純 Java `DepartmentTreeResolver`、MyBatis `DepartmentMapper`、`DepartmentService`（三層階層規則、樂觀鎖、啟停狀態機）、`DepartmentController`（`PermissionCodes.DEPARTMENT_MANAGE` 授權與防停用外洩）、`DevDepartmentDataSeeder`，以及前端 `departments.ts`、`/departments` 路由與左右主從式組織樹頁面（`DepartmentListView` ＋ `DepartmentFormDialog`），後端 64 項測試與前端 13 檔 64 項測試全綠
+
 ## 接下來待辦（Next Steps）
-- [ ] 撰寫並實作 `Spec-003`（`V3` 組織部門樹 `departments` ＋ 多主管關聯 `department_managers` ＋ 純 Java `DepartmentTreeResolver` ＋ 後端 API 與前端 Element Plus `ElTree` 頁面）
-- [ ] 撰寫並實作 `Spec-004`（`V4` 員工主檔 `employees` ＋ 階層資料範圍防越權查詢 ＋ 前端員工管理頁面）
+- [ ] 撰寫並實作 `Spec-004`（`V4` 員工主檔 `employees` ＋ 階層資料範圍防越權查詢 ＋ 前端員工管理頁面 ＋ 後續 `department_managers` 多主管關聯）
 - [ ] 補齊 OpenAPI（`springdoc`）＋ 前端 `sync:api`、根目錄統一 `verify` 指令與 GitHub Actions CI
 
 ## 待決事項 / 備忘
