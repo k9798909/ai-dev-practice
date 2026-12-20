@@ -51,6 +51,6 @@ public record DepartmentTreeNodeResponse(
                 department.getVersion(),
                 department.getCreatedAt(),
                 department.getUpdatedAt(),
-                children == null ? List.of() : List.copyOf(children));
+                children == null ? List.of() : children);
     }
 }

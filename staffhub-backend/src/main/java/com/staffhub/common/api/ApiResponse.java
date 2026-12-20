@@ -101,7 +101,7 @@ public record ApiResponse<T>(String status, String message, T data, List<FieldEr
     public static ApiResponse<Void> validationError(String message, List<FieldErrorDetail> errors) {
         String resolvedMessage =
                 (message == null || message.isBlank()) ? ApiStatus.VALIDATION_ERROR.getDefaultMessage() : message;
-        List<FieldErrorDetail> safeErrors = (errors == null) ? List.of() : List.copyOf(errors);
+        List<FieldErrorDetail> safeErrors = (errors == null) ? List.of() : errors;
         return new ApiResponse<>(
                 ApiStatus.VALIDATION_ERROR.getCode(), resolvedMessage, null, safeErrors, TraceIdContext.current());
     }

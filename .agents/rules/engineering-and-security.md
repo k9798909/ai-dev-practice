@@ -9,6 +9,8 @@
 - **檔案處理強制使用串流（Stream）**：禁止將檔案完整讀入記憶體（如 `byte[]`、`Buffer`、`readAllBytes`），所有上傳、下載、轉檔皆須以 Stream 串流處理並限制大小上限。
 - **資料庫交易與無物理外鍵紅線**：`@Transactional` 內嚴禁呼叫外部慢速服務（寄信、外部 HTTP API）；禁止使用 `ddl-auto=update`，結構變更一律走 Flyway Migration（存放於 `db/migration/`，命名強制採 `V<遞增整數>__<snake_case英文描述>.sql` 雙底線格式，並附 `COMMENT ON TABLE/COLUMN` 中文註解，且禁止回頭修改已合併的舊 Migration）；全專案不設物理外鍵（見 `ADR-004`），但所有邏輯關聯鍵 `*_id` 必建索引、必註明邏輯關聯，並於應用層交易內驗證父紀錄存在且以業務狀態取代物理刪除。
 - **MyBatis 實體與 Mapper 參數約定**：持久化 Entity 採 Lombok `@Data @Builder @NoArgsConstructor @AllArgsConstructor`（含機密欄位者必加 `@ToString(exclude = ...)`），對外 DTO 維持不可變 `record`；Mapper 之 `insert` / `update` 若參數達 **3 個以上**，一律改傳 Entity 物件並於 `<insert>` 啟用 `useGeneratedKeys="true" keyProperty="id"` 回填主鍵，1～2 個輕量操作（如 `findById`、`updateLastLoginAt`、`insertUserRole`）維持 `@Param`。
+- **查詢參數物件化（Query / Parameter Object）**：Controller 與 Service 方法參數超過 3～4 個時，一律收斂為專屬查詢物件（`GET` 端點使用 Spring MVC 物件綁定＋Bean Validation，如 `EmployeeQueryRequest`），操作者身分與權限旗標亦收斂成上下文 `record`（如 `EmployeeOperatorContext`），禁止排出冗長參數列。
+- **避免濫用 `List.copyOf` / `Set.copyOf`**：一般查詢／分頁 DTO、API 回應與單次請求計算結果不強制防禦性不可變拷貝（改用 `list == null ? List.of() : list` 即可，避免額外陣列配置與集合含 `null` 元素拋出 NPE）；僅於跨執行緒共享、安全主體（如 `StaffHubUserPrincipal`）、全域快取或常數設定集合時使用不可變拷貝。
 
 ## 3. 資安與權限紅線
 - **後端強制鑑權與防 IDOR**：前端隱藏元件絕非安全防線；所有受保護 API 必在後端驗證角色權限與資料歸屬，操作者身分一律從後端安全上下文取得，嚴禁信任前端傳入的 `userId` / `employeeId`。

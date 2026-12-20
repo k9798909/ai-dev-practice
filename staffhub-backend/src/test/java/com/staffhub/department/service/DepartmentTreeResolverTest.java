@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -152,6 +153,29 @@ class DepartmentTreeResolverTest {
         assertThrows(
                 BusinessException.class,
                 () -> resolver.validateHierarchy(DepartmentUnitType.TEAM, DepartmentUnitType.TEAM));
+    }
+
+    @Test
+    @DisplayName("Given 階層與循環資料 When 收集子孫 ID Then 正確展開去重並防環")
+    void collectSelfAndDescendantIds_expandsSubtreeAndGuardsCycles() {
+        Department hq = dept(1L, "HQ", "總公司", DepartmentUnitType.COMPANY, null);
+        Department hrDiv = dept(2L, "HR-DIV", "人資處", DepartmentUnitType.DIVISION, 1L);
+        Department hrRec = dept(3L, "HR-REC", "招募組", DepartmentUnitType.TEAM, 2L);
+        Department rdDiv = dept(4L, "RD-DIV", "研發處", DepartmentUnitType.DIVISION, 1L);
+        Department rdBe = dept(5L, "RD-BE", "後端組", DepartmentUnitType.TEAM, 4L);
+        List<Department> all = List.of(hq, hrDiv, hrRec, rdDiv, rdBe);
+
+        assertEquals(Set.of(1L, 2L, 3L, 4L, 5L), resolver.collectSelfAndDescendantIds(all, List.of(1L)));
+        assertEquals(Set.of(2L, 3L, 4L, 5L), resolver.collectSelfAndDescendantIds(all, List.of(2L, 4L, 2L)));
+        assertEquals(Set.of(3L), resolver.collectSelfAndDescendantIds(all, List.of(3L)));
+        assertTrue(resolver.collectSelfAndDescendantIds(all, List.of()).isEmpty());
+        assertTrue(resolver.collectSelfAndDescendantIds(all, null).isEmpty());
+
+        Department cycleA = dept(50L, "CA", "A", DepartmentUnitType.DIVISION, 51L);
+        Department cycleB = dept(51L, "CB", "B", DepartmentUnitType.DIVISION, 50L);
+        assertEquals(
+                Set.of(50L, 51L),
+                assertDoesNotThrow(() -> resolver.collectSelfAndDescendantIds(List.of(cycleA, cycleB), List.of(50L))));
     }
 
     private Department dept(Long id, String code, String name, DepartmentUnitType type, Long parentId) {

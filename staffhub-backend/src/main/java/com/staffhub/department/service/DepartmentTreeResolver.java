@@ -6,6 +6,7 @@ import com.staffhub.department.entity.Department;
 import com.staffhub.department.enums.DepartmentUnitType;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -74,7 +75,7 @@ public class DepartmentTreeResolver {
                 result.add(node);
             }
         }
-        return List.copyOf(result);
+        return result;
     }
 
     /**
@@ -142,6 +143,53 @@ public class DepartmentTreeResolver {
                 }
             }
         }
+    }
+
+    /**
+     * 收集指定起點部門集合及其所有下層子孫部門 ID（支援防環與重複起點去重，用於階層 Data Scope 計算與部門篩選）。
+     *
+     * @param flatList 資料庫單次查回之平面組織單位清單
+     * @param rootIds  起點部門 ID 集合
+     * @return 包含起點與所有子孫部門 ID 之不可變集合
+     */
+    public Set<Long> collectSelfAndDescendantIds(List<Department> flatList, Collection<Long> rootIds) {
+        if (rootIds == null || rootIds.isEmpty()) {
+            return Set.of();
+        }
+        Map<Long, List<Long>> childIdsByParentId = new HashMap<>();
+        if (flatList != null) {
+            for (Department dept : flatList) {
+                if (dept != null && dept.getId() != null && dept.getParentId() != null) {
+                    childIdsByParentId
+                            .computeIfAbsent(dept.getParentId(), k -> new ArrayList<>())
+                            .add(dept.getId());
+                }
+            }
+        }
+
+        Set<Long> collected = new HashSet<>();
+        ArrayList<Long> queue = new ArrayList<>();
+        for (Long rootId : rootIds) {
+            if (rootId != null && collected.add(rootId)) {
+                queue.add(rootId);
+            }
+        }
+
+        // BFS 展開子孫並以 collected 集合充當 visited 防環守衛
+        int index = 0;
+        while (index < queue.size()) {
+            Long currentId = queue.get(index++);
+            List<Long> childIds = childIdsByParentId.get(currentId);
+            if (childIds == null || childIds.isEmpty()) {
+                continue;
+            }
+            for (Long childId : childIds) {
+                if (childId != null && collected.add(childId)) {
+                    queue.add(childId);
+                }
+            }
+        }
+        return collected;
     }
 
     private DepartmentTreeNodeResponse expandNode(

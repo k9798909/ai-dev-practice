@@ -125,6 +125,7 @@ describe('組織架構頁面與表單彈窗（Spec-003）', () => {
     vi.spyOn(departmentsApi, 'getDepartmentById').mockImplementation(async (id) =>
       id === 2 ? MOCK_HR_DIV_DETAIL : MOCK_HQ_DETAIL,
     )
+    vi.spyOn(departmentsApi, 'listDepartmentManagers').mockResolvedValue([])
   })
 
   it('無 department:manage 權限的一般員工僅見唯讀組織樹與詳情，隱藏管理操作與停用開關', async () => {

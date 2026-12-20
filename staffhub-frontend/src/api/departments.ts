@@ -11,6 +11,34 @@ export type DepartmentUnitType = 'COMPANY' | 'DIVISION' | 'TEAM'
 export type DepartmentStatus = 'ACTIVE' | 'INACTIVE'
 
 /**
+ * 組織單位主管性質（對應後端 ManagerType Enum）。
+ */
+export type ManagerType = 'PRIMARY' | 'DEPUTY'
+
+/**
+ * 組織單位主管指派項目（對應後端 DepartmentManagerResponse）。
+ */
+export interface DepartmentManagerItem {
+  id: number
+  departmentId: number
+  employeeId: number
+  employeeNo: string
+  fullName: string
+  jobTitle: string
+  employmentStatus: 'ACTIVE' | 'ON_LEAVE' | 'RESIGNED'
+  managerType: ManagerType
+  createdAt: string
+}
+
+/**
+ * 指派組織單位主管請求負載。
+ */
+export interface AssignDepartmentManagerPayload {
+  employeeId: number
+  managerType: ManagerType
+}
+
+/**
  * 組織部門樹節點（對應後端 DepartmentTreeNodeResponse）。
  */
 export interface DepartmentNode {
@@ -164,5 +192,33 @@ export const departmentsApi = {
     payload: UpdateDepartmentStatusPayload,
   ): Promise<DepartmentDetail> {
     return apiClient.patch<DepartmentDetail>(`/api/departments/${id}/status`, payload)
+  },
+
+  /**
+   * 查詢指定組織單位的主管清單。
+   */
+  listDepartmentManagers(departmentId: number): Promise<DepartmentManagerItem[]> {
+    return apiClient.get<DepartmentManagerItem[]>(`/api/departments/${departmentId}/managers`)
+  },
+
+  /**
+   * 為指定組織單位指派正／副主管。
+   */
+  assignDepartmentManager(
+    departmentId: number,
+    payload: AssignDepartmentManagerPayload,
+  ): Promise<DepartmentManagerItem> {
+    return apiClient.post<DepartmentManagerItem>(
+      `/api/departments/${departmentId}/managers`,
+      payload,
+      { silentError: true },
+    )
+  },
+
+  /**
+   * 解除指定組織單位的單一主管指派。
+   */
+  removeDepartmentManager(departmentId: number, employeeId: number): Promise<void> {
+    return apiClient.delete<void>(`/api/departments/${departmentId}/managers/${employeeId}`)
   },
 }

@@ -10,7 +10,9 @@ import com.staffhub.department.dto.UpdateDepartmentStatusRequest;
 import com.staffhub.department.entity.Department;
 import com.staffhub.department.enums.DepartmentStatus;
 import com.staffhub.department.enums.DepartmentUnitType;
+import com.staffhub.department.mapper.DepartmentManagerMapper;
 import com.staffhub.department.mapper.DepartmentMapper;
+import com.staffhub.employee.mapper.EmployeeMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,8 @@ import java.util.Objects;
 public class DepartmentService {
 
     private final DepartmentMapper departmentMapper;
+    private final DepartmentManagerMapper departmentManagerMapper;
+    private final EmployeeMapper employeeMapper;
     private final DepartmentTreeResolver treeResolver = new DepartmentTreeResolver();
 
     /**
@@ -172,6 +176,12 @@ public class DepartmentService {
             }
             if (departmentMapper.countActiveChildrenByParentId(id) > 0) {
                 throw new BusinessException("請先停用所有下層運作中的單位");
+            }
+            if (employeeMapper.countActiveOrOnLeaveByDepartmentId(id) > 0) {
+                throw new BusinessException("該單位尚有在職或留職停薪員工，請先完成轉調或離職作業");
+            }
+            if (departmentManagerMapper.countByDepartmentId(id) > 0) {
+                throw new BusinessException("該單位尚有指派主管，請先解除主管指派");
             }
         } else {
             if (existing.getStatus() == DepartmentStatus.ACTIVE) {

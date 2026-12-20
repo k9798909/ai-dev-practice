@@ -1,12 +1,15 @@
 import type { Pinia } from 'pinia'
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router'
 
+import { PERMISSION_CODES } from '@/api/types'
 import { registerUnauthorizedHandler } from '@/api/client'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import DepartmentListView from '@/views/departments/DepartmentListView.vue'
+import EmployeeListView from '@/views/employees/EmployeeListView.vue'
+import ProfileView from '@/views/employees/ProfileView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
 declare module 'vue-router' {
@@ -15,6 +18,8 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** 僅限未登入訪客存取（已登入自動導回首頁） */
     guestOnly?: boolean
+    /** 必須具備任一指定權限碼（僅供 UX 導航，實際授權由後端把關） */
+    requiredAnyPermissions?: readonly string[]
     /** 頁面標題 */
     title?: string
   }
@@ -59,6 +64,25 @@ export const routes: RouteRecordRaw[] = [
           title: '組織架構 - StaffHub',
         },
       },
+      {
+        path: 'employees',
+        name: 'employees',
+        component: EmployeeListView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.EMPLOYEE_MANAGE, PERMISSION_CODES.EMPLOYEE_DEPT],
+          title: '員工管理 - StaffHub',
+        },
+      },
+      {
+        path: 'profile',
+        name: 'profile',
+        component: ProfileView,
+        meta: {
+          requiresAuth: true,
+          title: '個人資料 - StaffHub',
+        },
+      },
     ],
   },
   {
@@ -93,6 +117,14 @@ export function installAuthGuard(targetRouter: Router, pinia?: Pinia): void {
 
     if (to.meta.guestOnly && authStore.isAuthenticated) {
       return { name: 'home' }
+    }
+
+    const requiredAny = to.meta.requiredAnyPermissions
+    if (requiredAny && requiredAny.length > 0) {
+      const allowed = requiredAny.some((code) => authStore.hasPermission(code))
+      if (!allowed) {
+        return { name: 'home' }
+      }
     }
 
     return true

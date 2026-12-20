@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.employee.mapper.EmployeeMapper">
+
+    <resultMap id="EmployeeResultMap" type="com.staffhub.employee.entity.Employee">
+        <id column="id" property="id"/>
+        <result column="employee_no" property="employeeNo"/>
+        <result column="user_id" property="userId"/>
+        <result column="department_id" property="departmentId"/>
+        <result column="full_name" property="fullName"/>
+        <result column="email" property="email"/>
+        <result column="phone" property="phone"/>
+        <result column="job_title" property="jobTitle"/>
+        <result column="employment_status" property="employmentStatus"/>
+        <result column="hire_date" property="hireDate"/>
+        <result column="resign_date" property="resignDate"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+    </resultMap>
+
+    <resultMap id="EmployeeListItemResultMap" type="com.staffhub.employee.dto.EmployeeListItemResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="employee_no" javaType="java.lang.String"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="department_id" javaType="java.lang.Long"/>
+            <arg column="department_code" javaType="java.lang.String"/>
+            <arg column="department_name" javaType="java.lang.String"/>
+            <arg column="full_name" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+            <arg column="phone" javaType="java.lang.String"/>
+            <arg column="job_title" javaType="java.lang.String"/>
+            <arg column="employment_status" javaType="com.staffhub.employee.enums.EmploymentStatus"/>
+            <arg column="hire_date" javaType="java.time.LocalDate"/>
+            <arg column="resign_date" javaType="java.time.LocalDate"/>
+            <arg column="version" javaType="java.lang.Long"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="AvailableUserOptionResultMap" type="com.staffhub.employee.dto.AvailableUserOptionResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="status" javaType="com.staffhub.auth.enums.UserStatus"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="EmployeeColumns">
+        id,
+        employee_no,
+        user_id,
+        department_id,
+        full_name,
+        email,
+        phone,
+        job_title,
+        employment_status,
+        hire_date,
+        resign_date,
+        version,
+        created_at,
+        updated_at,
+        created_by,
+        updated_by
+    </sql>
+
+    <sql id="EmployeeFilterWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    e.employee_no ILIKE CONCAT('%', #{keyword}, '%')
+                    OR e.full_name ILIKE CONCAT('%', #{keyword}, '%')
+                    OR e.email ILIKE CONCAT('%', #{keyword}, '%')
+                    OR e.job_title ILIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="employmentStatus != null">
+                AND e.employment_status = #{employmentStatus}
+            </if>
+            <choose>
+                <when test="restrictByScope">
+                    AND (
+                        <choose>
+                            <when test="departmentIds != null and !departmentIds.isEmpty()">
+                                e.department_id IN
+                                <foreach collection="departmentIds" item="deptId" open="(" separator="," close=")">
+                                    #{deptId}
+                                </foreach>
+                                <if test="selfEmployeeId != null">
+                                    OR e.id = #{selfEmployeeId}
+                                </if>
+                            </when>
+                            <when test="selfEmployeeId != null">
+                                e.id = #{selfEmployeeId}
+                            </when>
+                            <otherwise>
+                                1 = 0
+                            </otherwise>
+                        </choose>
+                    )
+                </when>
+                <otherwise>
+                    <if test="departmentIds != null and !departmentIds.isEmpty()">
+                        AND e.department_id IN
+                        <foreach collection="departmentIds" item="deptId" open="(" separator="," close=")">
+                            #{deptId}
+                        </foreach>
+                    </if>
+                </otherwise>
+            </choose>
+        </where>
+    </sql>
+
+    <select id="findById" resultMap="EmployeeResultMap">
+        SELECT
+            <include refid="EmployeeColumns"/>
+        FROM employees
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByEmployeeNo" resultMap="EmployeeResultMap">
+        SELECT
+            <include refid="EmployeeColumns"/>
+        FROM employees
+        WHERE employee_no = #{employeeNo}
+    </select>
+
+    <select id="findByEmail" resultMap="EmployeeResultMap">
+        SELECT
+            <include refid="EmployeeColumns"/>
+        FROM employees
+        WHERE email = #{email}
+    </select>
+
+    <select id="findByUserId" resultMap="EmployeeResultMap">
+        SELECT
+            <include refid="EmployeeColumns"/>
+        FROM employees
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="findDetailById" resultMap="EmployeeListItemResultMap">
+        SELECT
+            e.id,
+            e.employee_no,
+            e.user_id,
+            u.username,
+            e.department_id,
+            d.code AS department_code,
+            d.name AS department_name,
+            e.full_name,
+            e.email,
+            e.phone,
+            e.job_title,
+            e.employment_status,
+            e.hire_date,
+            e.resign_date,
+            e.version,
+            e.updated_at
+        FROM employees e
+        INNER JOIN departments d ON d.id = e.department_id
+        LEFT JOIN users u ON u.id = e.user_id
+        WHERE e.id = #{id}
+    </select>
+
+    <select id="countByFilter" resultType="long">
+        SELECT COUNT(1)
+        FROM employees e
+        <include refid="EmployeeFilterWhere"/>
+    </select>
+
+    <select id="findPage" resultMap="EmployeeListItemResultMap">
+        SELECT
+            e.id,
+            e.employee_no,
+            e.user_id,
+            u.username,
+            e.department_id,
+            d.code AS department_code,
+            d.name AS department_name,
+            e.full_name,
+            e.email,
+            e.phone,
+            e.job_title,
+            e.employment_status,
+            e.hire_date,
+            e.resign_date,
+            e.version,
+            e.updated_at
+        FROM employees e
+        INNER JOIN departments d ON d.id = e.department_id
+        LEFT JOIN users u ON u.id = e.user_id
+        <include refid="EmployeeFilterWhere"/>
+        ORDER BY e.employee_no ASC, e.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findAvailableUsers" resultMap="AvailableUserOptionResultMap">
+        SELECT
+            u.id,
+            u.username,
+            u.status
+        FROM users u
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM employees e
+            WHERE e.user_id = u.id
+        )
+        ORDER BY u.username ASC, u.id ASC
+    </select>
+
+    <select id="countActiveOrOnLeaveByDepartmentId" resultType="long">
+        SELECT COUNT(1)
+        FROM employees
+        WHERE department_id = #{departmentId}
+          AND employment_status IN ('ACTIVE', 'ON_LEAVE')
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO employees (
+            employee_no,
+            user_id,
+            department_id,
+            full_name,
+            email,
+            phone,
+            job_title,
+            employment_status,
+            hire_date,
+            resign_date,
+            created_by,
+            updated_by
+        )
+        VALUES (
+            #{employeeNo},
+            #{userId},
+            #{departmentId},
+            #{fullName},
+            #{email},
+            #{phone},
+            #{jobTitle},
+            #{employmentStatus},
+            #{hireDate},
+            #{resignDate},
+            #{createdBy},
+            #{updatedBy}
+        )
+    </insert>
+
+    <update id="updateWithOptimisticLock">
+        UPDATE employees
+        SET employee_no = #{employeeNo},
+            user_id = #{userId},
+            department_id = #{departmentId},
+            full_name = #{fullName},
+            email = #{email},
+            phone = #{phone},
+            job_title = #{jobTitle},
+            hire_date = #{hireDate},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="updateStatusWithOptimisticLock">
+        UPDATE employees
+        SET employment_status = #{employmentStatus},
+            resign_date = #{resignDate},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+</mapper>

@@ -8,6 +8,7 @@ import {
   Setting,
   SwitchButton,
   User,
+  UserFilled,
 } from '@element-plus/icons-vue'
 import { useStorage } from '@vueuse/core'
 import { computed, type Component } from 'vue'
@@ -49,10 +50,16 @@ const NAV_ITEMS: readonly SidebarNavItem[] = [
   },
   {
     key: 'employees',
-    label: '員工名錄',
+    label: '員工管理',
+    to: '/employees',
     icon: User,
     requiredAnyPermissions: [PERMISSION_CODES.EMPLOYEE_MANAGE, PERMISSION_CODES.EMPLOYEE_DEPT],
-    comingSoon: true,
+  },
+  {
+    key: 'profile',
+    label: '個人資料',
+    to: '/profile',
+    icon: UserFilled,
   },
   {
     key: 'system',
@@ -95,6 +102,10 @@ const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () =
 })
 
 function handleUserCommand(command: string): void {
+  if (command === 'profile') {
+    void router.push({ name: 'profile' })
+    return
+  }
   if (command === 'logout') {
     void handleLogout()
   }
@@ -192,7 +203,10 @@ function handleUserCommand(command: string): void {
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="logout" :icon="SwitchButton">登出系統</el-dropdown-item>
+                <el-dropdown-item command="profile" :icon="UserFilled">個人資料</el-dropdown-item>
+                <el-dropdown-item command="logout" :icon="SwitchButton" divided>
+                  登出系統
+                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
