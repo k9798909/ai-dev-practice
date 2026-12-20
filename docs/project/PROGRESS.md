@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜`Spec-004` 員工主檔、多主管指派與階層資料範圍前後端實作與驗證已完成**（分支 `feat/004-employees`）：後端 68 項測試（含 `spotless:check`）與前端 14 檔 67 項測試（含 `type-check` / `lint` / `build`）全綠，0-Token 紅旗預掃與獨立唯讀 Reviewer（`APPROVE`，Blocking: 0｜Minor: 3）皆通過，準備開立 PR。
+- **Phase 1｜`Spec-004` 員工主檔、多主管指派與階層資料範圍已合併 `master`（PR #12，`497599c`）**：後端 68 項測試（含 `spotless:check`）與前端 14 檔 67 項測試（含 `type-check` / `lint` / `build`）全綠，0-Token 紅旗預掃與獨立唯讀 Reviewer（`APPROVE`，Blocking: 0｜Minor: 3）皆通過；下一步為補齊 OpenAPI / `sync:api`、根目錄統一 `verify` 與 GitHub Actions CI，或規劃 Phase 2 新功能。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -27,11 +27,11 @@
 - [x] 完成前端風格 A 雙主題設計系統與高頻共用元件封裝（分支 `feat/frontend-design-system`，PR #7）：建立 `src/styles/tokens.css`（淺色商務藍／深色石板藍雙主題 Design Tokens 同步對齊 Element Plus `--el-*`）與 `src/styles/components.css`（4 層樣式治理、告別模板 class 接龍）；新增 `useTheme`、`useConfirmAction`、`AppLayout`（權限側邊欄、麵包屑、深淺模式切換與使用者選單）、`PageContainer`、`StatusTag`、`PermissionGuard`、`ThemeToggleButton` 並重構 `LoginView` / `HomeView`，同步更新 `ADR-005`、`ARCHITECTURE.md`、`AGENTS.md` 與 `PROGRESS.md`，前端 12 檔 56 項測試 ＋ `lint` / `type-check` / `build` 全綠
 
 - [x] 完成 `Spec-003` 組織部門樹前後端實作（分支 `feat/003-department-tree`）：新增 `V3__init_departments.sql`（單表 `departments`，`department_managers` 延後至 `Spec-004` 後）、純 Java `DepartmentTreeResolver`、MyBatis `DepartmentMapper`、`DepartmentService`（三層階層規則、樂觀鎖、啟停狀態機）、`DepartmentController`（`PermissionCodes.DEPARTMENT_MANAGE` 授權與防停用外洩）、`DevDepartmentDataSeeder`，以及前端 `departments.ts`、`/departments` 路由與左右主從式組織樹頁面（`DepartmentListView` ＋ `DepartmentFormDialog`），後端 64 項測試與前端 13 檔 64 項測試全綠
-- [x] 完成 `Spec-004` 員工主檔、多主管指派與階層資料範圍前後端實作（分支 `feat/004-employees`）：新增 `V4__init_employees_and_managers.sql`（`employees` ＋ `department_managers`）、`PageResponse`、`DepartmentTreeResolver.collectSelfAndDescendantIds`（BFS 防環）、`DepartmentManager` CRUD 與停用部門雙重防呆、`Employee` CRUD／狀態機／離職同交易自動解除主管／階層 Data Scope 防越權 403、`DevEmployeeDataSeeder`，以及前端 `employees.ts`、`/employees`、`/profile`、`AppLayout` 導覽與 `DepartmentListView` 單位主管區塊；後端 68 項測試（含 `spotless:check`）、前端 14 檔 67 項測試（含 `type-check`/`lint`/`build`）、0-Token 紅旗預掃與獨立唯讀 Reviewer（`APPROVE`）皆通過
+- [x] 完成 `Spec-004` 員工主檔、多主管指派與階層資料範圍前後端實作（PR #12 已合併 `master`，`497599c`）：新增 `V4__init_employees_and_managers.sql`（`employees` ＋ `department_managers`）、`PageResponse`、`DepartmentTreeResolver.collectSelfAndDescendantIds`（BFS 防環）、`DepartmentManager` CRUD 與停用部門雙重防呆、`Employee` CRUD／狀態機／離職同交易自動解除主管／階層 Data Scope 防越權 403、`DevEmployeeDataSeeder`，以及前端 `employees.ts`、`/employees`、`/profile`、`AppLayout` 導覽與 `DepartmentListView` 單位主管區塊；後端 68 項測試（含 `spotless:check`）、前端 14 檔 67 項測試（含 `type-check`/`lint`/`build`）、0-Token 紅旗預掃與獨立唯讀 Reviewer（`APPROVE`）皆通過
 
 ## 接下來待辦（Next Steps）
-- [ ] 開立 `Spec-004` PR 並由人類於 GitHub 手動合併（Gate 3）
 - [ ] 補齊 OpenAPI（`springdoc`）＋ 前端 `sync:api`、根目錄統一 `verify` 指令與 GitHub Actions CI
+- [ ] 規劃 Phase 2 擴充功能（如請假申請與簽核、公司公告、帳號／角色管理等）
 
 ## 待決事項 / 備忘
 - 本機環境皆已就緒：Temurin JDK `25.0.5.1 LTS`、Node.js `v26.15.0`、Docker `29.10.2`（Compose `v5.8.1`）、GitHub CLI `2.106.1`。

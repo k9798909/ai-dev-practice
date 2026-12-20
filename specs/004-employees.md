@@ -1,6 +1,6 @@
 # Spec-004：員工主檔、多主管指派與階層資料範圍（Employees & Department Managers）
 
-- **狀態**：Gate 1 已核准
+- **狀態**：已驗收並合併 `master`（PR #12，`497599c`）
 - **對應分支**：`feat/004-employees`
 - **相關 ADR**：[ADR-002](../docs/project/adr/002-authentication-session-jdbc.md)、[ADR-003](../docs/project/adr/003-api-response-format.md)、[ADR-004](../docs/project/adr/004-db-schema-and-migration.md)、[ADR-005](../docs/project/adr/005-frontend-ui-and-error-handling.md)
 
