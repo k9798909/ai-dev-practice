@@ -28,7 +28,7 @@ public record CurrentUserResponse(
      * @param permissions 擁有的細粒度功能權限碼清單
      */
     public CurrentUserResponse {
-        roles = (roles == null) ? List.of() : List.copyOf(roles);
-        permissions = (permissions == null) ? List.of() : List.copyOf(permissions);
+        roles = (roles == null) ? List.of() : roles;
+        permissions = (permissions == null) ? List.of() : permissions;
     }
 }

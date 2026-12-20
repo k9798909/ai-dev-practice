@@ -27,7 +27,7 @@ public record PageResponse<T>(List<T> items, int page, int size, long total, int
     public static <T> PageResponse<T> of(List<T> items, int page, int size, long total) {
         int safeSize = Math.max(size, 1);
         int totalPages = total <= 0 ? 0 : (int) ((total + safeSize - 1) / safeSize);
-        return new PageResponse<>(items == null ? List.of() : List.copyOf(items), page, safeSize, total, totalPages);
+        return new PageResponse<>(items == null ? List.of() : items, page, safeSize, total, totalPages);
     }
 
     /**

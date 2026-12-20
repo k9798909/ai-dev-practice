@@ -12,6 +12,8 @@ import com.staffhub.department.service.DepartmentTreeResolver;
 import com.staffhub.employee.dto.AvailableUserOptionResponse;
 import com.staffhub.employee.dto.CreateEmployeeRequest;
 import com.staffhub.employee.dto.EmployeeListItemResponse;
+import com.staffhub.employee.dto.EmployeeOperatorContext;
+import com.staffhub.employee.dto.EmployeeQueryRequest;
 import com.staffhub.employee.dto.EmployeeResponse;
 import com.staffhub.employee.dto.ManagedDepartmentSummary;
 import com.staffhub.employee.dto.UpdateEmployeeRequest;
@@ -70,43 +72,31 @@ public class EmployeeService {
      * <p>具 {@code employee:manage} 權限者可查全公司；否則具 {@code employee:dept} 權限者
      * 僅限查詢本人與其擔任主管之所有部門及子孫部門（與前端指定之部門篩選條件取交集，避免越權）。
      *
-     * @param keyword               關鍵字（選填）
-     * @param departmentId          指定部門篩選 ID（選填）
-     * @param includeSubDepartments 是否連同子孫部門一併篩選
-     * @param employmentStatus      在職狀態篩選（選填）
-     * @param page                  頁碼（自 1 起算）
-     * @param size                  每頁筆數（上限 100）
-     * @param operatorUserId        操作者帳號 ID
-     * @param canManageEmployees    是否具 {@code employee:manage}
-     * @param canViewDept           是否具 {@code employee:dept}
+     * @param query    查詢與分頁條件物件
+     * @param operator 操作者身分與權限上下文
      * @return 分頁員工清單 DTO
      */
     @Transactional(readOnly = true)
     public PageResponse<EmployeeListItemResponse> listEmployees(
-            String keyword,
-            Long departmentId,
-            boolean includeSubDepartments,
-            EmploymentStatus employmentStatus,
-            int page,
-            int size,
-            Long operatorUserId,
-            boolean canManageEmployees,
-            boolean canViewDept) {
-        int safePage = Math.max(page, 1);
-        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+            EmployeeQueryRequest query, EmployeeOperatorContext operator) {
+        int safePage = Math.max(query.page(), 1);
+        int safeSize = Math.min(Math.max(query.size(), 1), MAX_PAGE_SIZE);
         int offset = (safePage - 1) * safeSize;
-        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        String normalizedKeyword = query.keyword();
+        Long departmentId = query.departmentId();
+        boolean includeSubDepartments = Boolean.TRUE.equals(query.includeSubDepartments());
+        EmploymentStatus employmentStatus = query.employmentStatus();
 
-        if (!canManageEmployees && !canViewDept) {
+        if (!operator.canManageEmployees() && !operator.canViewDept()) {
             throw new AccessDeniedException("無權限查詢員工清單");
         }
 
-        List<Department> allDepartments = (departmentId != null || !canManageEmployees)
+        List<Department> allDepartments = (departmentId != null || !operator.canManageEmployees())
                 ? departmentMapper.findAll()
                 : List.of();
         Set<Long> requestedDeptIds = resolveRequestedDepartmentIds(allDepartments, departmentId, includeSubDepartments);
 
-        if (canManageEmployees) {
+        if (operator.canManageEmployees()) {
             long total = employeeMapper.countByFilter(
                     normalizedKeyword, requestedDeptIds, null, false, employmentStatus);
             if (total == 0) {
@@ -118,9 +108,9 @@ public class EmployeeService {
         }
 
         // 主管階層 Data Scope 計算：強制僅限「本人 ＋ 管轄部門及其所有子孫部門」
-        Optional<Employee> selfOpt = operatorUserId == null
+        Optional<Employee> selfOpt = operator.userId() == null
                 ? Optional.empty()
-                : employeeMapper.findByUserId(operatorUserId);
+                : employeeMapper.findByUserId(operator.userId());
         if (selfOpt.isEmpty()) {
             return PageResponse.empty(safePage, safeSize);
         }
@@ -156,28 +146,25 @@ public class EmployeeService {
     /**
      * 查詢單一員工完整詳情，並強制驗證資料範圍以防範 IDOR。
      *
-     * @param id                 目標員工主鍵 ID
-     * @param operatorUserId     操作者帳號 ID
-     * @param canManageEmployees 是否具 {@code employee:manage}
-     * @param canViewDept        是否具 {@code employee:dept}
+     * @param id       目標員工主鍵 ID
+     * @param operator 操作者身分與權限上下文
      * @return 員工詳情 DTO
      */
     @Transactional(readOnly = true)
-    public EmployeeResponse getEmployeeById(
-            Long id, Long operatorUserId, boolean canManageEmployees, boolean canViewDept) {
+    public EmployeeResponse getEmployeeById(Long id, EmployeeOperatorContext operator) {
         EmployeeListItemResponse detail = employeeMapper
                 .findDetailById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此員工資料"));
 
-        if (!canManageEmployees) {
+        if (!operator.canManageEmployees()) {
             boolean allowed = false;
-            if (operatorUserId != null) {
-                Optional<Employee> selfOpt = employeeMapper.findByUserId(operatorUserId);
+            if (operator.userId() != null) {
+                Optional<Employee> selfOpt = employeeMapper.findByUserId(operator.userId());
                 if (selfOpt.isPresent()) {
                     Employee self = selfOpt.get();
                     if (self.getId().equals(id)) {
                         allowed = true;
-                    } else if (canViewDept) {
+                    } else if (operator.canViewDept()) {
                         List<Long> managedRootIds =
                                 departmentManagerMapper.findManagedDepartmentIdsByEmployeeId(self.getId());
                         if (!managedRootIds.isEmpty()) {
@@ -441,6 +428,6 @@ public class EmployeeService {
                 detail.version(),
                 null,
                 detail.updatedAt(),
-                managedDepartments == null ? List.of() : List.copyOf(managedDepartments));
+                managedDepartments == null ? List.of() : managedDepartments);
     }
 }

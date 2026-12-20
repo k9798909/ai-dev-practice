@@ -7,10 +7,11 @@ import com.staffhub.common.dto.PageResponse;
 import com.staffhub.employee.dto.AvailableUserOptionResponse;
 import com.staffhub.employee.dto.CreateEmployeeRequest;
 import com.staffhub.employee.dto.EmployeeListItemResponse;
+import com.staffhub.employee.dto.EmployeeOperatorContext;
+import com.staffhub.employee.dto.EmployeeQueryRequest;
 import com.staffhub.employee.dto.EmployeeResponse;
 import com.staffhub.employee.dto.UpdateEmployeeRequest;
 import com.staffhub.employee.dto.UpdateEmployeeStatusRequest;
-import com.staffhub.employee.enums.EmploymentStatus;
 import com.staffhub.employee.service.EmployeeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -68,13 +68,8 @@ public class EmployeeController {
     /**
      * 分頁查詢員工清單（依登入者權限自動套用全公司或管轄子樹 Data Scope）。
      *
-     * @param keyword               關鍵字篩選（選填）
-     * @param departmentId          所屬部門篩選（選填）
-     * @param includeSubDepartments 是否包含子孫部門（預設 {@code true}）
-     * @param employmentStatus      在職狀態篩選（選填）
-     * @param page                  頁碼（預設 1）
-     * @param size                  每頁筆數（預設 20）
-     * @param authentication        目前登入認證物件
+     * @param query          查詢與分頁條件物件
+     * @param authentication 目前登入認證物件
      * @return 分頁員工清單 DTO
      */
     @GetMapping
@@ -82,24 +77,8 @@ public class EmployeeController {
             "hasAnyAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_MANAGE,"
                     + " T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_DEPT)")
     public ApiResponse<PageResponse<EmployeeListItemResponse>> list(
-            @RequestParam(name = "keyword", required = false) String keyword,
-            @RequestParam(name = "departmentId", required = false) Long departmentId,
-            @RequestParam(name = "includeSubDepartments", defaultValue = "true") boolean includeSubDepartments,
-            @RequestParam(name = "employmentStatus", required = false) EmploymentStatus employmentStatus,
-            @RequestParam(name = "page", defaultValue = "1") int page,
-            @RequestParam(name = "size", defaultValue = "20") int size,
-            Authentication authentication) {
-        PageResponse<EmployeeListItemResponse> result = employeeService.listEmployees(
-                keyword,
-                departmentId,
-                includeSubDepartments,
-                employmentStatus,
-                page,
-                size,
-                extractOperatorUserId(authentication),
-                hasAuthority(authentication, PermissionCodes.EMPLOYEE_MANAGE),
-                hasAuthority(authentication, PermissionCodes.EMPLOYEE_DEPT));
-        return ApiResponse.ok(result);
+            @Valid EmployeeQueryRequest query, Authentication authentication) {
+        return ApiResponse.ok(employeeService.listEmployees(query, buildOperatorContext(authentication)));
     }
 
     /**
@@ -112,12 +91,7 @@ public class EmployeeController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_SELF)")
     public ApiResponse<EmployeeResponse> getById(@PathVariable("id") Long id, Authentication authentication) {
-        EmployeeResponse response = employeeService.getEmployeeById(
-                id,
-                extractOperatorUserId(authentication),
-                hasAuthority(authentication, PermissionCodes.EMPLOYEE_MANAGE),
-                hasAuthority(authentication, PermissionCodes.EMPLOYEE_DEPT));
-        return ApiResponse.ok(response);
+        return ApiResponse.ok(employeeService.getEmployeeById(id, buildOperatorContext(authentication)));
     }
 
     /**
@@ -175,6 +149,13 @@ public class EmployeeController {
             case RESIGNED -> "員工已辦理離職並解除主管指派";
         };
         return ApiResponse.ok(message, updated);
+    }
+
+    private EmployeeOperatorContext buildOperatorContext(Authentication authentication) {
+        return new EmployeeOperatorContext(
+                extractOperatorUserId(authentication),
+                hasAuthority(authentication, PermissionCodes.EMPLOYEE_MANAGE),
+                hasAuthority(authentication, PermissionCodes.EMPLOYEE_DEPT));
     }
 
     private boolean hasAuthority(Authentication authentication, String targetAuthority) {

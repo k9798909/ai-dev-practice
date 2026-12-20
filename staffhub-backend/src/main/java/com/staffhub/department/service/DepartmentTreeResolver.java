@@ -75,7 +75,7 @@ public class DepartmentTreeResolver {
                 result.add(node);
             }
         }
-        return List.copyOf(result);
+        return result;
     }
 
     /**
@@ -189,7 +189,7 @@ public class DepartmentTreeResolver {
                 }
             }
         }
-        return Set.copyOf(collected);
+        return collected;
     }
 
     private DepartmentTreeNodeResponse expandNode(
