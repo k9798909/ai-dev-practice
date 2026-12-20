@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * StaffHub 自訂 {@link UserDetailsService} 實作，從 PostgreSQL 載入帳號、角色與細粒度權限碼。
@@ -34,7 +35,7 @@ public class StaffHubUserDetailsService implements UserDetailsService {
         if (username == null || username.isBlank()) {
             throw new UsernameNotFoundException("帳號不可為空");
         }
-        String normalizedUsername = username.trim();
+        String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);
         UserRecord user = userMapper
                 .findByUsername(normalizedUsername)
                 .orElseThrow(() -> new UsernameNotFoundException("查無登入帳號"));

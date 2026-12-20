@@ -168,4 +168,23 @@ describe('登入頁面（src/views/LoginView.vue）', () => {
     expect(alertBox.text()).toContain('系統發生未預期錯誤，請稍後再試')
     expect(alertBox.text()).toContain('追蹤碼：trace-login-500')
   })
+
+  it('輸入包含大寫的登入帳號時，應即時轉為小寫顯示並以小寫送出登入', async () => {
+    const loginSpy = vi.spyOn(authApi, 'login').mockResolvedValueOnce(mockUser)
+    const { wrapper } = await mountLoginView()
+    const dynamicPassword = crypto.randomUUID()
+
+    const usernameInput = wrapper.get('#username')
+    await usernameInput.setValue('Admin.User')
+    expect((usernameInput.element as HTMLInputElement).value).toBe('admin.user')
+
+    await wrapper.get('#password').setValue(dynamicPassword)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(loginSpy).toHaveBeenCalledWith({
+      username: 'admin.user',
+      password: dynamicPassword,
+    })
+  })
 })

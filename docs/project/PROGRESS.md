@@ -5,7 +5,7 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜`Spec-004` 員工主檔、多主管指派與階層資料範圍已合併 `master`（PR #12，`497599c`）**：後端 68 項測試（含 `spotless:check`）與前端 14 檔 67 項測試（含 `type-check` / `lint` / `build`）全綠，0-Token 紅旗預掃與獨立唯讀 Reviewer（`APPROVE`，Blocking: 0｜Minor: 3）皆通過；下一步為補齊 OpenAPI / `sync:api`、根目錄統一 `verify` 與 GitHub Actions CI，或規劃 Phase 2 新功能。
+- **Phase 1｜`Spec-005` 帳號開通、啟停、重設密碼與 RBAC 角色權限管理已完成實作與審查（分支 `feat/005-admin-users-rbac`，待 PR 合併）**：後端 75 項測試（含 `spotless:check`）與前端 15 檔 70 項測試（含 `type-check` / `lint` / `build`）全綠，0-Token 紅旗預掃與獨立高階唯讀 Reviewer（`APPROVE`，Blocking: 0｜Minor: 2 已全數補齊）皆通過；下一步為補齊 OpenAPI / `sync:api`、根目錄統一 `verify` 與 GitHub Actions CI，或規劃 Phase 2 新功能。
 
 ## 已完成項目
 - [x] 建立通用學習筆記總目錄與第 01～08 章（`docs/learning-notes/`）
@@ -28,6 +28,7 @@
 
 - [x] 完成 `Spec-003` 組織部門樹前後端實作（分支 `feat/003-department-tree`）：新增 `V3__init_departments.sql`（單表 `departments`，`department_managers` 延後至 `Spec-004` 後）、純 Java `DepartmentTreeResolver`、MyBatis `DepartmentMapper`、`DepartmentService`（三層階層規則、樂觀鎖、啟停狀態機）、`DepartmentController`（`PermissionCodes.DEPARTMENT_MANAGE` 授權與防停用外洩）、`DevDepartmentDataSeeder`，以及前端 `departments.ts`、`/departments` 路由與左右主從式組織樹頁面（`DepartmentListView` ＋ `DepartmentFormDialog`），後端 64 項測試與前端 13 檔 64 項測試全綠
 - [x] 完成 `Spec-004` 員工主檔、多主管指派與階層資料範圍前後端實作（PR #12 已合併 `master`，`497599c`）：新增 `V4__init_employees_and_managers.sql`（`employees` ＋ `department_managers`）、`PageResponse`、`DepartmentTreeResolver.collectSelfAndDescendantIds`（BFS 防環）、`DepartmentManager` CRUD 與停用部門雙重防呆、`Employee` CRUD／狀態機／離職同交易自動解除主管／階層 Data Scope 防越權 403、`DevEmployeeDataSeeder`，以及前端 `employees.ts`、`/employees`、`/profile`、`AppLayout` 導覽與 `DepartmentListView` 單位主管區塊；後端 68 項測試（含 `spotless:check`）、前端 14 檔 67 項測試（含 `type-check`/`lint`/`build`）、0-Token 紅旗預掃與獨立唯讀 Reviewer（`APPROVE`）皆通過
+- [x] 完成 `Spec-005` 系統帳號開通、啟停、重設密碼與 RBAC 角色權限管理前後端實作（分支 `feat/005-admin-users-rbac`）：擴充 `com.staffhub.auth`（`AdminUserController`、`AdminRoleController`、`AdminUserService`、`AdminRoleService`、`UserMapper`／`RoleMapper`／`EmployeeMapper` 原子綁定與 `FOR UPDATE` 併發防鎖死護欄、登入 `username` 小寫一致化、`SessionTerminationService` 即時踢除活躍 Session），以及前端 `admin.ts`、`/admin/users`（含開通／角色／重設密碼 Dialog）、`/admin/roles`（角色權限矩陣與 `ADMIN` 鎖定 `system:admin`）、`AppLayout` 啟用導覽與 `LoginView` 即時小寫化；後端 75 項測試（含 `spotless:check`）、前端 15 檔 70 項測試（含 `type-check`/`lint`/`build`）、0-Token 紅旗預掃與高階唯讀 Reviewer（`APPROVE`）皆通過
 
 ## 接下來待辦（Next Steps）
 - [ ] 補齊 OpenAPI（`springdoc`）＋ 前端 `sync:api`、根目錄統一 `verify` 指令與 GitHub Actions CI

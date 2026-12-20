@@ -10,6 +10,8 @@ import LoginView from '@/views/LoginView.vue'
 import DepartmentListView from '@/views/departments/DepartmentListView.vue'
 import EmployeeListView from '@/views/employees/EmployeeListView.vue'
 import ProfileView from '@/views/employees/ProfileView.vue'
+import RolePermissionView from '@/views/admin/RolePermissionView.vue'
+import UserListView from '@/views/admin/UserListView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
 declare module 'vue-router' {
@@ -81,6 +83,26 @@ export const routes: RouteRecordRaw[] = [
         meta: {
           requiresAuth: true,
           title: '個人資料 - StaffHub',
+        },
+      },
+      {
+        path: 'admin/users',
+        name: 'admin-users',
+        component: UserListView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
+          title: '帳號管理 - StaffHub',
+        },
+      },
+      {
+        path: 'admin/roles',
+        name: 'admin-roles',
+        component: RolePermissionView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
+          title: '角色與權限 - StaffHub',
         },
       },
     ],

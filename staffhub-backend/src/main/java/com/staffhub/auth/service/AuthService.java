@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -69,7 +70,8 @@ public class AuthService {
      * @throws BusinessException 當帳密不符、帳號不存在或帳號已停用／鎖定時拋出
      */
     public LoginResult login(LoginRequest request) {
-        String normalizedUsername = request.username().trim();
+        // 統一轉小寫與去空白，對齊帳號開通規則並確保 SessionTerminationService 的 principalName 一致
+        String normalizedUsername = request.username().trim().toLowerCase(Locale.ROOT);
         String safeLogUsername = sanitizeForLog(normalizedUsername);
         Authentication authentication;
         try {

@@ -1,5 +1,6 @@
 package com.staffhub.employee.mapper;
 
+import com.staffhub.auth.dto.AvailableEmployeeOptionResponse;
 import com.staffhub.employee.dto.AvailableUserOptionResponse;
 import com.staffhub.employee.dto.EmployeeListItemResponse;
 import com.staffhub.employee.entity.Employee;
@@ -135,4 +136,24 @@ public interface EmployeeMapper {
      * @return 受影響筆數（{@code 0} 表示樂觀鎖衝突或資料不存在）
      */
     int updateStatusWithOptimisticLock(Employee employee);
+
+    /**
+     * 查詢尚未綁定任何系統帳號的員工清單（供系統管理員開通帳號時選填綁定）。
+     *
+     * @return 未綁定員工安全選項清單
+     */
+    List<AvailableEmployeeOptionResponse> findAvailableEmployees();
+
+    /**
+     * 於員工尚未綁定帳號時原子寫入 {@code user_id}（同時遞增 {@code version} 並留存修改者）。
+     *
+     * @param employeeId 員工主鍵 ID
+     * @param userId     待綁定之帳號主鍵 ID
+     * @param updatedBy  操作者帳號 ID
+     * @return 受影響筆數（{@code 0} 表示員工不存在或已被其他帳號綁定）
+     */
+    int bindUserIfUnbound(
+            @Param("employeeId") Long employeeId,
+            @Param("userId") Long userId,
+            @Param("updatedBy") Long updatedBy);
 }
