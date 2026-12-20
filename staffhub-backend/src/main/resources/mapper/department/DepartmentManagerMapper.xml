@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.department.mapper.DepartmentManagerMapper">
+
+    <resultMap id="DepartmentManagerResultMap" type="com.staffhub.department.entity.DepartmentManager">
+        <id column="id" property="id"/>
+        <result column="department_id" property="departmentId"/>
+        <result column="employee_id" property="employeeId"/>
+        <result column="manager_type" property="managerType"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+    </resultMap>
+
+    <resultMap id="DepartmentManagerResponseResultMap"
+               type="com.staffhub.department.dto.DepartmentManagerResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="department_id" javaType="java.lang.Long"/>
+            <arg column="employee_id" javaType="java.lang.Long"/>
+            <arg column="employee_no" javaType="java.lang.String"/>
+            <arg column="full_name" javaType="java.lang.String"/>
+            <arg column="job_title" javaType="java.lang.String"/>
+            <arg column="employment_status" javaType="com.staffhub.employee.enums.EmploymentStatus"/>
+            <arg column="manager_type" javaType="com.staffhub.department.enums.ManagerType"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="ManagedDepartmentSummaryResultMap"
+               type="com.staffhub.employee.dto.ManagedDepartmentSummary">
+        <constructor>
+            <arg column="department_id" javaType="java.lang.Long"/>
+            <arg column="department_code" javaType="java.lang.String"/>
+            <arg column="department_name" javaType="java.lang.String"/>
+            <arg column="unit_type" javaType="com.staffhub.department.enums.DepartmentUnitType"/>
+            <arg column="manager_type" javaType="com.staffhub.department.enums.ManagerType"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findManagersByDepartmentId" resultMap="DepartmentManagerResponseResultMap">
+        SELECT
+            dm.id,
+            dm.department_id,
+            dm.employee_id,
+            e.employee_no,
+            e.full_name,
+            e.job_title,
+            e.employment_status,
+            dm.manager_type,
+            dm.created_at
+        FROM department_managers dm
+        INNER JOIN employees e ON e.id = dm.employee_id
+        WHERE dm.department_id = #{departmentId}
+        ORDER BY
+            CASE dm.manager_type WHEN 'PRIMARY' THEN 0 ELSE 1 END,
+            e.employee_no ASC,
+            dm.id ASC
+    </select>
+
+    <select id="findManagedDepartmentsByEmployeeId" resultMap="ManagedDepartmentSummaryResultMap">
+        SELECT
+            dm.department_id,
+            d.code AS department_code,
+            d.name AS department_name,
+            d.unit_type,
+            dm.manager_type
+        FROM department_managers dm
+        INNER JOIN departments d ON d.id = dm.department_id
+        WHERE dm.employee_id = #{employeeId}
+        ORDER BY d.code ASC, dm.id ASC
+    </select>
+
+    <select id="findManagedDepartmentIdsByEmployeeId" resultType="long">
+        SELECT department_id
+        FROM department_managers
+        WHERE employee_id = #{employeeId}
+        ORDER BY department_id ASC
+    </select>
+
+    <select id="findByDepartmentIdAndEmployeeId" resultMap="DepartmentManagerResultMap">
+        SELECT
+            id,
+            department_id,
+            employee_id,
+            manager_type,
+            created_at,
+            updated_at,
+            created_by,
+            updated_by
+        FROM department_managers
+        WHERE department_id = #{departmentId}
+          AND employee_id = #{employeeId}
+    </select>
+
+    <select id="countByDepartmentId" resultType="long">
+        SELECT COUNT(1)
+        FROM department_managers
+        WHERE department_id = #{departmentId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO department_managers (
+            department_id,
+            employee_id,
+            manager_type,
+            created_by,
+            updated_by
+        )
+        VALUES (
+            #{departmentId},
+            #{employeeId},
+            #{managerType},
+            #{createdBy},
+            #{updatedBy}
+        )
+    </insert>
+
+    <delete id="deleteByDepartmentIdAndEmployeeId">
+        DELETE FROM department_managers
+        WHERE department_id = #{departmentId}
+          AND employee_id = #{employeeId}
+    </delete>
+
+    <delete id="deleteByEmployeeId">
+        DELETE FROM department_managers
+        WHERE employee_id = #{employeeId}
+    </delete>
+
+</mapper>

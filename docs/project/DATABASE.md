@@ -125,8 +125,8 @@
 | `status` | `VARCHAR(32)` | 否 | `IDX`, `DEFAULT 'ACTIVE'`, `CHECK (status IN ('ACTIVE','INACTIVE'))` | 組織狀態：`ACTIVE` 運作中、`INACTIVE` 停用／裁撤（取代物理刪除） |
 | `version` | `BIGINT` | 否 | `DEFAULT 0` | 樂觀鎖版本號（防止多人同時調整組織歸屬覆蓋） |
 
-### 9. `department_managers`（組織單位多主管關聯表 — 延後至 `Spec-004` 後之 Migration）
-> 因依賴 `employees.id`，本表未納入 `V3__init_departments.sql`，延後至 `Spec-004` 建立員工主檔後另行建立。支援同一公司掛 1 位老闆 ＋ 多位副老闆、同一組掛多位組長，以及同一人跨單位兼任主管。含標準 4 稽核欄。
+### 9. `department_managers`（組織單位多主管關聯表 — 已併入 `V4__init_employees_and_managers.sql`）
+> 已於 `Spec-004` 與 `employees` 一併在 `V4__init_employees_and_managers.sql` 建立。支援同一公司掛 1 位老闆 ＋ 多位副老闆、同一組掛多位組長，以及同一人跨單位兼任主管。含標準 4 稽核欄。
 
 | 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
 | :--- | :--- | :---: | :--- | :--- |
@@ -137,7 +137,7 @@
 
 ---
 
-## 五、`V4`（`Spec-004`）— 員工主檔
+## 五、`V4`（`Spec-004`）— 員工主檔與多主管關聯（`V4__init_employees_and_managers.sql`）
 
 ### 10. `employees`（員工基本資料與在職狀態）
 > 存放人事基本資料、職稱與所屬組織單位，與 `users` 採 1:1 邏輯關聯。含標準 4 稽核欄。

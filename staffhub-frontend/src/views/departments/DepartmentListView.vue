@@ -7,15 +7,18 @@ import {
   DEPARTMENT_UNIT_TYPE_META,
   departmentsApi,
   type DepartmentDetail,
+  type DepartmentManagerItem,
   type DepartmentNode,
   type DepartmentUnitType,
+  type ManagerType,
 } from '@/api/departments'
+import { employeesApi, type EmployeeListItem } from '@/api/employees'
 import { PERMISSION_CODES } from '@/api/types'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PermissionGuard from '@/components/common/PermissionGuard.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useConfirmAction } from '@/composables/useConfirmAction'
-import { useAsyncAction } from '@/composables/useFormAction'
+import { useAsyncAction, useFormAction } from '@/composables/useFormAction'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/utils/date'
 import DepartmentFormDialog from './DepartmentFormDialog.vue'
@@ -28,6 +31,13 @@ const filterKeyword = ref('')
 const includeInactive = ref(false)
 const selectedDepartmentId = ref<number | null>(null)
 const selectedDetail = ref<DepartmentDetail | null>(null)
+const managers = ref<DepartmentManagerItem[]>([])
+const loadingManagers = ref(false)
+const managerDialogVisible = ref(false)
+const assignEmployeeId = ref<number | undefined>(undefined)
+const assignManagerType = ref<ManagerType>('PRIMARY')
+const candidateEmployees = ref<EmployeeListItem[]>([])
+const loadingCandidates = ref(false)
 
 // 共用新增／編輯彈窗狀態
 const formDialogVisible = ref(false)
@@ -37,6 +47,12 @@ const formInitialParentId = ref<number | null>(null)
 
 const canManageDepartments = computed(() =>
   authStore.hasPermission(PERMISSION_CODES.DEPARTMENT_MANAGE),
+)
+
+const canQueryEmployees = computed(
+  () =>
+    authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_MANAGE) ||
+    authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_DEPT),
 )
 
 const selectedChildMeta = computed(() => {
@@ -70,7 +86,67 @@ const { loading: loadingDetail, execute: loadDepartmentDetail } = useAsyncAction
   async (id: number) => {
     const detail = await departmentsApi.getDepartmentById(id)
     selectedDetail.value = detail
+    await loadDepartmentManagers(id)
     return detail
+  },
+)
+
+async function loadDepartmentManagers(departmentId: number): Promise<void> {
+  loadingManagers.value = true
+  try {
+    managers.value = await departmentsApi.listDepartmentManagers(departmentId)
+  } finally {
+    loadingManagers.value = false
+  }
+}
+
+async function openAssignManagerDialog(): Promise<void> {
+  if (!selectedDetail.value) {
+    return
+  }
+  resetAssignErrors()
+  assignEmployeeId.value = undefined
+  assignManagerType.value = 'PRIMARY'
+  managerDialogVisible.value = true
+  if (canQueryEmployees.value) {
+    loadingCandidates.value = true
+    try {
+      const page = await employeesApi.listEmployees({ size: 100 })
+      candidateEmployees.value = page.items.filter((e) => e.employmentStatus !== 'RESIGNED')
+    } finally {
+      loadingCandidates.value = false
+    }
+  }
+}
+
+const {
+  loading: assigningManager,
+  errorMessage: assignErrorMessage,
+  reset: resetAssignErrors,
+  execute: submitAssignManager,
+} = useFormAction(async () => {
+  if (!selectedDetail.value || !assignEmployeeId.value) {
+    return
+  }
+  await departmentsApi.assignDepartmentManager(selectedDetail.value.id, {
+    employeeId: assignEmployeeId.value,
+    managerType: assignManagerType.value,
+  })
+  managerDialogVisible.value = false
+  await loadDepartmentManagers(selectedDetail.value.id)
+})
+
+const { loading: removingManager, execute: confirmRemoveManager } = useConfirmAction(
+  {
+    title: '解除主管指派',
+    message: '確定要解除此員工的單位主管身分嗎？',
+    confirmButtonText: '確認解除',
+    type: 'warning',
+    successMessage: '已解除主管指派',
+  },
+  async (manager: DepartmentManagerItem) => {
+    await departmentsApi.removeDepartmentManager(manager.departmentId, manager.employeeId)
+    await loadDepartmentManagers(manager.departmentId)
   },
 )
 
@@ -92,6 +168,7 @@ const { loading: loadingTree, execute: loadDepartmentTree } = useAsyncAction(
     } else {
       selectedDepartmentId.value = null
       selectedDetail.value = null
+      managers.value = []
     }
     return nodes
   },
@@ -381,8 +458,117 @@ onMounted(() => {
             {{ formatDateTime(selectedDetail.updatedAt) }}
           </el-descriptions-item>
         </el-descriptions>
+
+        <div v-if="selectedDetail" class="mt-6" data-testid="department-managers-section">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-base font-semibold">單位主管</h3>
+            <PermissionGuard :code="PERMISSION_CODES.DEPARTMENT_MANAGE">
+              <el-button
+                v-if="selectedDetail.status === 'ACTIVE'"
+                type="primary"
+                plain
+                size="small"
+                :icon="Plus"
+                data-testid="btn-assign-manager"
+                @click="openAssignManagerDialog"
+              >
+                指派主管
+              </el-button>
+            </PermissionGuard>
+          </div>
+
+          <el-table
+            v-loading="loadingManagers"
+            :data="managers"
+            size="small"
+            stripe
+            empty-text="尚未指派單位主管"
+          >
+            <el-table-column prop="employeeNo" label="員工編號" width="150">
+              <template #default="{ row }">
+                <span class="sh-mono-code">{{ row.employeeNo }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="fullName" label="姓名" min-width="100" />
+            <el-table-column prop="jobTitle" label="職稱" width="100" />
+            <el-table-column label="性質" width="90">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.managerType === 'PRIMARY' ? 'primary' : 'info'">
+                  {{ row.managerType === 'PRIMARY' ? '正主管' : '副主管' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="canManageDepartments" label="操作" width="80" align="right">
+              <template #default="{ row }">
+                <el-button
+                  link
+                  type="danger"
+                  size="small"
+                  :loading="removingManager"
+                  data-testid="btn-remove-manager"
+                  @click="confirmRemoveManager(row)"
+                >
+                  解除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
       </el-card>
     </div>
+
+    <el-dialog
+      v-model="managerDialogVisible"
+      title="指派單位主管"
+      width="440px"
+      destroy-on-close
+      data-testid="assign-manager-dialog"
+    >
+      <el-alert
+        v-if="assignErrorMessage"
+        :title="assignErrorMessage"
+        type="error"
+        show-icon
+        :closable="false"
+        class="mb-4"
+      />
+      <el-form v-loading="loadingCandidates" label-width="88px" @submit.prevent="submitAssignManager">
+        <el-form-item label="員工" required>
+          <el-select
+            v-model="assignEmployeeId"
+            placeholder="請選擇在職或留職停薪員工"
+            filterable
+            class="w-full"
+            data-testid="select-manager-employee"
+          >
+            <el-option
+              v-for="emp in candidateEmployees"
+              :key="emp.id"
+              :label="`${emp.fullName}（${emp.employeeNo}｜${emp.departmentName}）`"
+              :value="emp.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="主管性質" required>
+          <el-radio-group v-model="assignManagerType">
+            <el-radio value="PRIMARY">正主管</el-radio>
+            <el-radio value="DEPUTY">副主管</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="managerDialogVisible = false">取消</el-button>
+        <el-button
+          type="primary"
+          :disabled="!assignEmployeeId"
+          :loading="assigningManager"
+          data-testid="btn-submit-assign-manager"
+          @click="submitAssignManager"
+        >
+          確認指派
+        </el-button>
+      </template>
+    </el-dialog>
 
     <DepartmentFormDialog
       v-model="formDialogVisible"
