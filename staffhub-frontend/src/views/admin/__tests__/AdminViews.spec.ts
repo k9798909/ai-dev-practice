@@ -150,7 +150,7 @@ describe('Spec-005 系統帳號與角色權限管理頁面', () => {
     wrapper.unmount()
   })
 
-  it('RolePermissionView 應渲染角色權限矩陣、鎖定 ADMIN 的 system:admin，並支援儲存其他角色權限', async () => {
+  it('RolePermissionView 應以左右主從＋模組分組呈現，鎖定 ADMIN 的 system:admin，並支援切換角色與儲存權限', async () => {
     vi.spyOn(adminApi, 'listRoles').mockResolvedValue(
       MOCK_ROLES.map((r) => ({ ...r, permissionCodes: [...r.permissionCodes] })),
     )
@@ -170,13 +170,19 @@ describe('Spec-005 系統帳號與角色權限管理頁面', () => {
     })
     await flushPromises()
 
-    // ADMIN 的 system:admin checkbox 必為 disabled（防系統鎖死）
+    // 切換左側角色至 ADMIN，確認 system:admin checkbox 必為 disabled（防系統鎖死）
+    await wrapper.get('[data-testid="role-item-ADMIN"]').trigger('click')
+    await flushPromises()
     const adminSystemAdminInput = wrapper
       .get('[data-testid="perm-ADMIN-system:admin"]')
       .find('input[type="checkbox"]')
     expect(adminSystemAdminInput.attributes('disabled')).toBeDefined()
 
-    // 幫 MANAGER 勾選 department:manage 並儲存
+    // 切換至 MANAGER，依模組分組勾選 department:manage 並儲存
+    await wrapper.get('[data-testid="role-item-MANAGER"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="perm-module-department"]').exists()).toBe(true)
+
     const mgrDeptCheckbox = wrapper
       .get('[data-testid="perm-MANAGER-department:manage"]')
       .find('input[type="checkbox"]')
