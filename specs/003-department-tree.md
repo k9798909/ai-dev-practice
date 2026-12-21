@@ -1,7 +1,7 @@
 # Spec-003：組織部門樹（純組織單位 CRUD）
 
-- **狀態**：已完成實作與驗證（待 PR 合併）
-- **對應分支**：`feat/003-department-tree`
+- **狀態**：已完成並合併至 `master`（Living Spec，已對齊 `V5` RBAC 職責分離與 `Spec-004` 停用防呆連動）
+- **對應分支**：`feat/003-department-tree`（已合併）
 - **相關 ADR**：[ADR-002](../docs/project/adr/002-authentication-session-jdbc.md)、[ADR-003](../docs/project/adr/003-api-response-format.md)、[ADR-004](../docs/project/adr/004-db-schema-and-migration.md)、[ADR-005](../docs/project/adr/005-frontend-ui-and-error-handling.md)
 
 ---
@@ -25,15 +25,15 @@
 
 ## 三、角色權限矩陣（必填）
 
-> **授權鐵律**：後端 `@PreAuthorize` 一律檢查功能權限碼（`PermissionCodes.DEPARTMENT_MANAGE`），**嚴禁寫死角色名稱**；目前初始字典中具備 `department:manage` 者為 `HR` 與 `ADMIN`，日後權限下放或調整統一交由 RBAC 權限管理控管。
+> **授權鐵律**：後端 `@PreAuthorize` 一律檢查功能權限碼（`PermissionCodes.DEPARTMENT_READ` / `PermissionCodes.DEPARTMENT_MANAGE`），**嚴禁寫死角色名稱**；現行 `V5` 字典中：`department:read` 為 `HR_STAFF`、`HR_MANAGER`；`department:manage` 僅 `HR_MANAGER`（`IT_ADMIN` 不具備部門異動權限）。
 
-| 動作 / 端點 | 一般已登入者（無 `department:manage`） | 具 `department:manage` 權限者 | 備註 / 防越權規則 |
-| :--- | :---: | :---: | :--- |
-| `GET /api/departments/tree`（查詢組織樹） | ✅（僅回 `ACTIVE`） | ✅（可選 `includeInactive=true`） | 無 `department:manage` 時，即使強制傳入 `includeInactive=true` 也僅回傳 `ACTIVE` 節點（或拒回 403，採強制過濾為 `ACTIVE` 較友善且防資訊外洩） |
-| `GET /api/departments/{id}`（查詢單一單位） | ✅（僅限 `ACTIVE`） | ✅（含 `INACTIVE`） | 無 `department:manage` 者查詢 `INACTIVE` 單位一律回 `"01"` 查無資料，不洩漏停用單位存在 |
-| `POST /api/departments`（新增組織單位） | ❌ (403) | ✅ | `@PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).DEPARTMENT_MANAGE)")` |
-| `PUT /api/departments/{id}`（編輯組織單位） | ❌ (403) | ✅ | 同上，必帶 `version` 樂觀鎖 |
-| `PATCH /api/departments/{id}/status`（停用／啟用） | ❌ (403) | ✅ | 同上，必帶 `version` 樂觀鎖 |
+| 動作 / 端點 | 一般已登入者 | 具 `department:read` 或 `department:manage` | 具 `department:manage` | 備註 / 防越權規則 |
+| :--- | :---: | :---: | :---: | :--- |
+| `GET /api/departments/tree`（查詢組織樹） | ✅（僅回 `ACTIVE`） | ✅（可選 `includeInactive=true`） | ✅（可選 `includeInactive=true`） | 無 `department:read`/`department:manage` 時強制過濾僅回 `ACTIVE` 節點，防資訊外洩 |
+| `GET /api/departments/{id}`（查詢單一單位） | ✅（僅限 `ACTIVE`） | ✅（含 `INACTIVE`） | ✅（含 `INACTIVE`） | 無權限者查詢 `INACTIVE` 單位一律回 `"01"` 查無資料，不洩漏停用單位存在 |
+| `POST /api/departments`（新增組織單位） | ❌ (403) | ❌ (403) | ✅ | `@PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).DEPARTMENT_MANAGE)")` |
+| `PUT /api/departments/{id}`（編輯組織單位） | ❌ (403) | ❌ (403) | ✅ | 同上，必帶 `version` 樂觀鎖 |
+| `PATCH /api/departments/{id}/status`（停用／啟用） | ❌ (403) | ❌ (403) | ✅ | 同上，必帶 `version` 樂觀鎖；另須通過 `Spec-004` 無在職員工與無指派主管檢查 |
 
 ---
 
@@ -62,6 +62,7 @@
 - **合法狀態轉換**：`ACTIVE → INACTIVE`（停用）、`INACTIVE → ACTIVE`（重新啟用）。
 - **停用規則（`ACTIVE → INACTIVE`）**：
   - 若目標單位底下存在任何狀態為 `ACTIVE` 的子單位，**禁止停用**（回 `"03"`，提示「請先停用所有下層運作中的單位」）。
+  - 若目標單位尚有 `ACTIVE` / `ON_LEAVE` 員工或 `department_managers` 主管指派，**禁止停用**（回 `"03"`，見 [Spec-004](004-employees.md)）。
   - 若該單位已是 `INACTIVE`，回 `"03"`（或冪等處理；本規格採明確回 `"03"` 提示「該單位目前已為停用狀態」）。
 - **重新啟用規則（`INACTIVE → ACTIVE`）**：
   - 若該單位有 `parentId`，其直屬上層單位必須為 `ACTIVE`，否則**禁止單獨啟用**（回 `"03"`，提示「請先啟用上層組織單位」）。
@@ -142,3 +143,8 @@
   - `src/views/departments/DepartmentListView.vue`：使用 `PageContainer`，左右雙欄主從佈局（左 `ElTree` ＋ 關鍵字過濾 ＋ `PermissionGuard` 顯示停用開關／新增公司鈕；右詳情卡 ＋ `StatusTag` ＋ `PermissionGuard` 操作鈕）。
   - `src/views/departments/DepartmentFormDialog.vue`：共用新增／編輯彈窗，使用 `useFormAction` 自動對接後端 `"02"` 欄位錯誤；新增下層時自動帶入對應 `unitType` 與 `parentId`；編輯時鎖定 `unitType`，並依層級篩選可選的合法 `ACTIVE` 上層單位下拉選單（排除自身與子孫）。
   - 停用／啟用按鈕一律透過 `useConfirmAction` 彈出二次確認。
+
+---
+
+## 七、變更紀錄
+- **2026-12**：對齊 `V5` RBAC 職責分離（區分 `department:read` 與 `department:manage`，移除舊 `ADMIN`/`HR` 描述）並補註 `Spec-004` 停用部門防呆連動。

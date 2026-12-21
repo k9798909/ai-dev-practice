@@ -1,7 +1,7 @@
 # Spec-001：後端核心基礎設施（Session JDBC / Security / ApiResponse / TraceId / GlobalExceptionHandler）
 
-- **狀態**：已完成（獨立審查修正完畢，待 Gate 3 人類驗收與合併）
-- **對應分支**：`feat/backend-core-infra`
+- **狀態**：已完成並合併至 `master`（Living Spec）
+- **對應分支**：`feat/backend-core-infra`（已合併）
 - **相關 ADR**：
   - [ADR-001：核心技術棧](../docs/project/adr/001-tech-stack.md)
   - [ADR-002：認證機制採用 Session Cookie 與 Spring Session JDBC](../docs/project/adr/002-authentication-session-jdbc.md)
@@ -77,7 +77,8 @@
   - `server.servlet.session.cookie.http-only: true`
   - `server.servlet.session.cookie.same-site: lax`
   - `server.servlet.session.cookie.secure: true`（預設安全；`dev` / `test` 覆寫為 `false`）
-  - Spring Session JDBC 過渡期啟用官方建表（`initialize-schema: always`，待 Flyway 定案後改 `never`）
+  - Spring Session JDBC 由 Flyway `V1__init_spring_session.sql` 正式接管（`initialize-schema: never`）
+  - `CsrfCookieFilter` 掛載於 `BasicAuthenticationFilter` 之後自動下發 `XSRF-TOKEN` Cookie（保留 `GET /api/auth/csrf` 供未登入首次握手）
   - `logging.pattern.console` 包含 `[%X{traceId:-}]`
 - `application-dev.yml`、`application-test.yml`：覆寫 `cookie.secure: false`（因本機 HTTP 開發與 MockMvc 測試）。
 
