@@ -27,7 +27,7 @@ import java.util.Optional;
  * 本機開發環境專屬（{@code dev} Profile）範例員工與多主管指派種子初始化器（對應 Spec-004 AC-7）。
  *
  * <p>冪等建立範例員工並綁定既有開發帳號（{@code boss}／{@code hr-manager}／{@code hr-staff}／{@code it-admin}／
- * {@code manager}／{@code employee}），同時示範總公司正／副老闆、人資處處長、研發處組長等多主管指派關係。
+ * {@code manager}／{@code employee}／{@code super}），同時示範總公司正／副老闆、人資處處長、研發處組長等多主管指派關係。
  * 資訊系統管理員（{@code it-admin}）與人資專員（{@code hr-staff}）不掛載任何組織主管，落實職責分離。
  */
 @Slf4j
@@ -103,11 +103,20 @@ public class DevEmployeeDataSeeder implements ApplicationRunner {
             createdEmployees++;
         }
 
+        SeedEmployee superEmp = seedEmployeeIfAbsent(
+                "EMP-20260101-0008", "super", hq.get().getId(), "測試全權限", "super@staffhub.local", "02-2345-9999", "測試管理員", LocalDate.of(2024, 1, 1));
+        if (superEmp.created()) {
+            createdEmployees++;
+        }
+
         int createdManagers = 0;
         if (seedManagerIfAbsent(hq.get().getId(), bossEmp.employee().getId(), ManagerType.PRIMARY)) {
             createdManagers++;
         }
         if (seedManagerIfAbsent(hq.get().getId(), vpEmp.employee().getId(), ManagerType.DEPUTY)) {
+            createdManagers++;
+        }
+        if (seedManagerIfAbsent(hq.get().getId(), superEmp.employee().getId(), ManagerType.DEPUTY)) {
             createdManagers++;
         }
         if (seedManagerIfAbsent(hrDiv.get().getId(), hrManagerEmp.employee().getId(), ManagerType.PRIMARY)) {
