@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { authApi } from '@/api/auth'
 import { ApiClientError } from '@/api/client'
 import { API_STATUS, type CurrentUser, type LoginRequest } from '@/api/types'
+import { useMenuStore } from './menu'
 import { useMetadataStore } from './metadata'
 
 /**
@@ -101,6 +102,7 @@ export const useAuthStore = defineStore('auth', () => {
       initialized.value = true
       loading.value = false
       useMetadataStore().reset()
+      useMenuStore().reset()
     }
   }
 
@@ -120,6 +122,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     initialized.value = true
     useMetadataStore().reset()
+    useMenuStore().reset()
   }
 
   return {

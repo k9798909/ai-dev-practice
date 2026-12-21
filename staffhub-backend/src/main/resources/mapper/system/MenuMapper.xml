@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.system.mapper.MenuMapper">
+
+    <resultMap id="SysMenuRecordResultMap" type="com.staffhub.system.entity.SysMenuRecord">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="code" property="code"/>
+        <result column="title" property="title"/>
+        <result column="menu_type" property="menuType"/>
+        <result column="path" property="path"/>
+        <result column="icon_key" property="iconKey"/>
+        <result column="required_any_permissions" property="requiredAnyPermissions"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="visible" property="visible"/>
+        <result column="enabled" property="enabled"/>
+        <result column="is_system" property="isSystem"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id,
+        parent_id,
+        code,
+        title,
+        menu_type,
+        path,
+        icon_key,
+        required_any_permissions,
+        sort_order,
+        visible,
+        enabled,
+        is_system,
+        version,
+        created_at,
+        updated_at,
+        created_by,
+        updated_by
+    </sql>
+
+    <select id="findAllOrdered" resultMap="SysMenuRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_menus
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="findEnabledVisibleOrdered" resultMap="SysMenuRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_menus
+        WHERE enabled = TRUE
+          AND visible = TRUE
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="findById" resultMap="SysMenuRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_menus
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByCode" resultMap="SysMenuRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_menus
+        WHERE code = #{code}
+    </select>
+
+    <select id="countByParentId" resultType="long">
+        SELECT COUNT(*)
+        FROM sys_menus
+        WHERE parent_id = #{parentId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_menus (
+            parent_id,
+            code,
+            title,
+            menu_type,
+            path,
+            icon_key,
+            required_any_permissions,
+            sort_order,
+            visible,
+            enabled,
+            is_system,
+            version,
+            created_by,
+            updated_by
+        ) VALUES (
+            #{parentId},
+            #{code},
+            #{title},
+            #{menuType},
+            #{path},
+            #{iconKey},
+            #{requiredAnyPermissions},
+            #{sortOrder},
+            #{visible},
+            #{enabled},
+            FALSE,
+            0,
+            #{createdBy},
+            #{updatedBy}
+        )
+    </insert>
+
+    <update id="updateWithVersion">
+        UPDATE sys_menus
+        SET parent_id = #{parentId},
+            code = #{code},
+            title = #{title},
+            menu_type = #{menuType},
+            path = #{path},
+            icon_key = #{iconKey},
+            required_any_permissions = #{requiredAnyPermissions},
+            sort_order = #{sortOrder},
+            visible = #{visible},
+            enabled = #{enabled},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="updateStatusWithVersion">
+        UPDATE sys_menus
+        SET enabled = #{enabled},
+            visible = #{visible},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <delete id="deleteNonSystemById">
+        DELETE FROM sys_menus
+        WHERE id = #{id}
+          AND is_system = FALSE
+    </delete>
+
+</mapper>

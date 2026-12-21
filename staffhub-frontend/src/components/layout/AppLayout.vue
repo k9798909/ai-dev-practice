@@ -1,113 +1,69 @@
 <script setup lang="ts">
-import {
-  ArrowDown,
-  Expand,
-  Fold,
-  HomeFilled,
-  Key,
-  List,
-  OfficeBuilding,
-  Setting,
-  SwitchButton,
-  User,
-  UserFilled,
-} from '@element-plus/icons-vue'
+import { ArrowDown, Expand, Fold, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 import { useStorage } from '@vueuse/core'
-import { computed, type Component } from 'vue'
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, watch } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 
-import { PERMISSION_CODES } from '@/api/types'
 import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useAuthStore } from '@/stores/auth'
-
-interface SidebarNavItem {
-  key: string
-  label: string
-  to?: string
-  icon: Component
-  requiredAnyPermissions?: readonly string[]
-  comingSoon?: boolean
-}
+import { useMenuStore } from '@/stores/menu'
+import SidebarMenuItem from './SidebarMenuItem.vue'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const menuStore = useMenuStore()
 
 // 記憶側邊欄展開／收合狀態（@vueuse/core useStorage）
 const sidebarCollapsed = useStorage('staffhub-sidebar-collapsed', false)
 
-const NAV_ITEMS: readonly SidebarNavItem[] = [
-  {
-    key: 'home',
-    label: '總覽首頁',
-    to: '/',
-    icon: HomeFilled,
-  },
-  {
-    key: 'departments',
-    label: '組織架構',
-    to: '/departments',
-    icon: OfficeBuilding,
-  },
-  {
-    key: 'employees',
-    label: '員工管理',
-    to: '/employees',
-    icon: User,
-    requiredAnyPermissions: [PERMISSION_CODES.EMPLOYEE_READ, PERMISSION_CODES.EMPLOYEE_DEPT],
-  },
-  {
-    key: 'profile',
-    label: '個人資料',
-    to: '/profile',
-    icon: UserFilled,
-  },
-  {
-    key: 'admin-users',
-    label: '帳號管理',
-    to: '/admin/users',
-    icon: Key,
-    requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
-  },
-  {
-    key: 'system',
-    label: '角色與權限',
-    to: '/admin/roles',
-    icon: Setting,
-    requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
-  },
-  {
-    key: 'admin-params',
-    label: '參數維護',
-    to: '/admin/params',
-    icon: List,
-    requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
-  },
-]
+const activeMenuIndex = computed(() => {
+  const path = route.path
+  if (path === '/') {
+    return '/'
+  }
+  return path.replace(/\/+$/, '')
+})
 
-const visibleNavItems = computed(() =>
-  NAV_ITEMS.filter((item) => {
-    if (!item.requiredAnyPermissions || item.requiredAnyPermissions.length === 0) {
-      return true
-    }
-    return item.requiredAnyPermissions.some((code) => authStore.hasPermission(code))
-  }),
+const defaultOpeneds = computed(() =>
+  menuStore.tree.filter((node) => node.menuType === 'DIR').map((node) => `dir-${node.code}`),
 )
 
-const currentPageTitle = computed(() => {
+const breadcrumbItems = computed<string[]>(() => {
+  const fromTree = menuStore.getBreadcrumbTitles(route.path)
+  if (fromTree.length > 0) {
+    return fromTree
+  }
   const title = route.meta.title
-  return title ? title.replace(/\s*-\s*StaffHub$/, '') : '總覽首頁'
+  return [title ? title.replace(/\s*-\s*StaffHub$/, '') : '總覽首頁']
 })
 
 const userInitial = computed(() => (authStore.user?.username?.[0] ?? 'U').toUpperCase())
 
-function isNavItemActive(to: string): boolean {
-  if (to === '/') {
-    return route.path === '/'
+async function ensureMenusLoaded(): Promise<void> {
+  if (!authStore.isAuthenticated || menuStore.loaded) {
+    return
   }
-  return route.path === to || route.path.startsWith(`${to}/`)
+  try {
+    await menuStore.fetchMenus()
+  } catch {
+    // 錯誤已由 Axios 全域攔截器提示；避免 Unhandled Rejection
+  }
 }
+
+onMounted(() => {
+  void ensureMenusLoaded()
+})
+
+watch(
+  () => authStore.isAuthenticated,
+  (authenticated) => {
+    if (authenticated) {
+      void ensureMenusLoaded()
+    }
+  },
+)
 
 const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () => {
   try {
@@ -136,49 +92,18 @@ function handleUserCommand(command: string): void {
         <span v-if="!sidebarCollapsed" class="truncate text-lg font-bold">StaffHub</span>
       </div>
 
-      <nav class="sh-nav-list" aria-label="主導覽選單">
-        <template v-for="item in visibleNavItems" :key="item.key">
-          <el-tooltip
-            v-if="item.to && !item.comingSoon"
-            :content="item.label"
-            placement="right"
-            :disabled="!sidebarCollapsed"
-          >
-            <RouterLink
-              :to="item.to"
-              class="sh-nav-item"
-              :class="{ 'sh-nav-item--active': isNavItemActive(item.to) }"
-              :aria-label="item.label"
-              :data-testid="`nav-item-${item.key}`"
-            >
-              <el-icon :size="20">
-                <component :is="item.icon" />
-              </el-icon>
-              <span v-if="!sidebarCollapsed" class="truncate">{{ item.label }}</span>
-            </RouterLink>
-          </el-tooltip>
-
-          <el-tooltip
-            v-else
-            :content="`${item.label}（規劃中）`"
-            placement="right"
-            :disabled="!sidebarCollapsed"
-          >
-            <div
-              class="sh-nav-item sh-nav-item--disabled"
-              :data-testid="`nav-item-${item.key}`"
-              aria-disabled="true"
-            >
-              <el-icon :size="20">
-                <component :is="item.icon" />
-              </el-icon>
-              <span v-if="!sidebarCollapsed" class="flex-1 truncate">{{ item.label }}</span>
-              <el-tag v-if="!sidebarCollapsed" size="small" type="info" effect="plain">
-                即將上線
-              </el-tag>
-            </div>
-          </el-tooltip>
-        </template>
+      <nav class="sh-nav-scroll" aria-label="主導覽選單">
+        <el-menu
+          v-loading="menuStore.loading"
+          :default-active="activeMenuIndex"
+          :default-openeds="defaultOpeneds"
+          :collapse="sidebarCollapsed"
+          :collapse-transition="false"
+          router
+          class="sh-el-menu"
+        >
+          <SidebarMenuItem v-for="node in menuStore.tree" :key="node.id" :node="node" />
+        </el-menu>
       </nav>
 
       <div v-if="!sidebarCollapsed" class="sh-sidebar-footer">
@@ -205,7 +130,9 @@ function handleUserCommand(command: string): void {
           />
           <el-breadcrumb separator="/">
             <el-breadcrumb-item>StaffHub</el-breadcrumb-item>
-            <el-breadcrumb-item>{{ currentPageTitle }}</el-breadcrumb-item>
+            <el-breadcrumb-item v-for="item in breadcrumbItems" :key="item">
+              {{ item }}
+            </el-breadcrumb-item>
           </el-breadcrumb>
         </div>
 

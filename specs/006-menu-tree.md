@@ -1,6 +1,6 @@
 # Spec-006：動態選單樹（MenuTree，權限碼驅動）
 
-- **狀態**：草稿（待 `Spec-005` 完成後，於新對話依本規格實作）
+- **狀態**：已實作（`feat/006-menu-tree`，待開 PR 合併 `master`）
 - **對應分支**：`feat/006-menu-tree`
 - **風險分級**：**Tier 1（標準）**（選單隱藏屬 UX 層，真正 API 安全邊界仍由後端 `@PreAuthorize` 把關；管理端需嚴格檢查 `system:admin`）
 - **相關 ADR**：[ADR-002](../docs/project/adr/002-authentication-session-jdbc.md)、[ADR-003](../docs/project/adr/003-api-response-format.md)、[ADR-004](../docs/project/adr/004-db-schema-and-migration.md)、[ADR-005](../docs/project/adr/005-frontend-ui-and-error-handling.md)
@@ -71,15 +71,15 @@
 
 ## 六、驗收標準（Acceptance Criteria）
 
-- [ ] **AC-1（Flyway V7 建表與種子）**：`V7__init_sys_menus.sql` 成功建立 `sys_menus` 並寫入上述 10 筆預設樹狀選單。
-- [ ] **AC-2（權限碼過濾與自動裁剪空目錄）**：
+- [x] **AC-1（Flyway V7 建表與種子）**：`V7__init_sys_menus.sql` 成功建立 `sys_menus` 並寫入上述 10 筆預設樹狀選單。
+- [x] **AC-2（權限碼過濾與自動裁剪空目錄）**：
   - `EMPLOYEE` 呼叫 `GET /api/auth/menus`：可見「總覽首頁」、「組織架構」、「人事管理 → 個人資料」，**看不到**「員工管理」與整個「系統管理」目錄。
   - `MANAGER` / `HR_STAFF` / `HR_MANAGER`：可見「人事管理 → 員工管理」與「個人資料」，**看不到**「系統管理」。
   - `IT_ADMIN`：可見「系統管理」下 4 個管理頁，**看不到**「員工管理」（符合 `Spec-006` 職責分離）。
-- [ ] **AC-3（樹狀管理 CRUD 與防呆）**：`IT_ADMIN` 可新增／編輯／排序／啟停／刪除自訂節點；防環檢查（不可設自己或子孫為父節點）、存在子節點禁刪、無效權限碼拒絕、無效 `path` 拒絕、樂觀鎖 `version` 皆驗證通過。
-- [ ] **AC-4（權限把關）**：未登入呼叫 `/api/auth/menus` 或 `/api/admin/menus/**` 回 `HTTP 401`；非 `system:admin` 呼叫 `/api/admin/menus/**` 回 `HTTP 403`。
-- [ ] **AC-5（`is_system` 防鎖死）**：無法刪除 `is_system = true` 選單，且無法停用／隱藏 `admin-menus`。
-- [ ] **AC-6（前端整合）**：`AppLayout.vue` 移除硬編碼 `NAV_ITEMS`，改由 `GET /api/auth/menus` 渲染多層樹狀側邊欄（支援展開／收合與側邊欄折疊模式）；新增 `/admin/menus` 管理頁；前後端驗證全綠。
+- [x] **AC-3（樹狀管理 CRUD 與防呆）**：`IT_ADMIN` 可新增／編輯／排序／啟停／刪除自訂節點；防環檢查（不可設自己或子孫為父節點）、存在子節點禁刪、無效權限碼拒絕、無效 `path` 拒絕、樂觀鎖 `version` 皆驗證通過。
+- [x] **AC-4（權限把關）**：未登入呼叫 `/api/auth/menus` 或 `/api/admin/menus/**` 回 `HTTP 401`；非 `system:admin` 呼叫 `/api/admin/menus/**` 回 `HTTP 403`。
+- [x] **AC-5（`is_system` 防鎖死）**：無法刪除 `is_system = true` 選單，且無法停用／隱藏 `admin-menus`。
+- [x] **AC-6（前端整合）**：`AppLayout.vue` 移除硬編碼 `NAV_ITEMS`，改由 `GET /api/auth/menus` 渲染多層樹狀側邊欄（支援展開／收合與側邊欄折疊模式）；新增 `/admin/menus` 管理頁；前後端驗證全綠。
 
 ## 七、設計與契約摘要（實作藍圖）
 
