@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { authApi } from '@/api/auth'
 import { ApiClientError } from '@/api/client'
+import { paramsApi, type AuthMetadataResponse } from '@/api/params'
 import { API_STATUS, type CurrentUser } from '@/api/types'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
@@ -17,6 +18,18 @@ const mockManagerUser: CurrentUser = {
   status: 'ACTIVE',
   roles: ['MANAGER'],
   permissions: ['employee:self', 'employee:dept'],
+}
+
+const mockMetadata: AuthMetadataResponse = {
+  roles: [
+    { code: 'MANAGER', name: '各級主管', description: '各級組織主管' },
+    { code: 'IT_ADMIN', name: '資訊系統管理員', description: '資訊系統管理員' },
+  ],
+  permissions: [
+    { code: 'employee:self', name: '員工自助查詢', description: '員工資料與組織範圍模組' },
+    { code: 'employee:dept', name: '主管檢視管轄員工', description: '員工資料與組織範圍模組' },
+    { code: 'system:admin', name: '系統帳號與權限管理', description: '系統帳號、角色與參數管理模組' },
+  ],
 }
 
 /**
@@ -49,10 +62,12 @@ async function mountHomeView(user: CurrentUser = mockManagerUser) {
 describe('認證後首頁（src/views/HomeView.vue）', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.spyOn(paramsApi, 'fetchAuthMetadata').mockResolvedValue(mockMetadata)
   })
 
   it('應正確展示使用者帳號、狀態、角色徽章、權限碼與 hasPermission 展示區塊及安全提示', async () => {
     const { wrapper } = await mountHomeView()
+    await flushPromises()
 
     expect(wrapper.get('[data-testid="profile-username"]').text()).toBe('manager')
     expect(wrapper.get('[data-testid="profile-id"]').text()).toBe('#3')

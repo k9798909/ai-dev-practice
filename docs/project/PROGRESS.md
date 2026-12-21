@@ -5,22 +5,21 @@
 ---
 
 ## 目前所處階段
-- **Phase 1｜既有核心功能已全部合併回 `master`，待實作 `Spec-005` 與 `Spec-006`**：
-  - 認證與 RBAC 角色重構（原 PR #13～#15）皆已合併至 `master`，並於 `00ac174` 將規格整併回 `Spec-002`，重新立檔 [Spec-005（系統參數維護）](../../specs/005-system-params.md) 與 [Spec-006（動態選單樹）](../../specs/006-menu-tree.md) 草稿。
-  - 目前驗證基準：後端 75 項測試（含 `spotless:check`）與前端 15 檔 70 項測試（含 `type-check` / `lint` / `build`）全綠。
+- **Phase 1｜`Spec-005`（系統參數維護與 Metadata 同步）已完成實作與審查（分支 `feat/005-system-params`，待開 PR 合併）**：
+  - 新增 Flyway `V6__init_sys_params.sql`、`GET /api/auth/metadata`、`/api/params` 與 `/api/admin/params/**`（含 URL 層＋`@PreAuthorize` 雙層 `system:admin` 授權、`is_system` 防護、樂觀鎖），以及前端 `metadata` store、`HomeView.vue` 移除硬編碼、`/admin/params` 管理頁與登出／401 清快取。
+  - 目前驗證基準：後端 80 項測試（含 `spotless:check`）與前端 16 檔 71 項測試（含 `type-check` / `lint` / `build`）全綠，0-Token 紅旗預掃與唯讀 Reviewer（`APPROVE`，Blocking: 0｜Minor: 0）皆通過。
 
 ## 最近 5 筆重要里程碑
 > 依 `AGENTS.md` 省 Token 原則僅保留最近 5 筆；早期基礎設施與 `Spec-001`／`Spec-002`／設計系統皆已合併 `master`，詳見 `git log` 與各規格／ADR。
 
+- [x] **`Spec-005` 系統參數維護與 Metadata 同步（分支 `feat/005-system-params`，待開 PR）**：Flyway `V6`（`sys_params` 與 11 筆系統核心字典）、`GET /api/auth/metadata`、`/api/params`、`/api/admin/params/**`、`metadata` store、`HomeView` 移除硬編碼與 `/admin/params`；後端 80 項＋前端 71 項測試與 Reviewer（`APPROVE`）全通過。
 - [x] **規格整併與新草稿立檔（`00ac174`）**：整併系統帳號與 RBAC 重構規格至 `Spec-002`，新增 `Spec-005`（系統參數與 Metadata 同步）與 `Spec-006`（動態選單樹）草稿。
 - [x] **RBAC 角色重構與職責分離（PR #14、#15 已合併 `master`）**：新增 Flyway `V5__refine_rbac_roles_and_permissions.sql`（5 角色 × 7 權限碼、14 筆 `role_permissions`），完成 `IT_ADMIN`／`HR_STAFF`／`HR_MANAGER` 職責分離、老闆去 `ADMIN` 化與種子資料調整；後端 75 項＋前端 70 項測試全綠。
 - [x] **系統帳號與 RBAC 管理（PR #13 已合併 `master`）**：完成帳號開通、啟停、重設密碼、`FOR UPDATE` 防鎖死護欄、即時踢除活躍 Session 與前端 `/admin/users`、`/admin/roles` 頁面。
 - [x] **`Spec-004` 員工主檔與多主管指派（PR #12 已合併 `master`，`497599c`）**：新增 Flyway `V4`（`employees` ＋ `department_managers`）、`PageResponse`、離職同交易解除主管、階層 Data Scope 防越權 403 與 `/employees`、`/profile` 頁面。
-- [x] **`Spec-003` 組織部門樹（已合併 `master`）**：新增 Flyway `V3`（`departments`）、`DepartmentTreeResolver`、三層階層規則、樂觀鎖、啟停狀態機與左右主從式 `/departments` 頁面。
 
 ## 接下來待辦（Next Steps）
-- [ ] 實作 `Spec-005`：[005-system-params.md](../../specs/005-system-params.md)（系統參數字典表與角色／權限 Metadata 同步，Tier 1）
-- [ ] 實作 `Spec-006`：[006-menu-tree.md](../../specs/006-menu-tree.md)（動態選單樹，權限碼驅動，Tier 1，待 `Spec-005` 完成後）
+- [ ] 實作 `Spec-006`：[006-menu-tree.md](../../specs/006-menu-tree.md)（動態選單樹，權限碼驅動，Tier 1）
 - [ ] 補齊 OpenAPI（`springdoc`）＋ 前端 `sync:api`、根目錄統一 `verify` 指令與 GitHub Actions CI
 - [ ] 規劃 Phase 2 擴充功能（如請假申請與簽核、公司公告等）
 

@@ -5,6 +5,7 @@ import {
   Fold,
   HomeFilled,
   Key,
+  List,
   OfficeBuilding,
   Setting,
   SwitchButton,
@@ -74,6 +75,13 @@ const NAV_ITEMS: readonly SidebarNavItem[] = [
     label: '角色與權限',
     to: '/admin/roles',
     icon: Setting,
+    requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
+  },
+  {
+    key: 'admin-params',
+    label: '參數維護',
+    to: '/admin/params',
+    icon: List,
     requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
   },
 ]

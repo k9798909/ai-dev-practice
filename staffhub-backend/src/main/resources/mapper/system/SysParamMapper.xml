@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.system.mapper.SysParamMapper">
+
+    <resultMap id="SysParamRecordResultMap" type="com.staffhub.system.entity.SysParamRecord">
+        <id column="id" property="id"/>
+        <result column="group_code" property="groupCode"/>
+        <result column="param_key" property="paramKey"/>
+        <result column="param_label" property="paramLabel"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="enabled" property="enabled"/>
+        <result column="is_system" property="isSystem"/>
+        <result column="description" property="description"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id,
+        group_code,
+        param_key,
+        param_label,
+        sort_order,
+        enabled,
+        is_system,
+        description,
+        version,
+        created_at,
+        updated_at,
+        created_by,
+        updated_by
+    </sql>
+
+    <sql id="AdminFilterWhere">
+        <where>
+            <if test="groupCode != null and groupCode != ''">
+                AND group_code = #{groupCode}
+            </if>
+            <if test="enabled != null">
+                AND enabled = #{enabled}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    LOWER(param_key) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                    OR LOWER(param_label) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                    OR LOWER(COALESCE(description, '')) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                )
+            </if>
+        </where>
+    </sql>
+
+    <select id="findEnabledByGroupCodes" resultMap="SysParamRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_params
+        WHERE enabled = TRUE
+          AND group_code IN
+        <foreach collection="groupCodes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+        ORDER BY group_code ASC, sort_order ASC, id ASC
+    </select>
+
+    <select id="findById" resultMap="SysParamRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_params
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByGroupAndKey" resultMap="SysParamRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_params
+        WHERE group_code = #{groupCode}
+          AND param_key = #{paramKey}
+    </select>
+
+    <select id="findAdminList" resultMap="SysParamRecordResultMap">
+        SELECT
+            <include refid="BaseColumns"/>
+        FROM sys_params
+        <include refid="AdminFilterWhere"/>
+        ORDER BY group_code ASC, sort_order ASC, id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAdminList" resultType="long">
+        SELECT COUNT(*)
+        FROM sys_params
+        <include refid="AdminFilterWhere"/>
+    </select>
+
+    <select id="findAllGroupCodes" resultType="java.lang.String">
+        SELECT DISTINCT group_code
+        FROM sys_params
+        ORDER BY group_code ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_params (
+            group_code,
+            param_key,
+            param_label,
+            sort_order,
+            enabled,
+            is_system,
+            description,
+            version,
+            created_by,
+            updated_by
+        ) VALUES (
+            #{groupCode},
+            #{paramKey},
+            #{paramLabel},
+            #{sortOrder},
+            TRUE,
+            FALSE,
+            #{description},
+            0,
+            #{createdBy},
+            #{updatedBy}
+        )
+    </insert>
+
+    <update id="updateWithVersion">
+        UPDATE sys_params
+        SET group_code = #{groupCode},
+            param_key = #{paramKey},
+            param_label = #{paramLabel},
+            sort_order = #{sortOrder},
+            description = #{description},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="updateStatusWithVersion">
+        UPDATE sys_params
+        SET enabled = #{enabled},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <delete id="deleteNonSystemById">
+        DELETE FROM sys_params
+        WHERE id = #{id}
+          AND is_system = FALSE
+    </delete>
+
+</mapper>

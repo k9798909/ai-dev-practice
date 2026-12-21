@@ -15,12 +15,14 @@ import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useAuthStore } from '@/stores/auth'
+import { useMetadataStore } from '@/stores/metadata'
 import { formatDateTime } from '@/utils/date'
 import UserCreateDialog from './UserCreateDialog.vue'
 import UserResetPasswordDialog from './UserResetPasswordDialog.vue'
 import UserRolesDialog from './UserRolesDialog.vue'
 
 const authStore = useAuthStore()
+const metadataStore = useMetadataStore()
 
 const filters = reactive({
   keyword: '',
@@ -163,6 +165,7 @@ function handlePasswordReset(): void {
 onMounted(() => {
   void loadRoles()
   void loadUsers()
+  void metadataStore.fetchParamGroups(['user_status']).catch(() => {})
 })
 </script>
 
@@ -256,6 +259,8 @@ onMounted(() => {
         <el-table-column label="狀態" width="108" align="center">
           <template #default="{ row }">
             <StatusTag
+              group="user_status"
+              :status="row.status"
               :label="USER_STATUS_META[row.status as UserStatus]?.label ?? row.status"
               :type="USER_STATUS_META[row.status as UserStatus]?.tagType ?? 'info'"
             />

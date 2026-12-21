@@ -1,67 +1,36 @@
 <script setup lang="ts">
 import { Lock, Refresh, SwitchButton, Unlock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { PERMISSION_CODES } from '@/api/types'
 import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useAuthStore } from '@/stores/auth'
+import { useMetadataStore } from '@/stores/metadata'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const metadataStore = useMetadataStore()
 
-const ROLE_LABELS: Record<string, string> = {
-  IT_ADMIN: '資訊系統管理員',
-  HR_MANAGER: '人資主管',
-  HR_STAFF: '人資專員',
-  MANAGER: '各級主管',
-  EMPLOYEE: '一般員工',
-}
-
-const CAPABILITY_ITEMS = [
-  {
-    code: PERMISSION_CODES.EMPLOYEE_SELF,
-    title: '員工自助檢視',
-    description: '查詢本人基本資料與在職狀態',
-  },
-  {
-    code: PERMISSION_CODES.EMPLOYEE_DEPT,
-    title: '主管組織檢視',
-    description: '查詢管轄組織節點與子單位員工資料',
-  },
-  {
-    code: PERMISSION_CODES.EMPLOYEE_READ,
-    title: '全公司員工查詢',
-    description: '唯讀檢視全公司員工主檔與通訊資料',
-  },
-  {
-    code: PERMISSION_CODES.EMPLOYEE_WRITE,
-    title: '全公司員工維護',
-    description: '新增、編輯全公司員工主檔與變更在職狀態',
-  },
-  {
-    code: PERMISSION_CODES.DEPARTMENT_READ,
-    title: '組織架構查詢',
-    description: '檢視全公司組織架構（含已停用部門選項）',
-  },
-  {
-    code: PERMISSION_CODES.DEPARTMENT_MANAGE,
-    title: '組織部門管理',
-    description: '維護公司→處→組架構與指派部門主管',
-  },
-  {
-    code: PERMISSION_CODES.SYSTEM_ADMIN,
-    title: '系統與權限管理',
-    description: '管理帳號啟停、角色配置與系統安全設定',
-  },
-] as const
+const capabilityItems = computed(() =>
+  metadataStore.permissions.map((perm) => ({
+    code: perm.code,
+    title: perm.name,
+    description: perm.description ?? '',
+  })),
+)
 
 function formatRoleLabel(roleCode: string): string {
-  const name = ROLE_LABELS[roleCode]
-  return name ? `${roleCode}（${name}）` : roleCode
+  return metadataStore.getRoleLabel(roleCode)
 }
+
+onMounted(() => {
+  void metadataStore.fetchAuthMetadata().catch(() => {
+    // 錯誤已由全域攔截器提示；此處吞掉未處理的 Rejection 以保持元件穩定渲染
+  })
+})
 
 const { execute: handleRefreshIdentity, loading: refreshing } = useAsyncAction(async () => {
   const latestUser = await authStore.fetchMe()
@@ -69,6 +38,7 @@ const { execute: handleRefreshIdentity, loading: refreshing } = useAsyncAction(a
     await router.replace({ name: 'login' })
     return
   }
+  await metadataStore.fetchAuthMetadata(true)
   ElMessage.success('已完成即時身分與權限同步')
 })
 
@@ -176,7 +146,7 @@ const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () =
 
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <div
-          v-for="item in CAPABILITY_ITEMS"
+          v-for="item in capabilityItems"
           :key="item.code"
           :data-testid="`permission-card-${item.code}`"
           class="sh-capability-card"

@@ -134,3 +134,10 @@ erDiagram
 | `staffhub-frontend/src/components/layout/AppLayout.vue`、`common/PageContainer.vue`、`common/StatusTag.vue`、`common/PermissionGuard.vue`、`common/ThemeToggleButton.vue` | 風格 A 企業後台主框架（權限側邊欄、麵包屑、主題切換）、標準頁框、業務狀態徽章與語意化權限顯隱元件 | 所有登入後業務頁面（避免重寫版型與 Tailwind class 接龍，詳見 `ADR-005`） |
 | `staffhub-frontend/src/router/redirect.ts`（`sanitizeRedirectPath`） | 驗證站內安全重導向路徑，阻擋外站 URL 與 `/login` 迴圈 | 登入導回與 401 未授權跳轉 |
 | `staffhub-frontend/src/utils/date.ts`（`formatDate`、`formatDateTime`） | 封裝 `dayjs` 統一日期與時間顯示格式（對齊 `ADR-004` `Asia/Taipei`） | 全前端日期／時間顯示（禁止引入 `moment.js`） |
+| `staffhub-frontend/src/api/params.ts`、`src/stores/metadata.ts`（`useMetadataStore`） | 統一取得並快取 `/api/auth/metadata`（角色／權限中文）與 `/api/params?groups=...`（系統字典選項），支援登出／401 自動 `reset()` | 所有頁面顯示角色名稱、狀態標籤（`StatusTag` 傳 `group` prop）與業務下拉選項 |
+
+### 系統參數與 Metadata 使用規則（`Spec-005`）
+1. **單一資料來源**：角色與權限中文說明一律透過 `GET /api/auth/metadata` 同步自 `roles`／`permissions` 表，**嚴禁**在 `sys_params` 複製一份，也禁止在前端頁面新寫硬編碼 `ROLE_LABELS`。
+2. **新增業務下拉／狀態字典**：新功能若需要可維護的下拉選項或顯示名稱，一律於 Flyway Migration 預置 `sys_params`（核心狀態碼標記 `is_system = TRUE`），前端透過 `useMetadataStore().fetchParamGroups([...])` 讀取，並保留合理 fallback。
+3. **快取一致性**：後台 `/admin/params` 異動後自動重刷對應群組快取；使用者登出或 401 失效時由 `authStore` 同步呼叫 `useMetadataStore().reset()`，避免跨帳號殘留快取。
+4. **API 路徑慣例**：`client.ts` 未設 `baseURL: '/api'`，所有前端 `api/*.ts` 呼叫一律以完整 `/api/...` 開頭以利 Vite dev proxy 正確轉發。
