@@ -21,8 +21,9 @@ import java.util.List;
  *
  * <p>依 Spec-002 安全規範，測試帳號與密碼嚴禁寫入正式 Flyway Migration SQL；
  * 本元件僅在 {@code dev} 環境啟動時以冪等方式建立 {@code it-admin}／{@code boss}／{@code hr-manager}／
- * {@code hr-staff}／{@code manager}／{@code employee} 六組開發測試帳號，若帳號已存在則跳過且不覆寫，
+ * {@code hr-staff}／{@code manager}／{@code employee}／{@code super} 七組開發測試帳號，若帳號已存在則跳過且不覆寫，
  * 並嚴禁於日誌輸出任何明文密碼。
+ * {@code super} 僅供本機開發測試使用，藉由疊加既有角色（不改動正式 RBAC 角色字典）取得全部 7 個權限碼。
  */
 @Slf4j
 @Component
@@ -36,7 +37,8 @@ public class DevDataSeeder implements ApplicationRunner {
             new SeedAccount("hr-manager", List.of("HR_MANAGER", "MANAGER", "EMPLOYEE")),
             new SeedAccount("hr-staff", List.of("HR_STAFF", "EMPLOYEE")),
             new SeedAccount("manager", List.of("MANAGER", "EMPLOYEE")),
-            new SeedAccount("employee", List.of("EMPLOYEE")));
+            new SeedAccount("employee", List.of("EMPLOYEE")),
+            new SeedAccount("super", List.of("IT_ADMIN", "HR_MANAGER", "MANAGER", "EMPLOYEE")));
 
     private final UserMapper userMapper;
     private final RoleMapper roleMapper;
