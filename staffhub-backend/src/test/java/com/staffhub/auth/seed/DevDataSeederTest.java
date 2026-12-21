@@ -31,8 +31,8 @@ import static org.mockito.Mockito.when;
 /**
  * {@link DevDataSeeder} 單元測試。
  *
- * <p>驗證本機開發環境種子初始化器能冪等建立 6 組預設帳號（{@code it-admin}／{@code boss}／{@code hr-manager}／
- * {@code hr-staff}／{@code manager}／{@code employee}）與對應角色關聯，重複啟動時不會重複寫入資料。
+ * <p>驗證本機開發環境種子初始化器能冪等建立 7 組預設帳號（{@code it-admin}／{@code boss}／{@code hr-manager}／
+ * {@code hr-staff}／{@code manager}／{@code employee}／{@code super}）與對應角色關聯，重複啟動時不會重複寫入資料。
  */
 @DisplayName("DevDataSeeder 開發環境種子資料單元測試")
 class DevDataSeederTest {
@@ -57,8 +57,8 @@ class DevDataSeederTest {
      * 第二次因帳號已存在而完全跳過（符合冪等性要求）。
      */
     @Test
-    @DisplayName("重複執行時僅建立一次 6 組預設開發帳號並維持冪等")
-    void run_createsSixDefaultAccountsWhenAbsentAndSkipsWhenAlreadyPresent() {
+    @DisplayName("重複執行時僅建立一次 7 組預設開發帳號並維持冪等")
+    void run_createsSevenDefaultAccountsWhenAbsentAndSkipsWhenAlreadyPresent() {
         Map<String, UserRecord> storedUsers = new HashMap<>();
         Map<String, Long> roleIds = Map.of(
                 "IT_ADMIN", 1L,
@@ -95,8 +95,8 @@ class DevDataSeederTest {
         // 第二次執行應保持冪等，不得重複寫入帳號或角色關聯
         seeder.run(new DefaultApplicationArguments());
 
-        verify(userMapper, times(6)).insertUser(any(UserRecord.class));
-        verify(userMapper, times(12)).insertUserRole(anyLong(), anyLong());
+        verify(userMapper, times(7)).insertUser(any(UserRecord.class));
+        verify(userMapper, times(16)).insertUserRole(anyLong(), anyLong());
         verify(userMapper, times(1))
                 .insertUser(argThat(u -> "it-admin".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
         verify(userMapper, times(1))
@@ -109,6 +109,8 @@ class DevDataSeederTest {
                 .insertUser(argThat(u -> "manager".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
         verify(userMapper, times(1))
                 .insertUser(argThat(u -> "employee".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+        verify(userMapper, times(1))
+                .insertUser(argThat(u -> "super".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
     }
 
     /**
