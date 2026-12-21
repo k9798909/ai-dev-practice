@@ -44,11 +44,11 @@
 
 ## 四、核心功能模組清單（垂直切片規劃）
 - [x] `Spec-001` 後端核心基礎設施（Spring Session JDBC、Security + SPA CSRF、統一 `ApiResponse`、TraceId、Spotless）
-- [x] `Spec-002` Flyway 導入 ＋ 認證登入／登出與 RBAC 權限基底（`V1` 收編 Session 表、`V2` 帳號與 RBAC 表；含 `CsrfCookieFilter` 與 Vue 3 前端認證頁）
+- [x] `Spec-002` 認證登入／登出、系統帳號管理與 RBAC 職責分離（`V1`、`V2`、`V5`：5 角色 × 7 權限碼，含 `IT_ADMIN`／`HR_STAFF`／`HR_MANAGER` 與前端認證／管理頁）
 - [x] `Spec-003` 組織部門樹（公司 → 處 → 組）與多主管指派管理（`V3` 組織表、`V4` 補齊多主管關聯表）
-- [x] `Spec-004` 員工主檔管理 ＋ 階層資料範圍防越權查詢（`V4` 員工主檔表，整合員工／主管／HR／ADMIN 權限驗收，PR #12 已合併 `master`）
-- [x] `Spec-005` 系統帳號開通、啟停、重設密碼與 RBAC 角色權限管理
-- [x] `Spec-006` RBAC 角色重構與職責分離（`V5`：5 角色 × 7 權限碼，`IT_ADMIN`／`HR_STAFF`／`HR_MANAGER`）
+- [x] `Spec-004` 員工主檔管理 ＋ 階層資料範圍防越權查詢（`V4` 員工主檔表，整合員工／主管／HR 權限驗收）
+- [x] `Spec-005` 系統參數字典與 Metadata 同步（`V6` `sys_params`、`/api/auth/metadata`、`/admin/params`）
+- [x] `Spec-006` 動態選單樹（`V7` `sys_menus`、權限碼驅動側邊欄與 `/admin/menus`）
 
 ---
 

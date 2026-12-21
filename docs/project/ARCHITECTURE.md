@@ -125,7 +125,7 @@ erDiagram
 | `com.staffhub.common.exception.BusinessException`、`ResourceNotFoundException` | 業務規則拒絕（`"03"`）與查無資料（`"01"`）標準例外 | Service 層業務防呆，由 `GlobalExceptionHandler` 統一轉成 `HTTP 200` 信封 |
 | `com.staffhub.common.exception.GlobalExceptionHandler` | 全域例外攔截與 500 脫敏輸出 | 自動攔截業務例外、`@Valid` 參數錯誤、403、404 與未預期例外 |
 | `com.staffhub.common.web.TraceIdContext`、`TraceIdFilter` | 請求追蹤碼（`X-Trace-Id`）白名單驗證、SLF4J MDC 綁定與清理 | 全請求追蹤、日誌關聯與 `ApiResponse` 自動帶入 `traceId` |
-| `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 5 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
+| `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 7 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
 | `com.staffhub.auth.service.SessionTerminationService` | 透過 Spring Session `FindByIndexNameSessionRepository` 依帳號強制清除所有活躍 Session | 員工離職、停權或強制踢除跨裝置／多機 Session（禁手寫 SQL 刪 `SPRING_SESSION`） |
 | `staffhub-frontend/src/api/client.ts`（`apiClient`、`httpClient`、`ApiClientError`、`registerErrorNotifier`、`registerUnauthorizedHandler`） | 共用 Axios 實例：自動帶 Cookie 憑證、SPA CSRF 自動讀取／握手、五欄位信封解包、401 攔截與全域錯誤 Toast 通知（支援 `silentError`） | 全前端所有 API 呼叫（禁止元件或 Store 直接使用裸 `axios`／`fetch`） |
 | `staffhub-frontend/src/composables/useFormAction.ts`（`useFormAction`、`useAsyncAction`） | 統一管理非同步 `loading`、後端 `"02"` 欄位驗證錯誤自動映射至 `fieldErrors` 與錯誤摘要狀態 | 所有前端表單提交與非同步按鈕操作（禁止每頁重複手寫 `try/catch` 與欄位錯誤迴圈） |
