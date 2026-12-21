@@ -1,6 +1,6 @@
 # Spec-005：系統參數維護（字典表）與角色／權限 Metadata 同步
 
-- **狀態**：已完成實作與獨立審查（分支 `feat/005-system-params`，待開 PR 合併）
+- **狀態**：已合併 `master`（PR #16，`3a5aea6`）
 - **對應分支**：`feat/005-system-params`
 - **風險分級**：**Tier 1（標準）**（涉及系統設定管理端點，需嚴格把關 `system:admin` 授權與 `is_system` 防誤刪）
 - **相關 ADR**：[ADR-002](../docs/project/adr/002-authentication-session-jdbc.md)、[ADR-003](../docs/project/adr/003-api-response-format.md)、[ADR-004](../docs/project/adr/004-db-schema-and-migration.md)、[ADR-005](../docs/project/adr/005-frontend-ui-and-error-handling.md)
