@@ -18,9 +18,19 @@ public final class PermissionCodes {
     public static final String EMPLOYEE_DEPT = "employee:dept";
 
     /**
-     * 員工管理：查詢全公司與新增／編輯員工主檔。
+     * 員工查詢：檢視全公司員工主檔（唯讀）。
      */
-    public static final String EMPLOYEE_MANAGE = "employee:manage";
+    public static final String EMPLOYEE_READ = "employee:read";
+
+    /**
+     * 員工維護：新增／編輯全公司員工主檔與在職狀態變更（含離職／復職）。
+     */
+    public static final String EMPLOYEE_WRITE = "employee:write";
+
+    /**
+     * 組織查詢：檢視全公司組織架構（含已停用部門選項）。
+     */
+    public static final String DEPARTMENT_READ = "department:read";
 
     /**
      * 組織管理：維護公司→處→組階層結構與指派主管。

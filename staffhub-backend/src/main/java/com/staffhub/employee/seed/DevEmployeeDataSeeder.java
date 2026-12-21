@@ -26,8 +26,9 @@ import java.util.Optional;
 /**
  * 本機開發環境專屬（{@code dev} Profile）範例員工與多主管指派種子初始化器（對應 Spec-004 AC-7）。
  *
- * <p>冪等建立範例員工並綁定既有開發帳號（{@code admin}／{@code hr}／{@code manager}／{@code employee}），
- * 同時示範總公司正／副老闆、人資處處長、研發處組長等多主管指派關係。
+ * <p>冪等建立範例員工並綁定既有開發帳號（{@code boss}／{@code hr-manager}／{@code hr-staff}／{@code it-admin}／
+ * {@code manager}／{@code employee}），同時示範總公司正／副老闆、人資處處長、研發處組長等多主管指派關係。
+ * 資訊系統管理員（{@code it-admin}）與人資專員（{@code hr-staff}）不掛載任何組織主管，落實職責分離。
  */
 @Slf4j
 @Component
@@ -60,9 +61,9 @@ public class DevEmployeeDataSeeder implements ApplicationRunner {
 
         int createdEmployees = 0;
 
-        SeedEmployee adminEmp = seedEmployeeIfAbsent(
-                "EMP-20260101-0001", "admin", hq.get().getId(), "林志豪", "ceo@staffhub.local", "02-2345-1001", "老闆", LocalDate.of(2024, 1, 2));
-        if (adminEmp.created()) {
+        SeedEmployee bossEmp = seedEmployeeIfAbsent(
+                "EMP-20260101-0001", "boss", hq.get().getId(), "林志豪", "ceo@staffhub.local", "02-2345-1001", "老闆", LocalDate.of(2024, 1, 2));
+        if (bossEmp.created()) {
             createdEmployees++;
         }
 
@@ -72,9 +73,9 @@ public class DevEmployeeDataSeeder implements ApplicationRunner {
             createdEmployees++;
         }
 
-        SeedEmployee hrEmp = seedEmployeeIfAbsent(
-                "EMP-20260101-0003", "hr", hrDiv.get().getId(), "王雅婷", "hr@staffhub.local", "02-2345-2001", "處長", LocalDate.of(2024, 3, 15));
-        if (hrEmp.created()) {
+        SeedEmployee hrManagerEmp = seedEmployeeIfAbsent(
+                "EMP-20260101-0003", "hr-manager", hrDiv.get().getId(), "王雅婷", "hr@staffhub.local", "02-2345-2001", "處長", LocalDate.of(2024, 3, 15));
+        if (hrManagerEmp.created()) {
             createdEmployees++;
         }
 
@@ -90,14 +91,26 @@ public class DevEmployeeDataSeeder implements ApplicationRunner {
             createdEmployees++;
         }
 
+        SeedEmployee hrStaffEmp = seedEmployeeIfAbsent(
+                "EMP-20260101-0006", "hr-staff", hrDiv.get().getId(), "周怡君", "hr.staff@staffhub.local", "02-2345-2002", "人資專員", LocalDate.of(2025, 2, 1));
+        if (hrStaffEmp.created()) {
+            createdEmployees++;
+        }
+
+        SeedEmployee itAdminEmp = seedEmployeeIfAbsent(
+                "EMP-20260101-0007", "it-admin", hq.get().getId(), "吳承翰", "it.admin@staffhub.local", "02-2345-1003", "資訊系統管理員", LocalDate.of(2024, 4, 1));
+        if (itAdminEmp.created()) {
+            createdEmployees++;
+        }
+
         int createdManagers = 0;
-        if (seedManagerIfAbsent(hq.get().getId(), adminEmp.employee().getId(), ManagerType.PRIMARY)) {
+        if (seedManagerIfAbsent(hq.get().getId(), bossEmp.employee().getId(), ManagerType.PRIMARY)) {
             createdManagers++;
         }
         if (seedManagerIfAbsent(hq.get().getId(), vpEmp.employee().getId(), ManagerType.DEPUTY)) {
             createdManagers++;
         }
-        if (seedManagerIfAbsent(hrDiv.get().getId(), hrEmp.employee().getId(), ManagerType.PRIMARY)) {
+        if (seedManagerIfAbsent(hrDiv.get().getId(), hrManagerEmp.employee().getId(), ManagerType.PRIMARY)) {
             createdManagers++;
         }
         if (seedManagerIfAbsent(rdBe.get().getId(), managerEmp.employee().getId(), ManagerType.PRIMARY)) {

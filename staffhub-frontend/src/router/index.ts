@@ -72,7 +72,7 @@ export const routes: RouteRecordRaw[] = [
         component: EmployeeListView,
         meta: {
           requiresAuth: true,
-          requiredAnyPermissions: [PERMISSION_CODES.EMPLOYEE_MANAGE, PERMISSION_CODES.EMPLOYEE_DEPT],
+          requiredAnyPermissions: [PERMISSION_CODES.EMPLOYEE_READ, PERMISSION_CODES.EMPLOYEE_DEPT],
           title: '員工管理 - StaffHub',
         },
       },

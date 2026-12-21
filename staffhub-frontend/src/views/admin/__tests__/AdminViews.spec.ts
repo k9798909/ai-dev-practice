@@ -34,16 +34,10 @@ const MOCK_ROLES: RoleWithPermissions[] = [
   },
   {
     id: 4,
-    code: 'ADMIN',
-    name: '系統管理員',
-    description: '系統管理員',
-    permissionCodes: [
-      PERMISSION_CODES.EMPLOYEE_SELF,
-      PERMISSION_CODES.EMPLOYEE_DEPT,
-      PERMISSION_CODES.EMPLOYEE_MANAGE,
-      PERMISSION_CODES.DEPARTMENT_MANAGE,
-      PERMISSION_CODES.SYSTEM_ADMIN,
-    ],
+    code: 'IT_ADMIN',
+    name: '資訊系統管理員',
+    description: '資訊系統管理員',
+    permissionCodes: [PERMISSION_CODES.EMPLOYEE_SELF, PERMISSION_CODES.SYSTEM_ADMIN],
     updatedAt: '2026-12-20T10:00:00',
   },
 ]
@@ -51,17 +45,19 @@ const MOCK_ROLES: RoleWithPermissions[] = [
 const MOCK_PERMISSIONS: PermissionItem[] = [
   { id: 1, code: PERMISSION_CODES.EMPLOYEE_SELF, name: '員工自助查詢', module: 'employee' },
   { id: 2, code: PERMISSION_CODES.EMPLOYEE_DEPT, name: '主管檢視管轄員工', module: 'employee' },
-  { id: 3, code: PERMISSION_CODES.EMPLOYEE_MANAGE, name: '全公司員工主檔管理', module: 'employee' },
-  { id: 4, code: PERMISSION_CODES.DEPARTMENT_MANAGE, name: '組織部門與主管管理', module: 'department' },
-  { id: 5, code: PERMISSION_CODES.SYSTEM_ADMIN, name: '系統帳號與權限管理', module: 'auth' },
+  { id: 3, code: PERMISSION_CODES.EMPLOYEE_READ, name: '全公司員工主檔查詢', module: 'employee' },
+  { id: 4, code: PERMISSION_CODES.EMPLOYEE_WRITE, name: '全公司員工主檔維護', module: 'employee' },
+  { id: 5, code: PERMISSION_CODES.DEPARTMENT_READ, name: '組織部門架構查詢', module: 'department' },
+  { id: 6, code: PERMISSION_CODES.DEPARTMENT_MANAGE, name: '組織部門與主管管理', module: 'department' },
+  { id: 7, code: PERMISSION_CODES.SYSTEM_ADMIN, name: '系統帳號與權限管理', module: 'auth' },
 ]
 
 const MOCK_USERS: AdminUserListItem[] = [
   {
     id: 1,
-    username: 'admin',
+    username: 'it-admin',
     status: 'ACTIVE',
-    roles: ['ADMIN'],
+    roles: ['IT_ADMIN'],
     employee: null,
     lastLoginAt: '2026-12-20T09:00:00',
     version: 0,
@@ -92,10 +88,10 @@ function setupAdminPinia() {
   const authStore = useAuthStore(pinia)
   authStore.user = {
     id: 1,
-    username: 'admin',
+    username: 'it-admin',
     status: 'ACTIVE',
-    roles: ['ADMIN'],
-    permissions: [PERMISSION_CODES.SYSTEM_ADMIN],
+    roles: ['IT_ADMIN'],
+    permissions: [PERMISSION_CODES.EMPLOYEE_SELF, PERMISSION_CODES.SYSTEM_ADMIN],
   }
   authStore.initialized = true
   return pinia
@@ -130,7 +126,7 @@ describe('Spec-005 系統帳號與角色權限管理頁面', () => {
     await flushPromises()
 
     expect(listUsersSpy).toHaveBeenCalledTimes(1)
-    expect(wrapper.text()).toContain('admin')
+    expect(wrapper.text()).toContain('it-admin')
     expect(wrapper.text()).toContain('wang.ming')
     expect(wrapper.text()).toContain('王大明')
 
@@ -150,7 +146,7 @@ describe('Spec-005 系統帳號與角色權限管理頁面', () => {
     wrapper.unmount()
   })
 
-  it('RolePermissionView 應以左右主從＋模組分組呈現，鎖定 ADMIN 的 system:admin，並支援切換角色與儲存權限', async () => {
+  it('RolePermissionView 應以左右主從＋模組分組呈現，鎖定 IT_ADMIN 的 system:admin，並支援切換角色與儲存權限', async () => {
     vi.spyOn(adminApi, 'listRoles').mockResolvedValue(
       MOCK_ROLES.map((r) => ({ ...r, permissionCodes: [...r.permissionCodes] })),
     )
@@ -170,11 +166,11 @@ describe('Spec-005 系統帳號與角色權限管理頁面', () => {
     })
     await flushPromises()
 
-    // 切換左側角色至 ADMIN，確認 system:admin checkbox 必為 disabled（防系統鎖死）
-    await wrapper.get('[data-testid="role-item-ADMIN"]').trigger('click')
+    // 切換左側角色至 IT_ADMIN，確認 system:admin checkbox 必為 disabled（防系統鎖死）
+    await wrapper.get('[data-testid="role-item-IT_ADMIN"]').trigger('click')
     await flushPromises()
     const adminSystemAdminInput = wrapper
-      .get('[data-testid="perm-ADMIN-system:admin"]')
+      .get('[data-testid="perm-IT_ADMIN-system:admin"]')
       .find('input[type="checkbox"]')
     expect(adminSystemAdminInput.attributes('disabled')).toBeDefined()
 

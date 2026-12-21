@@ -19,7 +19,7 @@ import java.util.Objects;
  *
  * <p>本物件會隨 {@code SecurityContext} 序列化存入 PostgreSQL {@code SPRING_SESSION_ATTRIBUTES}，因此固定宣告
  * {@code serialVersionUID}，並透過 {@link #eraseCredentials()} 在認證完成後立即清除記憶體中的密碼雜湊，避免雜湊殘留於 Session。
- * 授權集合同時載入功能權限碼（如 {@code employee:manage}）與 {@code ROLE_<角色代碼>}（如 {@code ROLE_ADMIN}），
+ * 授權集合同時載入功能權限碼（如 {@code employee:read}）與 {@code ROLE_<角色代碼>}（如 {@code ROLE_IT_ADMIN}），
  * 兼顧新式 {@code hasAuthority(...)} 與相容既有 {@code hasRole(...)} 檢查。
  */
 public final class StaffHubUserPrincipal implements UserDetails, CredentialsContainer, Serializable {
@@ -52,8 +52,8 @@ public final class StaffHubUserPrincipal implements UserDetails, CredentialsCont
      * @param username    登入帳號名稱
      * @param password    BCrypt 密碼雜湊值（認證完成後將由 {@link #eraseCredentials()} 清除）
      * @param status      帳號狀態
-     * @param roles       角色代碼清單（如 {@code ADMIN}、{@code HR}）
-     * @param permissions 功能權限碼清單（如 {@code employee:manage}）
+     * @param roles       角色代碼清單（如 {@code IT_ADMIN}、{@code HR_MANAGER}）
+     * @param permissions 功能權限碼清單（如 {@code employee:read}）
      */
     public StaffHubUserPrincipal(
             Long userId,

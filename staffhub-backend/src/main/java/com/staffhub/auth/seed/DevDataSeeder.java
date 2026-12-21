@@ -20,8 +20,9 @@ import java.util.List;
  * 本機開發環境專屬（{@code dev} Profile）測試帳號種子初始化器。
  *
  * <p>依 Spec-002 安全規範，測試帳號與密碼嚴禁寫入正式 Flyway Migration SQL；
- * 本元件僅在 {@code dev} 環境啟動時以冪等方式建立 {@code admin}／{@code hr}／{@code manager}／{@code employee}
- * 四組開發測試帳號，若帳號已存在則跳過且不覆寫，並嚴禁於日誌輸出任何明文密碼。
+ * 本元件僅在 {@code dev} 環境啟動時以冪等方式建立 {@code it-admin}／{@code boss}／{@code hr-manager}／
+ * {@code hr-staff}／{@code manager}／{@code employee} 六組開發測試帳號，若帳號已存在則跳過且不覆寫，
+ * 並嚴禁於日誌輸出任何明文密碼。
  */
 @Slf4j
 @Component
@@ -30,10 +31,12 @@ import java.util.List;
 public class DevDataSeeder implements ApplicationRunner {
 
     private static final List<SeedAccount> DEFAULT_ACCOUNTS = List.of(
-            new SeedAccount("admin", "ADMIN"),
-            new SeedAccount("hr", "HR"),
-            new SeedAccount("manager", "MANAGER"),
-            new SeedAccount("employee", "EMPLOYEE"));
+            new SeedAccount("it-admin", List.of("IT_ADMIN", "EMPLOYEE")),
+            new SeedAccount("boss", List.of("MANAGER", "EMPLOYEE")),
+            new SeedAccount("hr-manager", List.of("HR_MANAGER", "MANAGER", "EMPLOYEE")),
+            new SeedAccount("hr-staff", List.of("HR_STAFF", "EMPLOYEE")),
+            new SeedAccount("manager", List.of("MANAGER", "EMPLOYEE")),
+            new SeedAccount("employee", List.of("EMPLOYEE")));
 
     private final UserMapper userMapper;
     private final RoleMapper roleMapper;
@@ -60,7 +63,7 @@ public class DevDataSeeder implements ApplicationRunner {
         }
         int createdCount = 0;
         for (SeedAccount account : DEFAULT_ACCOUNTS) {
-            if (seedAccountIfAbsent(account.username(), account.roleCode())) {
+            if (seedAccountIfAbsent(account.username(), account.roleCodes())) {
                 createdCount++;
             }
         }
@@ -71,14 +74,17 @@ public class DevDataSeeder implements ApplicationRunner {
         }
     }
 
-    private boolean seedAccountIfAbsent(String username, String roleCode) {
+    private boolean seedAccountIfAbsent(String username, List<String> roleCodes) {
         if (userMapper.findByUsername(username).isPresent()) {
             return false;
         }
-        // 無物理外鍵護欄：寫入 user_roles 前先確認對應角色父紀錄存在
-        Long roleId = roleMapper
-                .findIdByCode(roleCode)
-                .orElseThrow(() -> new IllegalStateException("Missing required initial role in database: " + roleCode));
+        // 無物理外鍵護欄：寫入 user_roles 前先確認對應角色父紀錄皆存在
+        List<Long> roleIds = roleCodes.stream()
+                .map(roleCode -> roleMapper
+                        .findIdByCode(roleCode)
+                        .orElseThrow(
+                                () -> new IllegalStateException("Missing required initial role in database: " + roleCode)))
+                .toList();
 
         String passwordHash = passwordEncoder.encode(defaultPassword);
         UserRecord newUser = UserRecord.builder()
@@ -90,10 +96,12 @@ public class DevDataSeeder implements ApplicationRunner {
         UserRecord createdUser = userMapper
                 .findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("Failed to load newly seeded user: " + username));
-        userMapper.insertUserRole(createdUser.getId(), roleId);
+        for (Long roleId : roleIds) {
+            userMapper.insertUserRole(createdUser.getId(), roleId);
+        }
         return true;
     }
 
-    private record SeedAccount(String username, String roleCode) {
+    private record SeedAccount(String username, List<String> roleCodes) {
     }
 }

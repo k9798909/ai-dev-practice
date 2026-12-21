@@ -115,9 +115,9 @@ class AdminUsersAndRbacIntegrationTest {
         HttpResponse<String> unauthRoles = sendGet("/api/admin/roles", null);
         ApiEnvelopeAssertions.assertEnvelope(unauthRoles, 401, ApiStatus.UNAUTHORIZED);
 
-        // 非管理員（HR）登入後存取管理端點應回 403
+        // 非管理員（HR_STAFF / HR_MANAGER）登入後存取管理端點應回 403
         String hrPass = UUID.randomUUID().toString();
-        UserRecord hrUser = createTestUser("hr_" + shortSuffix(), hrPass, UserStatus.ACTIVE, List.of("HR"));
+        UserRecord hrUser = createTestUser("hr_" + shortSuffix(), hrPass, UserStatus.ACTIVE, List.of("HR_MANAGER"));
         SessionContext hrSession = login(hrUser.getUsername(), hrPass);
 
         HttpResponse<String> forbiddenUsers = sendGet("/api/admin/users", hrSession);
@@ -131,7 +131,7 @@ class AdminUsersAndRbacIntegrationTest {
     @DisplayName("AC-2：system:admin 開通帳號並綁定員工、無 passwordHash 外洩、拒絕大寫帳號與重複綁定")
     void ac2_createUserBindEmployeeAndValidateRules() throws Exception {
         String adminPass = UUID.randomUUID().toString();
-        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("ADMIN"));
+        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("IT_ADMIN"));
         SessionContext adminSession = login(admin.getUsername(), adminPass);
 
         Long deptId = insertTestDepartment("D" + shortSuffix(), "資訊處");
@@ -216,7 +216,7 @@ class AdminUsersAndRbacIntegrationTest {
     @DisplayName("AC-3：管理員停用與鎖定帳號後立即踢除活躍 Session 且拒絕重新登入，重新啟用後恢復")
     void ac3_disableAndLockInvalidatesActiveSessionImmediately() throws Exception {
         String adminPass = UUID.randomUUID().toString();
-        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("ADMIN"));
+        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("IT_ADMIN"));
         SessionContext adminSession = login(admin.getUsername(), adminPass);
 
         String targetPass = UUID.randomUUID().toString();
@@ -268,7 +268,7 @@ class AdminUsersAndRbacIntegrationTest {
     @DisplayName("AC-4：重設密碼後立即踢除舊 Session，舊密碼無法登入、新密碼可正常登入")
     void ac4_resetPasswordInvalidatesSessionAndUpdatesCredential() throws Exception {
         String adminPass = UUID.randomUUID().toString();
-        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("ADMIN"));
+        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("IT_ADMIN"));
         SessionContext adminSession = login(admin.getUsername(), adminPass);
 
         String oldPass = UUID.randomUUID().toString();
@@ -296,11 +296,11 @@ class AdminUsersAndRbacIntegrationTest {
     }
 
     @Test
-    @DisplayName("AC-5：禁止自停、禁止停用／拔除最後一位有效 ADMIN、禁止移除 ADMIN 的 system:admin 權限")
+    @DisplayName("AC-5：禁止自停、禁止停用／拔除最後一位有效 IT_ADMIN、禁止移除 IT_ADMIN 的 system:admin 權限")
     void ac5_preventSelfDisableAndLastAdminLockout() throws Exception {
-        // 確保測試執行期間僅有 1 位有效 ADMIN（若測試庫有殘留其他 ACTIVE ADMIN，此測試透過另一位建置前先驗證）
+        // 確保測試執行期間僅有 1 位有效 IT_ADMIN
         String adminPass = UUID.randomUUID().toString();
-        UserRecord soloAdmin = createTestUser("solo_admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("ADMIN"));
+        UserRecord soloAdmin = createTestUser("solo_admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("IT_ADMIN"));
         SessionContext adminSession = login(soloAdmin.getUsername(), adminPass);
 
         // 1. 禁止停用／鎖定自身
@@ -318,22 +318,22 @@ class AdminUsersAndRbacIntegrationTest {
                 adminSession);
         ApiEnvelopeAssertions.assertEnvelope(selfLock, 200, ApiStatus.BUSINESS_ERROR);
 
-        // 2. 明確斷言目前測試庫僅存 1 位有效 ADMIN，拔除其 ADMIN 角色必回 03（避免條件式靜默略過）
-        long activeAdmins = userMapper.countActiveUsersByRoleCode("ADMIN");
-        assertEquals(1L, activeAdmins, "測試庫於 AC-5 執行時應僅有 1 位有效 ADMIN");
+        // 2. 明確斷言目前測試庫僅存 1 位有效 IT_ADMIN，拔除其 IT_ADMIN 角色必回 03（避免條件式靜默略過）
+        long activeAdmins = userMapper.countActiveUsersByRoleCode("IT_ADMIN");
+        assertEquals(1L, activeAdmins, "測試庫於 AC-5 執行時應僅有 1 位有效 IT_ADMIN");
         HttpResponse<String> stripLastAdmin = sendJson(
                 "PUT",
                 "/api/admin/users/" + soloAdmin.getId() + "/roles",
-                Map.of("roleCodes", List.of("HR"), "version", 0),
+                Map.of("roleCodes", List.of("HR_STAFF"), "version", 0),
                 adminSession);
         ApiEnvelopeAssertions.assertEnvelope(stripLastAdmin, 200, ApiStatus.BUSINESS_ERROR);
 
-        // 3. 禁止移除 ADMIN 角色之 system:admin 權限碼
-        Long adminRoleId = roleMapper.findIdByCode("ADMIN").orElseThrow();
+        // 3. 禁止移除 IT_ADMIN 角色之 system:admin 權限碼
+        Long adminRoleId = roleMapper.findIdByCode("IT_ADMIN").orElseThrow();
         HttpResponse<String> stripSystemAdmin = sendJson(
                 "PUT",
                 "/api/admin/roles/" + adminRoleId + "/permissions",
-                Map.of("permissionCodes", List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_MANAGE)),
+                Map.of("permissionCodes", List.of(PermissionCodes.EMPLOYEE_SELF)),
                 adminSession);
         ApiEnvelopeAssertions.assertEnvelope(stripSystemAdmin, 200, ApiStatus.BUSINESS_ERROR);
     }
@@ -342,7 +342,7 @@ class AdminUsersAndRbacIntegrationTest {
     @DisplayName("AC-6：更新角色權限矩陣立即踢除持有該角色之活躍 Session，重新登入反映最新權限")
     void ac6_updateRolePermissionsInvalidatesSessionsAndReflectsOnRelogin() throws Exception {
         String adminPass = UUID.randomUUID().toString();
-        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("ADMIN"));
+        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("IT_ADMIN"));
         SessionContext adminSession = login(admin.getUsername(), adminPass);
 
         String managerPass = UUID.randomUUID().toString();
@@ -387,7 +387,7 @@ class AdminUsersAndRbacIntegrationTest {
     @DisplayName("AC-7：版本號過期時，狀態變更、角色指派與重設密碼皆因樂觀鎖衝突回 03")
     void ac7_optimisticLockRejectsStaleVersion() throws Exception {
         String adminPass = UUID.randomUUID().toString();
-        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("ADMIN"));
+        UserRecord admin = createTestUser("admin_" + shortSuffix(), adminPass, UserStatus.ACTIVE, List.of("IT_ADMIN"));
         SessionContext adminSession = login(admin.getUsername(), adminPass);
 
         String targetPass = UUID.randomUUID().toString();
@@ -476,16 +476,18 @@ class AdminUsersAndRbacIntegrationTest {
         List<String> defaults = switch (roleCode) {
             case "EMPLOYEE" -> List.of(PermissionCodes.EMPLOYEE_SELF);
             case "MANAGER" -> List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_DEPT);
-            case "HR" -> List.of(
+            case "HR_STAFF" -> List.of(
                     PermissionCodes.EMPLOYEE_SELF,
-                    PermissionCodes.EMPLOYEE_MANAGE,
+                    PermissionCodes.EMPLOYEE_READ,
+                    PermissionCodes.EMPLOYEE_WRITE,
+                    PermissionCodes.DEPARTMENT_READ);
+            case "HR_MANAGER" -> List.of(
+                    PermissionCodes.EMPLOYEE_SELF,
+                    PermissionCodes.EMPLOYEE_READ,
+                    PermissionCodes.EMPLOYEE_WRITE,
+                    PermissionCodes.DEPARTMENT_READ,
                     PermissionCodes.DEPARTMENT_MANAGE);
-            case "ADMIN" -> List.of(
-                    PermissionCodes.EMPLOYEE_SELF,
-                    PermissionCodes.EMPLOYEE_DEPT,
-                    PermissionCodes.EMPLOYEE_MANAGE,
-                    PermissionCodes.DEPARTMENT_MANAGE,
-                    PermissionCodes.SYSTEM_ADMIN);
+            case "IT_ADMIN" -> List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN);
             default -> List.of();
         };
         for (String permCode : defaults) {

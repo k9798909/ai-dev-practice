@@ -49,9 +49,15 @@ const canManageDepartments = computed(() =>
   authStore.hasPermission(PERMISSION_CODES.DEPARTMENT_MANAGE),
 )
 
+const canViewInactiveDepartments = computed(
+  () =>
+    authStore.hasPermission(PERMISSION_CODES.DEPARTMENT_READ) ||
+    authStore.hasPermission(PERMISSION_CODES.DEPARTMENT_MANAGE),
+)
+
 const canQueryEmployees = computed(
   () =>
-    authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_MANAGE) ||
+    authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_READ) ||
     authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_DEPT),
 )
 
@@ -152,7 +158,7 @@ const { loading: removingManager, execute: confirmRemoveManager } = useConfirmAc
 
 const { loading: loadingTree, execute: loadDepartmentTree } = useAsyncAction(
   async (preferredSelectId?: number | null) => {
-    const queryInactive = canManageDepartments.value && includeInactive.value
+    const queryInactive = canViewInactiveDepartments.value && includeInactive.value
     const nodes = await departmentsApi.getDepartmentTree(queryInactive)
     treeData.value = nodes
 
@@ -307,16 +313,14 @@ onMounted(() => {
             data-testid="department-filter-input"
           />
 
-          <PermissionGuard :code="PERMISSION_CODES.DEPARTMENT_MANAGE">
-            <div class="sh-tree-toggle-row">
-              <span>顯示已停用單位</span>
-              <el-switch
-                v-model="includeInactive"
-                data-testid="toggle-include-inactive"
-                @change="handleIncludeInactiveChange"
-              />
-            </div>
-          </PermissionGuard>
+          <div v-if="canViewInactiveDepartments" class="sh-tree-toggle-row">
+            <span>顯示已停用單位</span>
+            <el-switch
+              v-model="includeInactive"
+              data-testid="toggle-include-inactive"
+              @change="handleIncludeInactiveChange"
+            />
+          </div>
         </div>
 
         <el-empty v-if="!loadingTree && treeData.length === 0" description="目前尚無組織單位資料" />

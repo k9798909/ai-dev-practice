@@ -60,7 +60,7 @@ public class EmployeeController {
      * @return 未綁定帳號安全選項清單
      */
     @GetMapping("/available-users")
-    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_MANAGE)")
+    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_WRITE)")
     public ApiResponse<List<AvailableUserOptionResponse>> listAvailableUsers() {
         return ApiResponse.ok(employeeService.listAvailableUsers());
     }
@@ -74,7 +74,7 @@ public class EmployeeController {
      */
     @GetMapping
     @PreAuthorize(
-            "hasAnyAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_MANAGE,"
+            "hasAnyAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_READ,"
                     + " T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_DEPT)")
     public ApiResponse<PageResponse<EmployeeListItemResponse>> list(
             @Valid EmployeeQueryRequest query, Authentication authentication) {
@@ -82,7 +82,7 @@ public class EmployeeController {
     }
 
     /**
-     * 查詢單一員工詳情（後端強制驗證是否為本人、管轄子樹或具 {@code employee:manage}）。
+     * 查詢單一員工詳情（後端強制驗證是否為本人、管轄子樹或具 {@code employee:read}）。
      *
      * @param id             目標員工主鍵 ID
      * @param authentication 目前登入認證物件
@@ -102,7 +102,7 @@ public class EmployeeController {
      * @return 新建完成之員工詳情 DTO
      */
     @PostMapping
-    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_MANAGE)")
+    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_WRITE)")
     public ApiResponse<EmployeeResponse> create(
             @Valid @RequestBody CreateEmployeeRequest request, Authentication authentication) {
         EmployeeResponse created = employeeService.createEmployee(request, extractOperatorUserId(authentication));
@@ -118,7 +118,7 @@ public class EmployeeController {
      * @return 更新完成之員工詳情 DTO
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_MANAGE)")
+    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_WRITE)")
     public ApiResponse<EmployeeResponse> update(
             @PathVariable("id") Long id,
             @Valid @RequestBody UpdateEmployeeRequest request,
@@ -136,7 +136,7 @@ public class EmployeeController {
      * @return 更新完成之員工詳情 DTO
      */
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_MANAGE)")
+    @PreAuthorize("hasAuthority(T(com.staffhub.auth.constant.PermissionCodes).EMPLOYEE_WRITE)")
     public ApiResponse<EmployeeResponse> updateStatus(
             @PathVariable("id") Long id,
             @Valid @RequestBody UpdateEmployeeStatusRequest request,
@@ -154,7 +154,7 @@ public class EmployeeController {
     private EmployeeOperatorContext buildOperatorContext(Authentication authentication) {
         return new EmployeeOperatorContext(
                 extractOperatorUserId(authentication),
-                hasAuthority(authentication, PermissionCodes.EMPLOYEE_MANAGE),
+                hasAuthority(authentication, PermissionCodes.EMPLOYEE_READ),
                 hasAuthority(authentication, PermissionCodes.EMPLOYEE_DEPT));
     }
 

@@ -26,7 +26,7 @@ import java.util.Set;
 /**
  * 系統角色與功能權限碼矩陣管理服務（對應 Spec-005）。
  *
- * <p>負責查詢全系統角色權限矩陣、權限碼字典與更新角色綁定權限；具備禁止移除 {@code ADMIN} 角色之
+ * <p>負責查詢全系統角色權限矩陣、權限碼字典與更新角色綁定權限；具備禁止移除 {@code IT_ADMIN} 角色之
  * {@code system:admin} 防鎖死護欄，並於異動完成後即時踢除所有持有該角色帳號之活躍 Session。
  */
 @Slf4j
@@ -34,7 +34,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AdminRoleService {
 
-    private static final String ADMIN_ROLE_CODE = "ADMIN";
+    private static final String ADMIN_ROLE_CODE = "IT_ADMIN";
 
     private final RoleMapper roleMapper;
     private final UserMapper userMapper;
@@ -101,7 +101,7 @@ public class AdminRoleService {
         }
 
         if (ADMIN_ROLE_CODE.equals(role.getCode()) && !requestedCodes.contains(PermissionCodes.SYSTEM_ADMIN)) {
-            throw new BusinessException("系統管理員（ADMIN）角色必須保留 system:admin 權限，不可移除");
+            throw new BusinessException("資訊系統管理員（IT_ADMIN）角色必須保留 system:admin 權限，不可移除");
         }
 
         Map<String, Long> permissionIdByCode = new LinkedHashMap<>();

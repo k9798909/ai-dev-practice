@@ -91,12 +91,14 @@ const EMPLOYEE_USER: CurrentUser = {
 
 const HR_USER: CurrentUser = {
   id: 2,
-  username: 'hr',
+  username: 'hr-manager',
   status: 'ACTIVE',
-  roles: ['HR'],
+  roles: ['HR_MANAGER'],
   permissions: [
     PERMISSION_CODES.EMPLOYEE_SELF,
-    PERMISSION_CODES.EMPLOYEE_MANAGE,
+    PERMISSION_CODES.EMPLOYEE_READ,
+    PERMISSION_CODES.EMPLOYEE_WRITE,
+    PERMISSION_CODES.DEPARTMENT_READ,
     PERMISSION_CODES.DEPARTMENT_MANAGE,
   ],
 }

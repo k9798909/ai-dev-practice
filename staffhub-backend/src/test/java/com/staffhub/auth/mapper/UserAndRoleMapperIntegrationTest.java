@@ -114,23 +114,23 @@ class UserAndRoleMapperIntegrationTest {
     @Test
     @DisplayName("AC-10：單角色與多角色權限碼查詢正確去重升冪排序，且查無角色回傳 empty")
     void ac10_findRoleCodesAndPermissionCodesByUserId_returnsExactSortedRbacMappings() {
-        UserRecord hrUser = createUserWithRoles("mapper-hr", List.of("HR"));
-        assertEquals(List.of("HR"), userMapper.findRoleCodesByUserId(hrUser.getId()));
+        UserRecord hrUser = createUserWithRoles("mapper-hr", List.of("HR_MANAGER"));
+        assertEquals(List.of("HR_MANAGER"), userMapper.findRoleCodesByUserId(hrUser.getId()));
         assertEquals(
                 List.of(
                         PermissionCodes.DEPARTMENT_MANAGE,
-                        PermissionCodes.EMPLOYEE_MANAGE,
-                        PermissionCodes.EMPLOYEE_SELF),
+                        PermissionCodes.DEPARTMENT_READ,
+                        PermissionCodes.EMPLOYEE_READ,
+                        PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.EMPLOYEE_WRITE),
                 userMapper.findPermissionCodesByUserId(hrUser.getId()));
 
-        UserRecord multiRoleUser = createUserWithRoles("mapper-multi", List.of("EMPLOYEE", "MANAGER", "ADMIN"));
+        UserRecord multiRoleUser = createUserWithRoles("mapper-multi", List.of("EMPLOYEE", "MANAGER", "IT_ADMIN"));
         assertEquals(
-                List.of("ADMIN", "EMPLOYEE", "MANAGER"), userMapper.findRoleCodesByUserId(multiRoleUser.getId()));
+                List.of("EMPLOYEE", "IT_ADMIN", "MANAGER"), userMapper.findRoleCodesByUserId(multiRoleUser.getId()));
         assertEquals(
                 List.of(
-                        PermissionCodes.DEPARTMENT_MANAGE,
                         PermissionCodes.EMPLOYEE_DEPT,
-                        PermissionCodes.EMPLOYEE_MANAGE,
                         PermissionCodes.EMPLOYEE_SELF,
                         PermissionCodes.SYSTEM_ADMIN),
                 userMapper.findPermissionCodesByUserId(multiRoleUser.getId()));

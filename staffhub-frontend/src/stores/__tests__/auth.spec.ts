@@ -8,16 +8,10 @@ import { useAuthStore } from '../auth'
 
 const mockAdminUser: CurrentUser = {
   id: 1,
-  username: 'admin',
+  username: 'it-admin',
   status: 'ACTIVE',
-  roles: ['ADMIN'],
-  permissions: [
-    'employee:self',
-    'employee:dept',
-    'employee:manage',
-    'department:manage',
-    'system:admin',
-  ],
+  roles: ['IT_ADMIN'],
+  permissions: ['employee:self', 'system:admin'],
 }
 
 const mockEmployeeUser: CurrentUser = {
@@ -50,7 +44,7 @@ describe('認證狀態管理 Store（src/stores/auth.ts）', () => {
     expect(store.isAuthenticated).toBe(true)
     expect(store.initialized).toBe(true)
     expect(store.loading).toBe(false)
-    expect(store.roles).toEqual(['ADMIN'])
+    expect(store.roles).toEqual(['IT_ADMIN'])
     expect(store.permissions).toContain('system:admin')
   })
 
@@ -173,7 +167,7 @@ describe('認證狀態管理 Store（src/stores/auth.ts）', () => {
     store.user = mockEmployeeUser
 
     expect(store.hasPermission('employee:self')).toBe(true)
-    expect(store.hasPermission('employee:manage')).toBe(false)
+    expect(store.hasPermission('employee:read')).toBe(false)
     expect(store.hasPermission('system:admin')).toBe(false)
 
     store.clearAuthState()

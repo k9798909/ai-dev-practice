@@ -140,22 +140,24 @@ class AuthAndRbacIntegrationTest {
                 "all applied Flyway migrations must succeed");
 
         List<String> roleCodes = jdbcTemplate.queryForList("SELECT code FROM roles ORDER BY code ASC", String.class);
-        assertEquals(List.of("ADMIN", "EMPLOYEE", "HR", "MANAGER"), roleCodes);
+        assertEquals(List.of("EMPLOYEE", "HR_MANAGER", "HR_STAFF", "IT_ADMIN", "MANAGER"), roleCodes);
 
         List<String> permissionCodes =
                 jdbcTemplate.queryForList("SELECT code FROM permissions ORDER BY code ASC", String.class);
         assertEquals(
                 List.of(
                         PermissionCodes.DEPARTMENT_MANAGE,
+                        PermissionCodes.DEPARTMENT_READ,
                         PermissionCodes.EMPLOYEE_DEPT,
-                        PermissionCodes.EMPLOYEE_MANAGE,
+                        PermissionCodes.EMPLOYEE_READ,
                         PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.EMPLOYEE_WRITE,
                         PermissionCodes.SYSTEM_ADMIN),
                 permissionCodes);
 
         Integer rolePermissionCount =
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM role_permissions", Integer.class);
-        assertEquals(11, rolePermissionCount, "V2 seed must map exact 11 role_permissions entries");
+        assertEquals(14, rolePermissionCount, "V5 seed must map exact 14 role_permissions entries");
     }
 
     /**
@@ -347,7 +349,7 @@ class AuthAndRbacIntegrationTest {
     /**
      * 驗證 AC-5（完整成功登入鏈路）：
      * <ol>
-     *   <li>帳號前後空白自動正規化，回傳角色與 5 個權限碼且絕不洩漏任何密碼雜湊。</li>
+     *   <li>帳號前後空白自動正規化，回傳角色與 {@code IT_ADMIN} 權限碼且絕不洩漏任何密碼雜湊。</li>
      *   <li>核發 {@code STAFFHUB_SESSION}（{@code HttpOnly}、{@code SameSite=Lax}，非 {@code JSESSIONID}）。</li>
      *   <li>登入前後更換 Session ID 並作廢舊 Session（防 Session Fixation）。</li>
      *   <li>反序列化資料庫 {@code SPRING_SESSION_ATTRIBUTES} 驗證密碼雜湊已被 {@code eraseCredentials()} 清除。</li>
@@ -358,7 +360,7 @@ class AuthAndRbacIntegrationTest {
     @DisplayName("AC-5：登入成功時輪換 Session ID、清除 Session 內密碼雜湊、更新最後登入時間且回應脫敏")
     void ac5_loginSuccess_rotatesSessionIdPersistsPostgresUpdatesLastLoginAtAndOmitsPasswordHash() throws Exception {
         String encodedHash = passwordEncoder.encode(dynamicInput);
-        UserRecord adminUser = createUserWithEncodedHash("ac5-admin", encodedHash, UserStatus.ACTIVE, List.of("ADMIN"));
+        UserRecord adminUser = createUserWithEncodedHash("ac5-admin", encodedHash, UserStatus.ACTIVE, List.of("IT_ADMIN"));
         assertNull(adminUser.getLastLoginAt(), "last_login_at must initially be null before login");
 
         // 1. 先登入取得一組既有 sessionId，用來證明再次登入時會輪換 Session ID（防 Session Fixation）
@@ -397,14 +399,9 @@ class AuthAndRbacIntegrationTest {
         assertEquals(adminUser.getId().longValue(), data.get("id").asLong());
         assertEquals("ac5-admin", data.get("username").asString());
         assertEquals("ACTIVE", data.get("status").asString());
-        assertEquals(List.of("ADMIN"), readStringArray(data.get("roles")));
+        assertEquals(List.of("IT_ADMIN"), readStringArray(data.get("roles")));
         assertEquals(
-                List.of(
-                        PermissionCodes.DEPARTMENT_MANAGE,
-                        PermissionCodes.EMPLOYEE_DEPT,
-                        PermissionCodes.EMPLOYEE_MANAGE,
-                        PermissionCodes.EMPLOYEE_SELF,
-                        PermissionCodes.SYSTEM_ADMIN),
+                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN),
                 readStringArray(data.get("permissions")));
 
         // 4. 驗證 STAFFHUB_SESSION Cookie 安全屬性與 Session Fixation ID 輪換
@@ -490,18 +487,20 @@ class AuthAndRbacIntegrationTest {
         assertEquals(List.of("EMPLOYEE"), readStringArray(meRoot1.get("data").get("roles")));
         assertEquals(List.of(PermissionCodes.EMPLOYEE_SELF), readStringArray(meRoot1.get("data").get("permissions")));
 
-        // 3. 在資料庫動態補發 HR 角色 → /api/auth/me 立即反映最新角色與權限碼（不依賴舊 Session 快取）
-        Long hrRoleId = roleMapper.findIdByCode("HR").orElseThrow();
+        // 3. 在資料庫動態補發 HR_MANAGER 角色 → /api/auth/me 立即反映最新角色與權限碼（不依賴舊 Session 快取）
+        Long hrRoleId = roleMapper.findIdByCode("HR_MANAGER").orElseThrow();
         userMapper.insertUserRole(user.getId(), hrRoleId);
 
         HttpResponse<String> meResponse2 = callMe(session.cookieValue(), "ac6-me-updated-01");
         JsonNode meRoot2 = ApiEnvelopeAssertions.assertEnvelope(meResponse2, 200, ApiStatus.SUCCESS);
-        assertEquals(List.of("EMPLOYEE", "HR"), readStringArray(meRoot2.get("data").get("roles")));
+        assertEquals(List.of("EMPLOYEE", "HR_MANAGER"), readStringArray(meRoot2.get("data").get("roles")));
         assertEquals(
                 List.of(
                         PermissionCodes.DEPARTMENT_MANAGE,
-                        PermissionCodes.EMPLOYEE_MANAGE,
-                        PermissionCodes.EMPLOYEE_SELF),
+                        PermissionCodes.DEPARTMENT_READ,
+                        PermissionCodes.EMPLOYEE_READ,
+                        PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.EMPLOYEE_WRITE),
                 readStringArray(meRoot2.get("data").get("permissions")));
 
         // 4. 在資料庫將帳號改為 DISABLED → 再次呼叫 /api/auth/me 立即回 401 並刪除該筆 SPRING_SESSION
@@ -642,41 +641,49 @@ class AuthAndRbacIntegrationTest {
     void ac9_preAuthorizePermissionCodeAllowsHrAndAdminAndForbidsEmployeeAndManager() throws Exception {
         createUser("ac9-employee", dynamicInput, UserStatus.ACTIVE, List.of("EMPLOYEE"));
         createUser("ac9-manager", dynamicInput, UserStatus.ACTIVE, List.of("MANAGER"));
-        createUser("ac9-hr", dynamicInput, UserStatus.ACTIVE, List.of("HR"));
-        createUser("ac9-admin", dynamicInput, UserStatus.ACTIVE, List.of("ADMIN"));
+        createUser("ac9-hr-staff", dynamicInput, UserStatus.ACTIVE, List.of("HR_STAFF"));
+        createUser("ac9-hr-mgr", dynamicInput, UserStatus.ACTIVE, List.of("HR_MANAGER"));
+        createUser("ac9-it-admin", dynamicInput, UserStatus.ACTIVE, List.of("IT_ADMIN"));
 
         LoginSession employeeSession = performLogin("ac9-employee", dynamicInput, "ac9-login-emp-01");
         LoginSession managerSession = performLogin("ac9-manager", dynamicInput, "ac9-login-mgr-01");
-        LoginSession hrSession = performLogin("ac9-hr", dynamicInput, "ac9-login-hr-01");
-        LoginSession adminSession = performLogin("ac9-admin", dynamicInput, "ac9-login-adm-01");
+        LoginSession hrStaffSession = performLogin("ac9-hr-staff", dynamicInput, "ac9-login-hrs-01");
+        LoginSession hrMgrSession = performLogin("ac9-hr-mgr", dynamicInput, "ac9-login-hrm-01");
+        LoginSession itAdminSession = performLogin("ac9-it-admin", dynamicInput, "ac9-login-adm-01");
 
-        // HR 與 ADMIN 擁有 employee:manage 權限碼 → 應放行回傳 200 / "00"
-        JsonNode hrRoot = ApiEnvelopeAssertions.assertEnvelope(
-                callGet("/api/test/rbac/employee-manage", hrSession.cookieValue(), "ac9-hr-check-01"),
+        // HR_STAFF 與 HR_MANAGER 擁有 employee:write 權限碼 → 應放行回傳 200 / "00"
+        JsonNode hrStaffRoot = ApiEnvelopeAssertions.assertEnvelope(
+                callGet("/api/test/rbac/employee-write", hrStaffSession.cookieValue(), "ac9-hrs-check-01"),
                 200,
                 ApiStatus.SUCCESS);
-        assertEquals("employee-manage-granted", hrRoot.get("data").asString());
+        assertEquals("employee-write-granted", hrStaffRoot.get("data").asString());
 
-        JsonNode adminRoot = ApiEnvelopeAssertions.assertEnvelope(
-                callGet("/api/test/rbac/employee-manage", adminSession.cookieValue(), "ac9-adm-check-01"),
+        JsonNode hrMgrRoot = ApiEnvelopeAssertions.assertEnvelope(
+                callGet("/api/test/rbac/employee-write", hrMgrSession.cookieValue(), "ac9-hrm-check-01"),
                 200,
                 ApiStatus.SUCCESS);
-        assertEquals("employee-manage-granted", adminRoot.get("data").asString());
+        assertEquals("employee-write-granted", hrMgrRoot.get("data").asString());
 
-        // 驗證相容 ROLE_ADMIN 寫法的 hasRole('ADMIN') 同樣可正常放行
+        // IT_ADMIN 落實職責分離（無 employee:write）→ 應回傳 HTTP 403 / "403"
+        ApiEnvelopeAssertions.assertEnvelope(
+                callGet("/api/test/rbac/employee-write", itAdminSession.cookieValue(), "ac9-adm-deny-01"),
+                403,
+                ApiStatus.FORBIDDEN);
+
+        // 驗證相容 ROLE_IT_ADMIN 寫法的 hasRole('IT_ADMIN') 同樣可正常放行
         JsonNode adminRoleRoot = ApiEnvelopeAssertions.assertEnvelope(
-                callGet("/api/test/rbac/admin-role", adminSession.cookieValue(), "ac9-adm-role-01"),
+                callGet("/api/test/rbac/admin-role", itAdminSession.cookieValue(), "ac9-adm-role-01"),
                 200,
                 ApiStatus.SUCCESS);
         assertEquals("admin-role-granted", adminRoleRoot.get("data").asString());
 
-        // EMPLOYEE 與 MANAGER 不具備 employee:manage 權限碼 → 應回傳 HTTP 403 / "403"
+        // EMPLOYEE 與 MANAGER 不具備 employee:write 權限碼 → 應回傳 HTTP 403 / "403"
         ApiEnvelopeAssertions.assertEnvelope(
-                callGet("/api/test/rbac/employee-manage", employeeSession.cookieValue(), "ac9-emp-deny-01"),
+                callGet("/api/test/rbac/employee-write", employeeSession.cookieValue(), "ac9-emp-deny-01"),
                 403,
                 ApiStatus.FORBIDDEN);
         ApiEnvelopeAssertions.assertEnvelope(
-                callGet("/api/test/rbac/employee-manage", managerSession.cookieValue(), "ac9-mgr-deny-01"),
+                callGet("/api/test/rbac/employee-write", managerSession.cookieValue(), "ac9-mgr-deny-01"),
                 403,
                 ApiStatus.FORBIDDEN);
     }

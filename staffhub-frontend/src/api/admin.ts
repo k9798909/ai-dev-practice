@@ -127,8 +127,9 @@ export const USER_STATUS_META: Record<
  * 系統角色代碼顯示名稱對照表。
  */
 export const ROLE_DISPLAY_NAMES: Record<string, string> = {
-  ADMIN: '系統管理員',
-  HR: '人資專員',
+  IT_ADMIN: '資訊系統管理員',
+  HR_MANAGER: '人資主管',
+  HR_STAFF: '人資專員',
   MANAGER: '各級主管',
   EMPLOYEE: '一般員工',
 }

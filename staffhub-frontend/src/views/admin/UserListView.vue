@@ -269,7 +269,7 @@ onMounted(() => {
                 v-for="code in row.roles"
                 :key="code"
                 size="small"
-                :type="code === 'ADMIN' ? 'danger' : 'primary'"
+                :type="code === 'IT_ADMIN' ? 'danger' : 'primary'"
                 effect="plain"
               >
                 {{ ROLE_DISPLAY_NAMES[code] ?? code }}

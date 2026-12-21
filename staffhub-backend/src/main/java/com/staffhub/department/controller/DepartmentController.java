@@ -43,7 +43,7 @@ public class DepartmentController {
     /**
      * 查詢組織部門樹。
      *
-     * <p>已登入使用者皆可呼叫；無 {@code department:manage} 權限者即使帶入 {@code includeInactive=true}，
+     * <p>已登入使用者皆可呼叫；無 {@code department:read} 或 {@code department:manage} 權限者即使帶入 {@code includeInactive=true}，
      * 後端仍強制僅回傳 {@code ACTIVE} 節點。
      *
      * @param includeInactive 是否包含已停用組織單位（預設 {@code false}）
@@ -54,14 +54,14 @@ public class DepartmentController {
     public ApiResponse<List<DepartmentTreeNodeResponse>> getTree(
             @RequestParam(name = "includeInactive", defaultValue = "false") boolean includeInactive,
             Authentication authentication) {
-        boolean canManage = hasDepartmentManageAuthority(authentication);
-        return ApiResponse.ok(departmentService.getDepartmentTree(includeInactive, canManage));
+        boolean canViewInactive = hasDepartmentReadOrManageAuthority(authentication);
+        return ApiResponse.ok(departmentService.getDepartmentTree(includeInactive, canViewInactive));
     }
 
     /**
      * 查詢單一組織單位詳情。
      *
-     * <p>無 {@code department:manage} 權限者查詢已停用單位時回傳 {@code status = "01"}（查無資料）。
+     * <p>無 {@code department:read} 或 {@code department:manage} 權限者查詢已停用單位時回傳 {@code status = "01"}（查無資料）。
      *
      * @param id             組織單位主鍵 ID
      * @param authentication Spring Security 注入之目前登入認證物件
@@ -69,8 +69,8 @@ public class DepartmentController {
      */
     @GetMapping("/{id}")
     public ApiResponse<DepartmentResponse> getById(@PathVariable("id") Long id, Authentication authentication) {
-        boolean canManage = hasDepartmentManageAuthority(authentication);
-        return ApiResponse.ok(departmentService.getDepartmentById(id, canManage));
+        boolean canViewInactive = hasDepartmentReadOrManageAuthority(authentication);
+        return ApiResponse.ok(departmentService.getDepartmentById(id, canViewInactive));
     }
 
     /**
@@ -128,12 +128,13 @@ public class DepartmentController {
         return ApiResponse.ok(message, updated);
     }
 
-    private boolean hasDepartmentManageAuthority(Authentication authentication) {
+    private boolean hasDepartmentReadOrManageAuthority(Authentication authentication) {
         if (authentication == null || authentication.getAuthorities() == null) {
             return false;
         }
         for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (PermissionCodes.DEPARTMENT_MANAGE.equals(authority.getAuthority())) {
+            String code = authority.getAuthority();
+            if (PermissionCodes.DEPARTMENT_READ.equals(code) || PermissionCodes.DEPARTMENT_MANAGE.equals(code)) {
                 return true;
             }
         }

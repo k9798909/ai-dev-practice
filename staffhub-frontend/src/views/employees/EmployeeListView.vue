@@ -27,8 +27,11 @@ interface FlatDeptOption {
 }
 
 const authStore = useAuthStore()
-const canManageEmployees = computed(() =>
-  authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_MANAGE),
+const canReadAllEmployees = computed(() =>
+  authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_READ),
+)
+const canWriteEmployees = computed(() =>
+  authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_WRITE),
 )
 
 const filters = reactive({
@@ -138,14 +141,14 @@ onMounted(() => {
   <PageContainer
     title="員工管理"
     :subtitle="
-      canManageEmployees
+      canReadAllEmployees
         ? '查詢全公司員工主檔、維護基本資料與在職狀態。'
         : '唯讀檢視您所管轄組織單位及其子單位的員工清單。'
     "
   >
     <template #actions>
       <el-button :icon="Refresh" :loading="loading" @click="loadEmployees">重新整理</el-button>
-      <PermissionGuard :code="PERMISSION_CODES.EMPLOYEE_MANAGE">
+      <PermissionGuard :code="PERMISSION_CODES.EMPLOYEE_WRITE">
         <el-button
           type="primary"
           :icon="Plus"
@@ -244,7 +247,7 @@ onMounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column v-if="canManageEmployees" label="操作" width="160" fixed="right">
+        <el-table-column v-if="canWriteEmployees" label="操作" width="160" fixed="right">
           <template #default="{ row }">
             <el-button
               link

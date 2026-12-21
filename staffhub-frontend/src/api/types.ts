@@ -69,7 +69,9 @@ export interface LoginRequest {
 export const PERMISSION_CODES = {
   EMPLOYEE_SELF: 'employee:self',
   EMPLOYEE_DEPT: 'employee:dept',
-  EMPLOYEE_MANAGE: 'employee:manage',
+  EMPLOYEE_READ: 'employee:read',
+  EMPLOYEE_WRITE: 'employee:write',
+  DEPARTMENT_READ: 'department:read',
   DEPARTMENT_MANAGE: 'department:manage',
   SYSTEM_ADMIN: 'system:admin',
 } as const

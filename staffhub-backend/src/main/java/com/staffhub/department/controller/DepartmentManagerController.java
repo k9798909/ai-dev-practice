@@ -32,7 +32,7 @@ public class DepartmentManagerController {
     private final DepartmentManagerService departmentManagerService;
 
     /**
-     * 查詢指定組織單位的主管清單（無 {@code department:manage} 權限者查詢已停用單位回 {@code "01"}）。
+     * 查詢指定組織單位的主管清單（無 {@code department:read} 或 {@code department:manage} 權限者查詢已停用單位回 {@code "01"}）。
      *
      * @param departmentId   組織單位主鍵 ID
      * @param authentication 目前登入認證物件
@@ -41,8 +41,8 @@ public class DepartmentManagerController {
     @GetMapping
     public ApiResponse<List<DepartmentManagerResponse>> listManagers(
             @PathVariable("departmentId") Long departmentId, Authentication authentication) {
-        boolean canManage = hasDepartmentManageAuthority(authentication);
-        return ApiResponse.ok(departmentManagerService.listManagers(departmentId, canManage));
+        boolean canViewInactive = hasDepartmentReadOrManageAuthority(authentication);
+        return ApiResponse.ok(departmentManagerService.listManagers(departmentId, canViewInactive));
     }
 
     /**
@@ -79,12 +79,13 @@ public class DepartmentManagerController {
         return ApiResponse.ok("主管已解除指派", null);
     }
 
-    private boolean hasDepartmentManageAuthority(Authentication authentication) {
+    private boolean hasDepartmentReadOrManageAuthority(Authentication authentication) {
         if (authentication == null || authentication.getAuthorities() == null) {
             return false;
         }
         for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (PermissionCodes.DEPARTMENT_MANAGE.equals(authority.getAuthority())) {
+            String code = authority.getAuthority();
+            if (PermissionCodes.DEPARTMENT_READ.equals(code) || PermissionCodes.DEPARTMENT_MANAGE.equals(code)) {
                 return true;
             }
         }

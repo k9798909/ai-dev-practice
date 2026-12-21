@@ -73,10 +73,10 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
     const authStore = useAuthStore(pinia)
     authStore.user = {
       id: 2,
-      username: 'hr',
+      username: 'hr-staff',
       status: 'ACTIVE',
-      roles: ['HR'],
-      permissions: ['employee:self', 'employee:manage'],
+      roles: ['HR_STAFF'],
+      permissions: ['employee:self', 'employee:read', 'employee:write'],
     }
 
     const slots = { default: '<span>允許存取</span>', fallback: '<span>無權限</span>' }
@@ -88,11 +88,11 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
       })
 
     // code 有權限 / 無權限
-    expect(mountGuard({ code: 'employee:manage' }).text()).toBe('允許存取')
+    expect(mountGuard({ code: 'employee:read' }).text()).toBe('允許存取')
     expect(mountGuard({ code: 'system:admin' }).text()).toBe('無權限')
 
     // anyOf 有權限 / 無權限
-    expect(mountGuard({ anyOf: ['system:admin', 'employee:manage'] }).text()).toBe('允許存取')
+    expect(mountGuard({ anyOf: ['system:admin', 'employee:read'] }).text()).toBe('允許存取')
     expect(mountGuard({ anyOf: ['system:admin', 'employee:dept'] }).text()).toBe('無權限')
 
     // Fail-Closed：未傳任何 prop、傳空字串或空陣列一律拒絕
@@ -102,10 +102,10 @@ describe('共用高頻 UI 元件（src/components/common/）', () => {
 
     // 同時傳入 code 與 anyOf 時必須兩者皆滿足
     expect(
-      mountGuard({ code: 'employee:manage', anyOf: ['employee:self', 'system:admin'] }).text(),
+      mountGuard({ code: 'employee:read', anyOf: ['employee:self', 'system:admin'] }).text(),
     ).toBe('允許存取')
-    expect(mountGuard({ code: 'employee:manage', anyOf: ['system:admin'] }).text()).toBe('無權限')
-    expect(mountGuard({ code: 'system:admin', anyOf: ['employee:manage'] }).text()).toBe('無權限')
+    expect(mountGuard({ code: 'employee:read', anyOf: ['system:admin'] }).text()).toBe('無權限')
+    expect(mountGuard({ code: 'system:admin', anyOf: ['employee:read'] }).text()).toBe('無權限')
   })
 
   it('ThemeToggleButton 點擊應即時切換 html.dark 類別', async () => {

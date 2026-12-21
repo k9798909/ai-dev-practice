@@ -105,7 +105,7 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * 判斷目前登入使用者是否具備指定細粒度功能權限碼（僅供前端 UX 顯示控制，實際權限由後端強制驗證）。
    *
-   * @param permissionCode 功能權限碼（如 employee:manage）
+   * @param permissionCode 功能權限碼（如 employee:read）
    */
   function hasPermission(permissionCode: string): boolean {
     return permissions.value.includes(permissionCode)
