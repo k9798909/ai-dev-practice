@@ -11,6 +11,7 @@ import DepartmentListView from '@/views/departments/DepartmentListView.vue'
 import EmployeeListView from '@/views/employees/EmployeeListView.vue'
 import ProfileView from '@/views/employees/ProfileView.vue'
 import RolePermissionView from '@/views/admin/RolePermissionView.vue'
+import ParamListView from '@/views/admin/ParamListView.vue'
 import UserListView from '@/views/admin/UserListView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
@@ -103,6 +104,16 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
           title: '角色與權限 - StaffHub',
+        },
+      },
+      {
+        path: 'admin/params',
+        name: 'admin-params',
+        component: ParamListView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
+          title: '參數維護 - StaffHub',
         },
       },
     ],

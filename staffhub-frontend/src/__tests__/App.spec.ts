@@ -2,14 +2,16 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { paramsApi } from '@/api/params'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import App from '../App.vue'
 
 describe('應用程式根元件（src/App.vue）', () => {
   it('應透過 @vueuse/core useTitle 隨目前路由 meta.title 自動同步瀏覽器分頁標題', async () => {
+    vi.spyOn(paramsApi, 'fetchAuthMetadata').mockResolvedValue({ roles: [], permissions: [] })
     const pinia = createPinia()
     setActivePinia(pinia)
 

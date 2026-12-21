@@ -1,5 +1,6 @@
 package com.staffhub.auth.controller;
 
+import com.staffhub.auth.dto.AuthMetadataResponse;
 import com.staffhub.auth.dto.CurrentUserResponse;
 import com.staffhub.auth.dto.LoginRequest;
 import com.staffhub.auth.service.AuthService;
@@ -87,6 +88,16 @@ public class AuthController {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                             .body(ApiResponse.error(ApiStatus.UNAUTHORIZED));
                 });
+    }
+
+    /**
+     * 查詢全系統角色與功能權限碼之中文顯示 Metadata（非機密字典，供前端同步顯示名稱與說明）。
+     *
+     * @return 成功信封與角色／權限 Metadata DTO
+     */
+    @GetMapping("/metadata")
+    public ApiResponse<AuthMetadataResponse> metadata() {
+        return ApiResponse.ok(authService.getMetadata());
     }
 
     /**

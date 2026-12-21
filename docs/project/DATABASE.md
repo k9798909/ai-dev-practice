@@ -171,3 +171,30 @@
 >   - `HR_MANAGER`：`employee:self`、`employee:read`、`employee:write`、`department:read`、`department:manage`
 >   - `IT_ADMIN`：`employee:self`、`system:admin`
 > - **開發環境重置提醒**：若本機舊 `staffhub_dev` 仍殘留舊測試帳號（`admin` / `hr`），可執行 `docker compose down -v && docker compose up -d --wait` 重置後由 `DevDataSeeder` 與 `DevEmployeeDataSeeder` 重新建立 6 組開發帳號（`it-admin`、`boss`、`hr-manager`、`hr-staff`、`manager`、`employee`）。
+
+---
+
+## 七、`V6`（`Spec-005`）— 系統參數字典表（`V6__init_sys_params.sql`）
+
+### 11. `sys_params`（通用系統參數與業務字典）
+> **設計鐵律**：
+> - **禁止**將 `roles` 或 `permissions` 搬進 `sys_params`（角色／權限改由 `GET /api/auth/metadata` 直接同步，避免雙份資料來源）。
+> - **核心保護**：程式邏輯綁定之基礎字典須標記 `is_system = TRUE`（禁止改 `group_code`/`param_key`、禁停用、禁刪除，僅允許調整 `param_label`、`sort_order`、`description`）。
+> - 透過後台 API 新增的參數一律由後端強制設為 `is_system = FALSE`。
+
+| 欄位名稱 | 型別 | 必填 | 預設值 | 說明與約束 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | Y | IDENTITY | 參數技術主鍵 ID（`pk_sys_params`） |
+| `group_code` | `VARCHAR(64)` | Y | — | 參數群組代碼（`^[a-z0-9][a-z0-9_-]{1,63}$`） |
+| `param_key` | `VARCHAR(64)` | Y | — | 群組內唯一鍵值（`uk_sys_params_group_key`） |
+| `param_label` | `VARCHAR(120)` | Y | — | 繁體中文顯示名稱 |
+| `sort_order` | `INTEGER` | Y | `0` | 排序值（0～9999，由小到大） |
+| `enabled` | `BOOLEAN` | Y | `TRUE` | 是否啟用（停用項目不回傳至 `GET /api/params`） |
+| `is_system` | `BOOLEAN` | Y | `FALSE` | 是否為系統核心保護參數 |
+| `description` | `VARCHAR(255)` | N | `NULL` | 參數用途說明 |
+| `version` | `INTEGER` | Y | `0` | 樂觀鎖版本號 |
+| `created_at` / `updated_at` | `TIMESTAMP` | Y | `CURRENT_TIMESTAMP` | 稽核時間（`Asia/Taipei`） |
+| `created_by` / `updated_by` | `BIGINT` | N | `NULL` | 邏輯關聯 `users.id` |
+
+- **索引**：`idx_sys_params_group_enabled_sort (group_code, enabled, sort_order, id)`。
+- **預置 `is_system = TRUE` 群組（11 筆）**：`user_status`（`ACTIVE`/`DISABLED`/`LOCKED`）、`employee_status`（`ACTIVE`/`ON_LEAVE`/`RESIGNED`）、`department_level`（`COMPANY`/`DIVISION`/`TEAM`）、`department_status`（`ACTIVE`/`DISABLED`）。

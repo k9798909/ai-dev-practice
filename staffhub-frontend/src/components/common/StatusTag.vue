@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { getActivePinia } from 'pinia'
 import { computed } from 'vue'
+
+import { useMetadataStore } from '@/stores/metadata'
 
 /**
  * 全站業務狀態碼聯集（對齊 DATABASE.md：帳號、員工在職與部門狀態）。
@@ -27,6 +30,8 @@ const STATUS_META: Record<
 const props = withDefaults(
   defineProps<{
     status?: string | null
+    /** 可選的字典群組代碼（如 user_status、employee_status、department_status），提供時優先讀後端 sys_params */
+    group?: string
     /** 可選的自訂語意標籤（例如將員工的 ACTIVE 顯示覆寫為「在職」） */
     label?: string
     /** 是否一併顯示原始英文狀態碼（例如：啟用中（ACTIVE）） */
@@ -35,6 +40,7 @@ const props = withDefaults(
   }>(),
   {
     status: null,
+    group: undefined,
     label: undefined,
     showCode: false,
     size: 'default',
@@ -43,21 +49,26 @@ const props = withDefaults(
 
 const resolved = computed(() => {
   const customLabel = props.label?.trim()
+  const dictLabel =
+    props.group && props.status && getActivePinia()
+      ? useMetadataStore().getParamLabel(props.group, props.status)
+      : undefined
+  const dynamicLabel = dictLabel && dictLabel !== props.status ? dictLabel : undefined
 
   if (!props.status) {
     return { label: customLabel || '未知狀態', type: 'info' as const }
   }
 
   if (!Object.hasOwn(STATUS_META, props.status)) {
-    const fallbackLabel = customLabel || props.status
+    const fallbackLabel = dynamicLabel || customLabel || props.status
     return {
-      label: props.showCode && customLabel ? `${customLabel}（${props.status}）` : fallbackLabel,
+      label: props.showCode && (dynamicLabel || customLabel) ? `${fallbackLabel}（${props.status}）` : fallbackLabel,
       type: 'info' as const,
     }
   }
 
   const meta = STATUS_META[props.status as DomainStatus]
-  const baseLabel = customLabel || meta.label
+  const baseLabel = dynamicLabel || customLabel || meta.label
 
   return {
     type: meta.type,

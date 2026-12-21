@@ -1,5 +1,6 @@
 package com.staffhub.config;
 
+import com.staffhub.auth.constant.PermissionCodes;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -142,6 +143,8 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login")
                         .permitAll()
+                        .requestMatchers("/api/admin/**")
+                        .hasAuthority(PermissionCodes.SYSTEM_ADMIN)
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(ex ->

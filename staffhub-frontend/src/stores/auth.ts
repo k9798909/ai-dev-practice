@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { authApi } from '@/api/auth'
 import { ApiClientError } from '@/api/client'
 import { API_STATUS, type CurrentUser, type LoginRequest } from '@/api/types'
+import { useMetadataStore } from './metadata'
 
 /**
  * 判斷錯誤是否屬於未授權（HTTP 401 或信封 status = "401"）。
@@ -99,6 +100,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = null
       initialized.value = true
       loading.value = false
+      useMetadataStore().reset()
     }
   }
 
@@ -117,6 +119,7 @@ export const useAuthStore = defineStore('auth', () => {
   function clearAuthState(): void {
     user.value = null
     initialized.value = true
+    useMetadataStore().reset()
   }
 
   return {

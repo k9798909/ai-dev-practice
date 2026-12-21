@@ -17,6 +17,7 @@ import PermissionGuard from '@/components/common/PermissionGuard.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useAuthStore } from '@/stores/auth'
+import { useMetadataStore } from '@/stores/metadata'
 import { formatDate } from '@/utils/date'
 import EmployeeFormDialog from './EmployeeFormDialog.vue'
 import EmployeeStatusDialog from './EmployeeStatusDialog.vue'
@@ -27,6 +28,17 @@ interface FlatDeptOption {
 }
 
 const authStore = useAuthStore()
+const metadataStore = useMetadataStore()
+const statusOptions = computed(() => {
+  const dict = metadataStore.getOptions('employee_status')
+  if (dict.length > 0) {
+    return dict.map((opt) => ({ value: opt.key, label: opt.label }))
+  }
+  return Object.entries(EMPLOYMENT_STATUS_META).map(([value, meta]) => ({
+    value,
+    label: meta.label,
+  }))
+})
 const canReadAllEmployees = computed(() =>
   authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_READ),
 )
@@ -134,6 +146,7 @@ function handleStatusSaved(): void {
 onMounted(() => {
   void loadDepartmentFilter()
   void loadEmployees()
+  void metadataStore.fetchParamGroups(['employee_status']).catch(() => {})
 })
 </script>
 
@@ -195,10 +208,10 @@ onMounted(() => {
           class="w-36"
         >
           <el-option
-            v-for="(meta, status) in EMPLOYMENT_STATUS_META"
-            :key="status"
-            :label="meta.label"
-            :value="status"
+            v-for="opt in statusOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
           />
         </el-select>
 
@@ -234,6 +247,7 @@ onMounted(() => {
         <el-table-column label="狀態" width="110">
           <template #default="{ row }">
             <StatusTag
+              group="employee_status"
               :status="row.employmentStatus"
               :label="EMPLOYMENT_STATUS_META[row.employmentStatus as EmploymentStatus].label"
               size="small"

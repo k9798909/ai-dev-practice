@@ -1,8 +1,10 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.auth.dto.AuthMetadataResponse;
 import com.staffhub.auth.dto.CurrentUserResponse;
 import com.staffhub.auth.dto.LoginRequest;
 import com.staffhub.auth.entity.UserRecord;
+import com.staffhub.auth.mapper.RoleMapper;
 import com.staffhub.auth.mapper.UserMapper;
 import com.staffhub.auth.security.StaffHubUserPrincipal;
 import com.staffhub.common.exception.BusinessException;
@@ -44,6 +46,7 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final UserMapper userMapper;
+    private final RoleMapper roleMapper;
 
     /**
      * 封裝登入認證通過後之安全憑證與對外使用者摘要。
@@ -137,6 +140,36 @@ public class AuthService {
         List<String> permissions = userMapper.findPermissionCodesByUserId(activeUser.getId());
         return Optional.of(new CurrentUserResponse(
                 activeUser.getId(), activeUser.getUsername(), activeUser.getStatus(), roles, permissions));
+    }
+
+    /**
+     * 查詢全系統所有角色與功能權限碼的中文顯示 Metadata（供前端同步顯示，不含敏感資料）。
+     *
+     * @return 角色與權限 Metadata DTO
+     */
+    @Transactional(readOnly = true)
+    public AuthMetadataResponse getMetadata() {
+        List<AuthMetadataResponse.RoleMetadataItem> roles = roleMapper.findAllRoles().stream()
+                .map(role -> new AuthMetadataResponse.RoleMetadataItem(
+                        role.getCode(), role.getName(), role.getDescription()))
+                .toList();
+        List<AuthMetadataResponse.PermissionMetadataItem> permissions = roleMapper.findAllPermissions().stream()
+                .map(perm -> new AuthMetadataResponse.PermissionMetadataItem(
+                        perm.getCode(), perm.getName(), resolveModuleDescription(perm.getModule())))
+                .toList();
+        return new AuthMetadataResponse(roles, permissions);
+    }
+
+    private static String resolveModuleDescription(String module) {
+        if (module == null || module.isBlank()) {
+            return "";
+        }
+        return switch (module) {
+            case "employee" -> "員工資料與組織範圍模組";
+            case "department" -> "組織架構與部門主管模組";
+            case "system" -> "系統帳號、角色與參數管理模組";
+            default -> module;
+        };
     }
 
     private static String sanitizeForLog(String value) {
