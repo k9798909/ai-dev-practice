@@ -52,6 +52,15 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="AvailableEmployeeOptionResultMap" type="com.staffhub.auth.dto.AvailableEmployeeOptionResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="employee_no" javaType="java.lang.String"/>
+            <arg column="full_name" javaType="java.lang.String"/>
+            <arg column="department_name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
     <sql id="EmployeeColumns">
         id,
         employee_no,
@@ -280,6 +289,28 @@
             updated_by = #{updatedBy}
         WHERE id = #{id}
           AND version = #{version}
+    </update>
+
+    <select id="findAvailableEmployees" resultMap="AvailableEmployeeOptionResultMap">
+        SELECT
+            e.id,
+            e.employee_no,
+            e.full_name,
+            d.name AS department_name
+        FROM employees e
+        LEFT JOIN departments d ON d.id = e.department_id
+        WHERE e.user_id IS NULL
+        ORDER BY e.employee_no ASC, e.id ASC
+    </select>
+
+    <update id="bindUserIfUnbound">
+        UPDATE employees
+        SET user_id = #{userId},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{employeeId}
+          AND user_id IS NULL
     </update>
 
 </mapper>

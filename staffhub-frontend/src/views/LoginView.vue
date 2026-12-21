@@ -40,6 +40,12 @@ const {
   }),
 )
 
+function handleUsernameInput(value: string): void {
+  // 登入帳號輸入／貼上時即時轉為小寫顯示，所見即所得並相容手機鍵盤自動首字大寫
+  form.username = value.toLowerCase()
+  clearFieldError('username')
+}
+
 async function handleSubmit(): Promise<void> {
   reset()
 
@@ -104,9 +110,10 @@ async function handleSubmit(): Promise<void> {
             v-model="form.username"
             :prefix-icon="User"
             autocomplete="username"
+            autocapitalize="none"
             placeholder="請輸入帳號（例如 admin / hr / manager / employee）"
             :disabled="loading"
-            @input="clearFieldError('username')"
+            @input="handleUsernameInput"
           />
         </el-form-item>
 

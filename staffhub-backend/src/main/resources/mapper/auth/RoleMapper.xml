@@ -4,10 +4,108 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.staffhub.auth.mapper.RoleMapper">
 
+    <resultMap id="RoleRecordResultMap" type="com.staffhub.auth.entity.RoleRecord">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+    </resultMap>
+
+    <resultMap id="PermissionRecordResultMap" type="com.staffhub.auth.entity.PermissionRecord">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="module" property="module"/>
+    </resultMap>
+
+    <resultMap id="RolePermissionCodePairResultMap" type="com.staffhub.auth.mapper.RolePermissionCodePair">
+        <constructor>
+            <arg column="role_id" javaType="java.lang.Long"/>
+            <arg column="permission_code" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="RoleColumns">
+        id,
+        code,
+        name,
+        description,
+        created_at,
+        updated_at,
+        created_by,
+        updated_by
+    </sql>
+
     <select id="findIdByCode" resultType="java.lang.Long">
         SELECT id
         FROM roles
         WHERE code = #{code}
     </select>
+
+    <select id="findById" resultMap="RoleRecordResultMap">
+        SELECT
+            <include refid="RoleColumns"/>
+        FROM roles
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByCodeForUpdate" resultMap="RoleRecordResultMap">
+        SELECT
+            <include refid="RoleColumns"/>
+        FROM roles
+        WHERE code = #{code}
+        FOR UPDATE
+    </select>
+
+    <select id="findAllRoles" resultMap="RoleRecordResultMap">
+        SELECT
+            <include refid="RoleColumns"/>
+        FROM roles
+        ORDER BY id ASC
+    </select>
+
+    <select id="findAllPermissions" resultMap="PermissionRecordResultMap">
+        SELECT id, code, name, module
+        FROM permissions
+        ORDER BY module ASC, code ASC
+    </select>
+
+    <select id="findAllRolePermissionPairs" resultMap="RolePermissionCodePairResultMap">
+        SELECT
+            rp.role_id,
+            p.code AS permission_code
+        FROM role_permissions rp
+        INNER JOIN permissions p ON p.id = rp.permission_id
+        ORDER BY rp.role_id ASC, p.code ASC
+    </select>
+
+    <select id="findPermissionCodesByRoleId" resultType="java.lang.String">
+        SELECT DISTINCT p.code
+        FROM permissions p
+        INNER JOIN role_permissions rp ON rp.permission_id = p.id
+        WHERE rp.role_id = #{roleId}
+        ORDER BY p.code ASC
+    </select>
+
+    <delete id="deleteRolePermissionsByRoleId">
+        DELETE FROM role_permissions
+        WHERE role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRolePermission">
+        INSERT INTO role_permissions (role_id, permission_id, created_by)
+        VALUES (#{roleId}, #{permissionId}, #{createdBy})
+    </insert>
+
+    <update id="touchRoleUpdatedAt">
+        UPDATE roles
+        SET updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{roleId}
+    </update>
 
 </mapper>

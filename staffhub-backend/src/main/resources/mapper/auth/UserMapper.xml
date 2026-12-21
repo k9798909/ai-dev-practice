@@ -13,6 +13,31 @@
         <result column="version" property="version"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+    </resultMap>
+
+    <resultMap id="AdminUserRowResultMap" type="com.staffhub.auth.mapper.AdminUserRow">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="status" javaType="com.staffhub.auth.enums.UserStatus"/>
+            <arg column="employee_id" javaType="java.lang.Long"/>
+            <arg column="employee_no" javaType="java.lang.String"/>
+            <arg column="employee_full_name" javaType="java.lang.String"/>
+            <arg column="department_name" javaType="java.lang.String"/>
+            <arg column="last_login_at" javaType="java.time.LocalDateTime"/>
+            <arg column="version" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="UserRoleCodePairResultMap" type="com.staffhub.auth.mapper.UserRoleCodePair">
+        <constructor>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="role_code" javaType="java.lang.String"/>
+        </constructor>
     </resultMap>
 
     <sql id="UserColumns">
@@ -23,7 +48,47 @@
         last_login_at,
         version,
         created_at,
-        updated_at
+        updated_at,
+        created_by,
+        updated_by
+    </sql>
+
+    <sql id="AdminUserSelectColumns">
+        u.id,
+        u.username,
+        u.status,
+        e.id AS employee_id,
+        e.employee_no,
+        e.full_name AS employee_full_name,
+        d.name AS department_name,
+        u.last_login_at,
+        u.version,
+        u.created_at,
+        u.updated_at
+    </sql>
+
+    <sql id="AdminUserFilterWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    u.username ILIKE CONCAT('%', #{keyword}, '%')
+                    OR e.employee_no ILIKE CONCAT('%', #{keyword}, '%')
+                    OR e.full_name ILIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="status != null">
+                AND u.status = #{status}
+            </if>
+            <if test="roleCode != null and roleCode != ''">
+                AND EXISTS (
+                    SELECT 1
+                    FROM user_roles ur
+                    INNER JOIN roles r ON r.id = ur.role_id
+                    WHERE ur.user_id = u.id
+                      AND r.code = #{roleCode}
+                )
+            </if>
+        </where>
     </sql>
 
     <select id="findByUsername" resultMap="UserRecordResultMap">
@@ -38,6 +103,46 @@
             <include refid="UserColumns"/>
         FROM users
         WHERE id = #{id}
+    </select>
+
+    <select id="findAdminUserById" resultMap="AdminUserRowResultMap">
+        SELECT
+            <include refid="AdminUserSelectColumns"/>
+        FROM users u
+        LEFT JOIN employees e ON e.user_id = u.id
+        LEFT JOIN departments d ON d.id = e.department_id
+        WHERE u.id = #{id}
+    </select>
+
+    <select id="countAdminUsers" resultType="long">
+        SELECT COUNT(1)
+        FROM users u
+        LEFT JOIN employees e ON e.user_id = u.id
+        <include refid="AdminUserFilterWhere"/>
+    </select>
+
+    <select id="findAdminUserPage" resultMap="AdminUserRowResultMap">
+        SELECT
+            <include refid="AdminUserSelectColumns"/>
+        FROM users u
+        LEFT JOIN employees e ON e.user_id = u.id
+        LEFT JOIN departments d ON d.id = e.department_id
+        <include refid="AdminUserFilterWhere"/>
+        ORDER BY u.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findRolePairsByUserIds" resultMap="UserRoleCodePairResultMap">
+        SELECT
+            ur.user_id,
+            r.code AS role_code
+        FROM user_roles ur
+        INNER JOIN roles r ON r.id = ur.role_id
+        WHERE ur.user_id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        ORDER BY ur.user_id ASC, r.code ASC
     </select>
 
     <select id="findRoleCodesByUserId" resultType="java.lang.String">
@@ -57,6 +162,23 @@
         ORDER BY p.code ASC
     </select>
 
+    <select id="countActiveUsersByRoleCode" resultType="long">
+        SELECT COUNT(DISTINCT u.id)
+        FROM users u
+        INNER JOIN user_roles ur ON ur.user_id = u.id
+        INNER JOIN roles r ON r.id = ur.role_id
+        WHERE u.status = 'ACTIVE'
+          AND r.code = #{roleCode}
+    </select>
+
+    <select id="findUsernamesByRoleId" resultType="java.lang.String">
+        SELECT DISTINCT u.username
+        FROM users u
+        INNER JOIN user_roles ur ON ur.user_id = u.id
+        WHERE ur.role_id = #{roleId}
+        ORDER BY u.username ASC
+    </select>
+
     <update id="updateLastLoginAt">
         UPDATE users
         SET last_login_at = CURRENT_TIMESTAMP,
@@ -65,13 +187,52 @@
     </update>
 
     <insert id="insertUser" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (username, password_hash, status)
-        VALUES (#{username}, #{passwordHash}, #{status})
+        INSERT INTO users (username, password_hash, status, created_by, updated_by)
+        VALUES (#{username}, #{passwordHash}, #{status}, #{createdBy}, #{updatedBy})
     </insert>
+
+    <update id="updateStatusWithOptimisticLock">
+        UPDATE users
+        SET status = #{status},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="updatePasswordWithOptimisticLock">
+        UPDATE users
+        SET password_hash = #{passwordHash},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="bumpVersionWithOptimisticLock">
+        UPDATE users
+        SET version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <delete id="deleteUserRolesByUserId">
+        DELETE FROM user_roles
+        WHERE user_id = #{userId}
+    </delete>
 
     <insert id="insertUserRole">
         INSERT INTO user_roles (user_id, role_id)
         VALUES (#{userId}, #{roleId})
+    </insert>
+
+    <insert id="insertUserRoleWithAudit">
+        INSERT INTO user_roles (user_id, role_id, created_by)
+        VALUES (#{userId}, #{roleId}, #{createdBy})
     </insert>
 
 </mapper>

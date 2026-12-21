@@ -72,6 +72,7 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     expect(empDeptLink.exists()).toBe(true)
     expect(empDeptLink.attributes('href')).toBe('/departments')
     expect(employeeView.wrapper.find('[data-testid="nav-item-employees"]').exists()).toBe(false)
+    expect(employeeView.wrapper.find('[data-testid="nav-item-admin-users"]').exists()).toBe(false)
     expect(employeeView.wrapper.find('[data-testid="nav-item-system"]').exists()).toBe(false)
     employeeView.wrapper.unmount()
 
@@ -79,7 +80,12 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     expect(adminView.wrapper.find('[data-testid="nav-item-home"]').exists()).toBe(true)
     expect(adminView.wrapper.find('[data-testid="nav-item-departments"]').exists()).toBe(true)
     expect(adminView.wrapper.find('[data-testid="nav-item-employees"]').exists()).toBe(true)
-    expect(adminView.wrapper.find('[data-testid="nav-item-system"]').exists()).toBe(true)
+    expect(adminView.wrapper.find('[data-testid="nav-item-admin-users"]').attributes('href')).toBe(
+      '/admin/users',
+    )
+    expect(adminView.wrapper.find('[data-testid="nav-item-system"]').attributes('href')).toBe(
+      '/admin/roles',
+    )
     adminView.wrapper.unmount()
   })
 

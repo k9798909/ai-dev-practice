@@ -4,6 +4,7 @@ import {
   Expand,
   Fold,
   HomeFilled,
+  Key,
   OfficeBuilding,
   Setting,
   SwitchButton,
@@ -62,11 +63,18 @@ const NAV_ITEMS: readonly SidebarNavItem[] = [
     icon: UserFilled,
   },
   {
+    key: 'admin-users',
+    label: '帳號管理',
+    to: '/admin/users',
+    icon: Key,
+    requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
+  },
+  {
     key: 'system',
     label: '角色與權限',
+    to: '/admin/roles',
     icon: Setting,
     requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
-    comingSoon: true,
   },
 ]
 

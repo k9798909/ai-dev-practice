@@ -6,6 +6,7 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -31,7 +32,7 @@ public class SessionTerminationService {
         if (username == null || username.isBlank()) {
             return 0;
         }
-        String normalizedUsername = username.trim();
+        String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);
         Map<String, ? extends Session> sessions = sessionRepository.findByPrincipalName(normalizedUsername);
         for (String sessionId : sessions.keySet()) {
             sessionRepository.deleteById(sessionId);
