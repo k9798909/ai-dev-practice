@@ -135,6 +135,7 @@ erDiagram
 | `staffhub-frontend/src/router/redirect.ts`（`sanitizeRedirectPath`） | 驗證站內安全重導向路徑，阻擋外站 URL 與 `/login` 迴圈 | 登入導回與 401 未授權跳轉 |
 | `staffhub-frontend/src/utils/date.ts`（`formatDate`、`formatDateTime`） | 封裝 `dayjs` 統一日期與時間顯示格式（對齊 `ADR-004` `Asia/Taipei`） | 全前端日期／時間顯示（禁止引入 `moment.js`） |
 | `staffhub-frontend/src/api/params.ts`、`src/stores/metadata.ts`（`useMetadataStore`） | 統一取得並快取 `/api/auth/metadata`（角色／權限中文）與 `/api/params?groups=...`（系統字典選項），支援登出／401 自動 `reset()` | 所有頁面顯示角色名稱、狀態標籤（`StatusTag` 傳 `group` prop）與業務下拉選項 |
+| `com.staffhub.system.service.MenuTreeResolver`、`staffhub-frontend/src/api/menus.ts`、`src/stores/menu.ts`（`useMenuStore`）、`src/constants/menuIcons.ts` | 後端純 Java 選單組樹／權限過濾／空目錄裁剪／BFS 防環工具；前端圖示白名單與選單樹快取（含麵包屑路徑推導與登出 `reset()`） | 側邊欄多層動態選單渲染與 `/admin/menus` 樹狀維護（`Spec-006`） |
 
 ### 系統參數與 Metadata 使用規則（`Spec-005`）
 1. **單一資料來源**：角色與權限中文說明一律透過 `GET /api/auth/metadata` 同步自 `roles`／`permissions` 表，**嚴禁**在 `sys_params` 複製一份，也禁止在前端頁面新寫硬編碼 `ROLE_LABELS`。

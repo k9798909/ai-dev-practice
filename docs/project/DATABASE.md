@@ -4,7 +4,7 @@
 > **同步鐵律**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）為資料庫執行真相；凡新增 Migration，**必須於同一個 PR 同步更新本檔**，確保 AI 與人類查閱時零落差。  
 > **規範依據**：[ADR-004（Schema 規範、無物理外鍵護欄與 Flyway 策略）](./adr/004-db-schema-and-migration.md)
 
-> **快速索引（省 Token 按需精讀）**：一、共用稽核與樂觀鎖欄位｜二、`V1` Spring Session（`SPRING_SESSION`、`SPRING_SESSION_ATTRIBUTES`）｜三、`V2` 認證與 RBAC（`users`、`roles`、`permissions`、`user_roles`、`role_permissions`）｜四、`V3` 組織部門樹（`departments`、`department_managers`）｜五、`V4` 員工主檔（`employees`）｜六、`V5` RBAC 角色與權限碼重構（`Spec-006`）
+> **快速索引（省 Token 按需精讀）**：一、共用稽核與樂觀鎖欄位｜二、`V1` Spring Session（`SPRING_SESSION`、`SPRING_SESSION_ATTRIBUTES`）｜三、`V2` 認證與 RBAC（`users`、`roles`、`permissions`、`user_roles`、`role_permissions`）｜四、`V3` 組織部門樹（`departments`、`department_managers`）｜五、`V4` 員工主檔（`employees`）｜六、`V5` RBAC 角色與權限碼重構｜七、`V6` 系統參數（`sys_params`）｜八、`V7` 動態選單樹（`sys_menus`）
 
 ### 閱讀與版本編號說明（`V1`、`V2`、`V3`… 是什麼？）
 - 本檔各章節標註的 **`V1`、`V2`、`V3`、`V4`、`V5`** 對應 Flyway 的版控 SQL 檔版本號，命名固定為 **`V<遞增整數>__<snake_case英文描述>.sql`**（注意版本號與描述之間為**兩個底線 `__`**）：
@@ -198,3 +198,31 @@
 
 - **索引**：`idx_sys_params_group_enabled_sort (group_code, enabled, sort_order, id)`。
 - **預置 `is_system = TRUE` 群組（11 筆）**：`user_status`（`ACTIVE`/`DISABLED`/`LOCKED`）、`employee_status`（`ACTIVE`/`ON_LEAVE`/`RESIGNED`）、`department_level`（`COMPANY`/`DIVISION`/`TEAM`）、`department_status`（`ACTIVE`/`DISABLED`）。
+
+---
+
+## 八、`V7`（`Spec-006`）— 動態選單樹資料表（`V7__init_sys_menus.sql`）
+
+### 12. `sys_menus`（權限碼驅動動態選單樹）
+> 採權限碼綁定方案（`required_any_permissions`），不另建 `role_menus`；無物理外鍵，`parent_id` 邏輯關聯 `sys_menus.id`，`created_by`/`updated_by` 邏輯關聯 `users.id`。
+
+| 欄位名稱 | 型別 | 必填 | 預設值 | 說明與約束 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | Y | IDENTITY | 選單節點技術主鍵 ID（`pk_sys_menus`） |
+| `parent_id` | `BIGINT` | N | `NULL` | 上層目錄節點 ID（邏輯關聯 `sys_menus.id`，頂層為 `NULL`） |
+| `code` | `VARCHAR(64)` | Y | — | 唯一選單代碼（`uk_sys_menus_code`） |
+| `title` | `VARCHAR(64)` | Y | — | 側邊欄與麵包屑繁體中文顯示名稱 |
+| `menu_type` | `VARCHAR(16)` | Y | — | 節點類型（`CHECK (menu_type IN ('DIR', 'MENU'))`） |
+| `path` | `VARCHAR(160)` | N | `NULL` | 站內路由路徑（`DIR` 必為 `NULL`；`MENU` 必填且 `/` 開頭） |
+| `icon_key` | `VARCHAR(64)` | N | `NULL` | 前端 `MENU_ICON_MAP` 白名單圖示鍵名 |
+| `required_any_permissions` | `VARCHAR(255)` | N | `NULL` | 逗號分隔權限碼（任一命中即可見；空值全員可見） |
+| `sort_order` | `INTEGER` | Y | `0` | 同層排序值（由小到大） |
+| `visible` | `BOOLEAN` | Y | `TRUE` | 是否顯示於側邊欄 |
+| `enabled` | `BOOLEAN` | Y | `TRUE` | 是否啟用 |
+| `is_system` | `BOOLEAN` | Y | `FALSE` | 是否為系統核心入口（禁刪；`admin-menus` 禁停用／隱藏／改為 DIR；`system-group` 禁停用／隱藏） |
+| `version` | `INTEGER` | Y | `0` | 樂觀鎖版本號 |
+| `created_at` / `updated_at` | `TIMESTAMP` | Y | `CURRENT_TIMESTAMP` | 稽核時間（`Asia/Taipei`） |
+| `created_by` / `updated_by` | `BIGINT` | N | `NULL` | 邏輯關聯 `users.id` |
+
+- **索引**：`idx_sys_menus_parent_id (parent_id)`、`idx_sys_menus_enabled_sort (enabled, visible, sort_order, id)`。
+- **預置種子（10 筆）**：`home`、`departments`、`hr-group`（→ `employees`、`profile`）、`system-group`（`is_system = TRUE` → `admin-users`、`admin-roles`、`admin-params`、`admin-menus` `is_system = TRUE`）。
