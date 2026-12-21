@@ -107,8 +107,13 @@ class EmployeeAndManagerIntegrationTest {
         StaffHubUserPrincipal hrPrincipal = principal(
                 hrUserRecord.getId(),
                 hrUserRecord.getUsername(),
-                List.of("HR"),
-                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_MANAGE, PermissionCodes.DEPARTMENT_MANAGE));
+                List.of("HR_MANAGER"),
+                List.of(
+                        PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.EMPLOYEE_READ,
+                        PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.DEPARTMENT_READ,
+                        PermissionCodes.DEPARTMENT_MANAGE));
 
         // 尚未綁定員工主檔時查 /me 應回 "01"
         MvcResult unboundMe = mockMvc.perform(get("/api/employees/me").with(user(hrPrincipal))).andReturn();
@@ -255,8 +260,13 @@ class EmployeeAndManagerIntegrationTest {
         StaffHubUserPrincipal hrAdmin = principal(
                 ceoUser.getId(),
                 ceoUser.getUsername(),
-                List.of("ADMIN"),
-                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_MANAGE, PermissionCodes.DEPARTMENT_MANAGE));
+                List.of("HR_MANAGER"),
+                List.of(
+                        PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.EMPLOYEE_READ,
+                        PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.DEPARTMENT_READ,
+                        PermissionCodes.DEPARTMENT_MANAGE));
         StaffHubUserPrincipal rdDirector = principal(
                 rdDirUser.getId(),
                 rdDirUser.getUsername(),
@@ -346,8 +356,13 @@ class EmployeeAndManagerIntegrationTest {
         StaffHubUserPrincipal hrAdmin = principal(
                 u1.getId(),
                 u1.getUsername(),
-                List.of("HR"),
-                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_MANAGE, PermissionCodes.DEPARTMENT_MANAGE));
+                List.of("HR_MANAGER"),
+                List.of(
+                        PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.EMPLOYEE_READ,
+                        PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.DEPARTMENT_READ,
+                        PermissionCodes.DEPARTMENT_MANAGE));
 
         // 欄位驗證失敗 "02"
         Map<String, Object> invalidPayload = Map.of(

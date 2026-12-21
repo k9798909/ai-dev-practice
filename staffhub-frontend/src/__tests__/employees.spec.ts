@@ -53,7 +53,7 @@ describe('Spec-004 員工編號前綴與權限路由守衛', () => {
     expect(router.currentRoute.value.name).toBe('profile')
   })
 
-  it('具 employee:dept 或 employee:manage 之帳號存取 /employees 應放行', async () => {
+  it('具 employee:dept 或 employee:read 之帳號存取 /employees 應放行', async () => {
     const pinia = createPinia()
     const authStore = useAuthStore(pinia)
     authStore.initialized = true

@@ -17,22 +17,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthRbacProbeController {
 
     /**
-     * 僅允許具備 {@code employee:manage} 權限碼者存取的探針端點（對應 AC-9）。
+     * 僅允許具備 {@code employee:write} 權限碼者存取的探針端點（對應 AC-9 / Spec-006）。
      *
      * @return 成功信封
      */
-    @PreAuthorize("hasAuthority('" + PermissionCodes.EMPLOYEE_MANAGE + "')")
-    @GetMapping("/employee-manage")
-    public ApiResponse<String> employeeManageOnly() {
-        return ApiResponse.ok("employee-manage-granted");
+    @PreAuthorize("hasAuthority('" + PermissionCodes.EMPLOYEE_WRITE + "')")
+    @GetMapping("/employee-write")
+    public ApiResponse<String> employeeWriteOnly() {
+        return ApiResponse.ok("employee-write-granted");
     }
 
     /**
-     * 驗證 {@code ROLE_ADMIN} 相容授權的探針端點。
+     * 驗證 {@code ROLE_IT_ADMIN} 相容授權的探針端點。
      *
      * @return 成功信封
      */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('IT_ADMIN')")
     @GetMapping("/admin-role")
     public ApiResponse<String> adminRoleOnly() {
         return ApiResponse.ok("admin-role-granted");

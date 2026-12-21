@@ -13,15 +13,23 @@ import AppLayout from '../AppLayout.vue'
 
 const mockAdminUser: CurrentUser = {
   id: 1,
-  username: 'admin',
+  username: 'it-admin',
   status: 'ACTIVE',
-  roles: ['ADMIN'],
+  roles: ['IT_ADMIN'],
+  permissions: ['employee:self', 'system:admin'],
+}
+
+const mockHrManagerUser: CurrentUser = {
+  id: 2,
+  username: 'hr-manager',
+  status: 'ACTIVE',
+  roles: ['HR_MANAGER'],
   permissions: [
     'employee:self',
-    'employee:dept',
-    'employee:manage',
+    'employee:read',
+    'employee:write',
+    'department:read',
     'department:manage',
-    'system:admin',
   ],
 }
 
@@ -79,7 +87,8 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     const adminView = await mountLayout(mockAdminUser)
     expect(adminView.wrapper.find('[data-testid="nav-item-home"]').exists()).toBe(true)
     expect(adminView.wrapper.find('[data-testid="nav-item-departments"]').exists()).toBe(true)
-    expect(adminView.wrapper.find('[data-testid="nav-item-employees"]').exists()).toBe(true)
+    // IT_ADMIN 職責分離：不可見員工管理選單，僅見帳號與角色權限管理
+    expect(adminView.wrapper.find('[data-testid="nav-item-employees"]').exists()).toBe(false)
     expect(adminView.wrapper.find('[data-testid="nav-item-admin-users"]').attributes('href')).toBe(
       '/admin/users',
     )
@@ -87,6 +96,12 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
       '/admin/roles',
     )
     adminView.wrapper.unmount()
+
+    const hrView = await mountLayout(mockHrManagerUser)
+    expect(hrView.wrapper.find('[data-testid="nav-item-employees"]').exists()).toBe(true)
+    expect(hrView.wrapper.find('[data-testid="nav-item-admin-users"]').exists()).toBe(false)
+    expect(hrView.wrapper.find('[data-testid="nav-item-system"]').exists()).toBe(false)
+    hrView.wrapper.unmount()
   })
 
   it('點擊側邊欄收合按鈕應切換收合狀態、記憶至 localStorage 且啟用導覽連結保留 aria-label', async () => {

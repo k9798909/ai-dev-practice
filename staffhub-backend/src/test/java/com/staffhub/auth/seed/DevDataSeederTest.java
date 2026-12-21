@@ -31,8 +31,8 @@ import static org.mockito.Mockito.when;
 /**
  * {@link DevDataSeeder} 單元測試。
  *
- * <p>驗證本機開發環境種子初始化器能冪等建立 4 組預設帳號（{@code admin}／{@code hr}／{@code manager}／{@code employee}）
- * 與對應角色關聯，重複啟動時不會重複寫入資料。
+ * <p>驗證本機開發環境種子初始化器能冪等建立 6 組預設帳號（{@code it-admin}／{@code boss}／{@code hr-manager}／
+ * {@code hr-staff}／{@code manager}／{@code employee}）與對應角色關聯，重複啟動時不會重複寫入資料。
  */
 @DisplayName("DevDataSeeder 開發環境種子資料單元測試")
 class DevDataSeederTest {
@@ -57,10 +57,15 @@ class DevDataSeederTest {
      * 第二次因帳號已存在而完全跳過（符合冪等性要求）。
      */
     @Test
-    @DisplayName("重複執行時僅建立一次 4 組預設開發帳號並維持冪等")
-    void run_createsFourDefaultAccountsWhenAbsentAndSkipsWhenAlreadyPresent() {
+    @DisplayName("重複執行時僅建立一次 6 組預設開發帳號並維持冪等")
+    void run_createsSixDefaultAccountsWhenAbsentAndSkipsWhenAlreadyPresent() {
         Map<String, UserRecord> storedUsers = new HashMap<>();
-        Map<String, Long> roleIds = Map.of("ADMIN", 1L, "HR", 2L, "MANAGER", 3L, "EMPLOYEE", 4L);
+        Map<String, Long> roleIds = Map.of(
+                "IT_ADMIN", 1L,
+                "HR_MANAGER", 2L,
+                "HR_STAFF", 3L,
+                "MANAGER", 4L,
+                "EMPLOYEE", 5L);
 
         when(userMapper.findByUsername(anyString()))
                 .thenAnswer(inv -> Optional.ofNullable(storedUsers.get(inv.getArgument(0))));
@@ -90,12 +95,16 @@ class DevDataSeederTest {
         // 第二次執行應保持冪等，不得重複寫入帳號或角色關聯
         seeder.run(new DefaultApplicationArguments());
 
-        verify(userMapper, times(4)).insertUser(any(UserRecord.class));
-        verify(userMapper, times(4)).insertUserRole(anyLong(), anyLong());
+        verify(userMapper, times(6)).insertUser(any(UserRecord.class));
+        verify(userMapper, times(12)).insertUserRole(anyLong(), anyLong());
         verify(userMapper, times(1))
-                .insertUser(argThat(u -> "admin".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+                .insertUser(argThat(u -> "it-admin".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
         verify(userMapper, times(1))
-                .insertUser(argThat(u -> "hr".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+                .insertUser(argThat(u -> "boss".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+        verify(userMapper, times(1))
+                .insertUser(argThat(u -> "hr-manager".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
+        verify(userMapper, times(1))
+                .insertUser(argThat(u -> "hr-staff".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
         verify(userMapper, times(1))
                 .insertUser(argThat(u -> "manager".equals(u.getUsername()) && u.getStatus() == UserStatus.ACTIVE));
         verify(userMapper, times(1))

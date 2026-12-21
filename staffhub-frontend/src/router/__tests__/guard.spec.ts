@@ -17,10 +17,10 @@ const DummyProtectedView = defineComponent({
 
 const mockHrUser: CurrentUser = {
   id: 2,
-  username: 'hr',
+  username: 'hr-manager',
   status: 'ACTIVE',
-  roles: ['HR'],
-  permissions: ['employee:self', 'employee:manage', 'department:manage'],
+  roles: ['HR_MANAGER'],
+  permissions: ['employee:self', 'employee:read', 'employee:write', 'department:read', 'department:manage'],
 }
 
 /**

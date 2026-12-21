@@ -38,7 +38,7 @@ import java.util.Set;
  * 系統管理員帳號生命週期服務（對應 Spec-005）。
  *
  * <p>負責全系統帳號分頁查詢、開通新帳號（含選填綁定未綁定員工）、啟停／鎖定狀態切換、角色指派與重設密碼。
- * 所有寫入操作皆遵循無物理外鍵應用層交易檢核、樂觀鎖防覆寫、防自停／防最後一位有效 {@code ADMIN} 鎖死護欄，
+ * 所有寫入操作皆遵循無物理外鍵應用層交易檢核、樂觀鎖防覆寫、防自停／防最後一位有效 {@code IT_ADMIN} 鎖死護欄，
  * 並於停用、鎖定、重設密碼或角色異動後透過 {@link SessionTerminationService} 即時終止目標帳號之活躍 Session。
  */
 @Slf4j
@@ -46,7 +46,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AdminUserService {
 
-    private static final String ADMIN_ROLE_CODE = "ADMIN";
+    private static final String ADMIN_ROLE_CODE = "IT_ADMIN";
     private static final String OPTIMISTIC_LOCK_MESSAGE = "帳號資料已被其他人更新，請重新整理後再試";
 
     private final UserMapper userMapper;
@@ -176,7 +176,7 @@ public class AdminUserService {
     /**
      * 變更帳號狀態（{@code ACTIVE} / {@code DISABLED} / {@code LOCKED}）。
      *
-     * <p>具禁止自停／自鎖、防最後一位有效 {@code ADMIN} 鎖死與樂觀鎖護欄；轉為非 {@code ACTIVE} 後立即踢除活躍 Session。
+     * <p>具禁止自停／自鎖、防最後一位有效 {@code IT_ADMIN} 鎖死與樂觀鎖護欄；轉為非 {@code ACTIVE} 後立即踢除活躍 Session。
      *
      * @param id             目標帳號 ID
      * @param request        狀態變更請求 DTO（含樂觀鎖版本號）
@@ -200,11 +200,11 @@ public class AdminUserService {
         if (disablingOrLocking && target.getStatus().isActive()) {
             List<String> currentRoles = userMapper.findRoleCodesByUserId(target.getId());
             if (currentRoles.contains(ADMIN_ROLE_CODE)) {
-                // 鎖定 ADMIN 角色列以序列化併發防鎖死檢核，避免兩位 ADMIN 同時互相停用
+                // 鎖定 IT_ADMIN 角色列以序列化併發防鎖死檢核，避免兩位 IT_ADMIN 同時互相停用
                 roleMapper.findByCodeForUpdate(ADMIN_ROLE_CODE);
                 long activeAdminCount = userMapper.countActiveUsersByRoleCode(ADMIN_ROLE_CODE);
                 if (activeAdminCount <= 1) {
-                    throw new BusinessException("系統至少須保留一位啟用中的系統管理員（ADMIN），不可停用或鎖定");
+                    throw new BusinessException("系統至少須保留一位啟用中的資訊系統管理員（IT_ADMIN），不可停用或鎖定");
                 }
             }
         }
@@ -260,7 +260,7 @@ public class AdminUserService {
             roleMapper.findByCodeForUpdate(ADMIN_ROLE_CODE);
             long activeAdminCount = userMapper.countActiveUsersByRoleCode(ADMIN_ROLE_CODE);
             if (activeAdminCount <= 1) {
-                throw new BusinessException("系統至少須保留一位啟用中的系統管理員（ADMIN），不可移除其管理員角色");
+                throw new BusinessException("系統至少須保留一位啟用中的資訊系統管理員（IT_ADMIN），不可移除其管理員角色");
             }
         }
 

@@ -87,7 +87,7 @@ function isChecked(roleId: number, permCode: string): boolean {
 }
 
 function isLockedPermission(roleCode: string, permCode: string): boolean {
-  return roleCode === 'ADMIN' && permCode === PERMISSION_CODES.SYSTEM_ADMIN
+  return roleCode === 'IT_ADMIN' && permCode === PERMISSION_CODES.SYSTEM_ADMIN
 }
 
 function togglePermission(role: RoleWithPermissions, permCode: string, checked: boolean): void {
@@ -184,7 +184,7 @@ onMounted(() => {
       show-icon
       :closable="false"
       class="mb-4"
-      title="防系統鎖死護欄：系統管理員（ADMIN）固定保留 system:admin 權限碼，不可移除；其餘角色皆可依模組自由調整授權。"
+      title="防系統鎖死護欄：資訊系統管理員（IT_ADMIN）固定保留 system:admin 權限碼，不可移除；其餘角色皆可依模組自由調整授權。"
     />
 
     <div v-loading="loading" class="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
@@ -328,7 +328,7 @@ onMounted(() => {
                 >
                   <el-tooltip
                     v-if="isLockedPermission(activeRole.code, perm.code)"
-                    content="ADMIN 角色必須保留 system:admin 權限以防止系統鎖死"
+                    content="IT_ADMIN 角色必須保留 system:admin 權限以防止系統鎖死"
                     placement="top"
                   >
                     <el-checkbox

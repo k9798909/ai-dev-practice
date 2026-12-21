@@ -69,7 +69,7 @@ public class EmployeeService {
     /**
      * 依條件與階層資料範圍（Data Scope）分頁查詢員工清單。
      *
-     * <p>具 {@code employee:manage} 權限者可查全公司；否則具 {@code employee:dept} 權限者
+     * <p>具 {@code employee:read} 權限者可查全公司；否則具 {@code employee:dept} 權限者
      * 僅限查詢本人與其擔任主管之所有部門及子孫部門（與前端指定之部門篩選條件取交集，避免越權）。
      *
      * @param query    查詢與分頁條件物件
@@ -87,16 +87,16 @@ public class EmployeeService {
         boolean includeSubDepartments = Boolean.TRUE.equals(query.includeSubDepartments());
         EmploymentStatus employmentStatus = query.employmentStatus();
 
-        if (!operator.canManageEmployees() && !operator.canViewDept()) {
+        if (!operator.canReadAllEmployees() && !operator.canViewDept()) {
             throw new AccessDeniedException("無權限查詢員工清單");
         }
 
-        List<Department> allDepartments = (departmentId != null || !operator.canManageEmployees())
+        List<Department> allDepartments = (departmentId != null || !operator.canReadAllEmployees())
                 ? departmentMapper.findAll()
                 : List.of();
         Set<Long> requestedDeptIds = resolveRequestedDepartmentIds(allDepartments, departmentId, includeSubDepartments);
 
-        if (operator.canManageEmployees()) {
+        if (operator.canReadAllEmployees()) {
             long total = employeeMapper.countByFilter(
                     normalizedKeyword, requestedDeptIds, null, false, employmentStatus);
             if (total == 0) {
@@ -156,7 +156,7 @@ public class EmployeeService {
                 .findDetailById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此員工資料"));
 
-        if (!operator.canManageEmployees()) {
+        if (!operator.canReadAllEmployees()) {
             boolean allowed = false;
             if (operator.userId() != null) {
                 Optional<Employee> selfOpt = employeeMapper.findByUserId(operator.userId());

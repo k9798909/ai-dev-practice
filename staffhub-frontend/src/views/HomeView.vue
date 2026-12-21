@@ -13,8 +13,9 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const ROLE_LABELS: Record<string, string> = {
-  ADMIN: '系統管理員',
-  HR: '人資專員',
+  IT_ADMIN: '資訊系統管理員',
+  HR_MANAGER: '人資主管',
+  HR_STAFF: '人資專員',
   MANAGER: '各級主管',
   EMPLOYEE: '一般員工',
 }
@@ -31,9 +32,19 @@ const CAPABILITY_ITEMS = [
     description: '查詢管轄組織節點與子單位員工資料',
   },
   {
-    code: PERMISSION_CODES.EMPLOYEE_MANAGE,
-    title: '全公司員工管理',
-    description: '新增、編輯與維護全公司員工主檔',
+    code: PERMISSION_CODES.EMPLOYEE_READ,
+    title: '全公司員工查詢',
+    description: '唯讀檢視全公司員工主檔與通訊資料',
+  },
+  {
+    code: PERMISSION_CODES.EMPLOYEE_WRITE,
+    title: '全公司員工維護',
+    description: '新增、編輯全公司員工主檔與變更在職狀態',
+  },
+  {
+    code: PERMISSION_CODES.DEPARTMENT_READ,
+    title: '組織架構查詢',
+    description: '檢視全公司組織架構（含已停用部門選項）',
   },
   {
     code: PERMISSION_CODES.DEPARTMENT_MANAGE,

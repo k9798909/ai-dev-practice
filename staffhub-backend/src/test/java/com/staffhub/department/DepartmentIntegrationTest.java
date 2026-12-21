@@ -74,7 +74,8 @@ class DepartmentIntegrationTest {
     @DisplayName("AC-1 & AC-2：具 department:manage 者可依序建立三層組織、編輯搬移並查得穩定排序之組織樹")
     void createUpdateMoveAndGetTree_succeedsWithAuditAndVersionIncrement() throws Exception {
         StaffHubUserPrincipal hrUser = hrPrincipal(101L);
-        StaffHubUserPrincipal adminUser = adminPrincipal(202L);
+        StaffHubUserPrincipal hrUser2 = hrPrincipal(202L);
+        StaffHubUserPrincipal itAdmin = adminPrincipal(909L);
         String prefix = randomCodePrefix();
 
         // 1. 建立兩間公司（驗證多公司支援與 code 正規化：前後空白 + 小寫轉大寫）
@@ -108,8 +109,17 @@ class DepartmentIntegrationTest {
         updateBody.put("parentId", hrDivId);
         updateBody.put("version", 0);
 
+        // 驗證職責分離：IT_ADMIN 無 department:manage 權限不可修改部門（HTTP 403）
+        MvcResult forbiddenUpdate = mockMvc.perform(put("/api/departments/{id}", beTeamId)
+                        .with(user(itAdmin))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON_MAPPER.writeValueAsString(updateBody)))
+                .andReturn();
+        assertEquals(403, forbiddenUpdate.getResponse().getStatus());
+
         MvcResult updateResult = mockMvc.perform(put("/api/departments/{id}", beTeamId)
-                        .with(user(adminUser))
+                        .with(user(hrUser2))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(JSON_MAPPER.writeValueAsString(updateBody)))
@@ -427,8 +437,13 @@ class DepartmentIntegrationTest {
                 "hr_test_" + userId,
                 null,
                 UserStatus.ACTIVE,
-                List.of("HR"),
-                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_MANAGE, PermissionCodes.DEPARTMENT_MANAGE));
+                List.of("HR_MANAGER"),
+                List.of(
+                        PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.EMPLOYEE_READ,
+                        PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.DEPARTMENT_READ,
+                        PermissionCodes.DEPARTMENT_MANAGE));
     }
 
     private StaffHubUserPrincipal adminPrincipal(Long userId) {
@@ -437,13 +452,8 @@ class DepartmentIntegrationTest {
                 "admin_test_" + userId,
                 null,
                 UserStatus.ACTIVE,
-                List.of("ADMIN"),
-                List.of(
-                        PermissionCodes.EMPLOYEE_SELF,
-                        PermissionCodes.EMPLOYEE_DEPT,
-                        PermissionCodes.EMPLOYEE_MANAGE,
-                        PermissionCodes.DEPARTMENT_MANAGE,
-                        PermissionCodes.SYSTEM_ADMIN));
+                List.of("IT_ADMIN"),
+                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN));
     }
 
     private StaffHubUserPrincipal managerPrincipal(Long userId) {

@@ -54,7 +54,7 @@ const NAV_ITEMS: readonly SidebarNavItem[] = [
     label: '員工管理',
     to: '/employees',
     icon: User,
-    requiredAnyPermissions: [PERMISSION_CODES.EMPLOYEE_MANAGE, PERMISSION_CODES.EMPLOYEE_DEPT],
+    requiredAnyPermissions: [PERMISSION_CODES.EMPLOYEE_READ, PERMISSION_CODES.EMPLOYEE_DEPT],
   },
   {
     key: 'profile',

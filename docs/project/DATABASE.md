@@ -4,11 +4,11 @@
 > **同步鐵律**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）為資料庫執行真相；凡新增 Migration，**必須於同一個 PR 同步更新本檔**，確保 AI 與人類查閱時零落差。  
 > **規範依據**：[ADR-004（Schema 規範、無物理外鍵護欄與 Flyway 策略）](./adr/004-db-schema-and-migration.md)
 
-> **快速索引（省 Token 按需精讀）**：一、共用稽核與樂觀鎖欄位｜二、`V1` Spring Session（`SPRING_SESSION`、`SPRING_SESSION_ATTRIBUTES`）｜三、`V2` 認證與 RBAC（`users`、`roles`、`permissions`、`user_roles`、`role_permissions`）｜四、`V3` 組織部門樹（`departments`、`department_managers`）｜五、`V4` 員工主檔（`employees`）
+> **快速索引（省 Token 按需精讀）**：一、共用稽核與樂觀鎖欄位｜二、`V1` Spring Session（`SPRING_SESSION`、`SPRING_SESSION_ATTRIBUTES`）｜三、`V2` 認證與 RBAC（`users`、`roles`、`permissions`、`user_roles`、`role_permissions`）｜四、`V3` 組織部門樹（`departments`、`department_managers`）｜五、`V4` 員工主檔（`employees`）｜六、`V5` RBAC 角色與權限碼重構（`Spec-006`）
 
 ### 閱讀與版本編號說明（`V1`、`V2`、`V3`… 是什麼？）
-- 本檔各章節標註的 **`V1`、`V2`、`V3`、`V4`** 對應 Flyway 的版控 SQL 檔版本號，命名固定為 **`V<遞增整數>__<snake_case英文描述>.sql`**（注意版本號與描述之間為**兩個底線 `__`**）：
-  - `V1__init_spring_session.sql`（`Spec-002`）、`V2__init_auth_rbac.sql`（`Spec-002`）、`V3__init_departments.sql`（`Spec-003`）、`V4__init_employees.sql`（`Spec-004`）。
+- 本檔各章節標註的 **`V1`、`V2`、`V3`、`V4`、`V5`** 對應 Flyway 的版控 SQL 檔版本號，命名固定為 **`V<遞增整數>__<snake_case英文描述>.sql`**（注意版本號與描述之間為**兩個底線 `__`**）：
+  - `V1__init_spring_session.sql`（`Spec-002`）、`V2__init_auth_rbac.sql`（`Spec-002`）、`V3__init_departments.sql`（`Spec-003`）、`V4__init_employees_and_managers.sql`（`Spec-004`）、`V5__refine_rbac_roles_and_permissions.sql`（`Spec-006`）。
 - **日後新增／修改欄位怎麼做？** 嚴禁回頭修改已合併的舊檔（如 `V4`），一律新增下一版（如 `V5__add_employee_xxx.sql`）寫 `ALTER TABLE ...`，並於同一個 PR 直接把新欄位補進本檔對應資料表的表格中。
 
 ---
@@ -72,8 +72,8 @@
 | 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 角色主鍵 ID |
-| `code` | `VARCHAR(32)` | 否 | `UNIQUE` | 角色代碼（如 `EMPLOYEE`、`MANAGER`、`HR`、`ADMIN`） |
-| `name` | `VARCHAR(64)` | 否 | — | 角色中文顯示名稱（如「一般員工」、「各級主管」、「人資專員」、「系統管理員」） |
+| `code` | `VARCHAR(32)` | 否 | `UNIQUE` | 角色代碼（如 `EMPLOYEE`、`MANAGER`、`HR_STAFF`、`HR_MANAGER`、`IT_ADMIN`） |
+| `name` | `VARCHAR(64)` | 否 | — | 角色中文顯示名稱（如「一般員工」、「各級主管」、「人資專員」、「人資主管」、「資訊系統管理員」） |
 | `description` | `VARCHAR(255)` | 是 | — | 角色職責與使用說明 |
 
 ### 5. `permissions`（細粒度功能權限碼）
@@ -82,7 +82,7 @@
 | 欄位名稱 | 型別 | 可為 Null | 約束 / 索引 | 說明 |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `BIGINT` | 否 | `PK`, `GENERATED ALWAYS AS IDENTITY` | 權限主鍵 ID |
-| `code` | `VARCHAR(64)` | 否 | `UNIQUE` | 功能權限碼（精簡功能導向命名，如 `employee:self`、`employee:dept`、`employee:manage`、`department:manage`、`system:admin`；單一功能模組可直接採單碼如 `notify`） |
+| `code` | `VARCHAR(64)` | 否 | `UNIQUE` | 功能權限碼（精簡功能導向命名，如 `employee:self`、`employee:dept`、`employee:read`、`employee:write`、`department:read`、`department:manage`、`system:admin`） |
 | `name` | `VARCHAR(64)` | 否 | — | 權限中文名稱 |
 | `module` | `VARCHAR(32)` | 否 | `IDX` | 所屬業務模組（如 `auth`、`department`、`employee`） |
 
@@ -156,3 +156,18 @@
 | `hire_date` | `DATE` | 否 | — | 到職日期 |
 | `resign_date` | `DATE` | 是 | `CHECK (resign_date IS NULL OR resign_date >= hire_date)` | 離職日期（在職時為 `NULL`） |
 | `version` | `BIGINT` | 否 | `DEFAULT 0` | 樂觀鎖版本號（防止多位 HR 同時編輯靜默覆蓋） |
+
+---
+
+## 六、`V5`（`Spec-006`）— RBAC 角色與權限碼重構（`V5__refine_rbac_roles_and_permissions.sql`）
+
+> 不修改既有 `V2` Migration（維護 Flyway checksum 完整），採新增 `V5` 執行以下字典資料重構（表結構不變）：
+> - **角色更名與新增**（保留原 `roles.id` 與既有 `user_roles` 關聯）：`ADMIN` → `IT_ADMIN`（資訊系統管理員）、`HR` → `HR_STAFF`（人資專員），新增 `HR_MANAGER`（人資主管）。
+> - **權限碼拆分**：新增 `employee:read`、`employee:write`、`department:read`，並移除舊權限碼 `employee:manage`。
+> - **重建 5 角色 × 7 權限碼矩陣（共 14 筆 `role_permissions`）**：
+>   - `EMPLOYEE`：`employee:self`
+>   - `MANAGER`：`employee:self`、`employee:dept`
+>   - `HR_STAFF`：`employee:self`、`employee:read`、`employee:write`、`department:read`
+>   - `HR_MANAGER`：`employee:self`、`employee:read`、`employee:write`、`department:read`、`department:manage`
+>   - `IT_ADMIN`：`employee:self`、`system:admin`
+> - **開發環境重置提醒**：若本機舊 `staffhub_dev` 仍殘留舊測試帳號（`admin` / `hr`），可執行 `docker compose down -v && docker compose up -d --wait` 重置後由 `DevDataSeeder` 與 `DevEmployeeDataSeeder` 重新建立 6 組開發帳號（`it-admin`、`boss`、`hr-manager`、`hr-staff`、`manager`、`employee`）。
