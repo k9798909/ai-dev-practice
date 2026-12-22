@@ -6,6 +6,7 @@ withDefaults(
     width?: string
     loading?: boolean
     confirmText?: string
+    confirmType?: 'primary' | 'success' | 'warning' | 'danger'
     cancelText?: string
     confirmDisabled?: boolean
     confirmTestId?: string
@@ -15,6 +16,7 @@ withDefaults(
     width: '540px',
     loading: false,
     confirmText: '儲存',
+    confirmType: 'primary',
     cancelText: '取消',
     confirmDisabled: false,
     closeOnClickModal: false,
@@ -52,7 +54,7 @@ function handleCancel(): void {
       <slot name="footer">
         <el-button :disabled="loading" @click="handleCancel">{{ cancelText }}</el-button>
         <el-button
-          type="primary"
+          :type="confirmType"
           :loading="loading"
           :disabled="confirmDisabled"
           :data-testid="confirmTestId"

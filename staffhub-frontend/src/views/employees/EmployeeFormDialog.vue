@@ -8,6 +8,7 @@ import {
   type AvailableUserOption,
   type EmployeeDetail,
 } from '@/api/employees'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 
 const props = defineProps<{
@@ -158,20 +159,18 @@ watch(
 function handleSubmit(): void {
   void submitForm()
 }
-
-function handleClose(): void {
-  emit('update:modelValue', false)
-}
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="modelValue"
     :title="dialogTitle"
     width="560px"
-    destroy-on-close
+    :loading="submitting"
+    confirm-test-id="btn-submit-employee"
     data-testid="employee-form-dialog"
     @update:model-value="emit('update:modelValue', $event)"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="errorMessage"
@@ -253,12 +252,5 @@ function handleClose(): void {
         </el-select>
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <el-button @click="handleClose">取消</el-button>
-      <el-button type="primary" :loading="submitting" data-testid="btn-submit-employee" @click="handleSubmit">
-        儲存
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>

@@ -9,6 +9,7 @@ import {
   type AvailableEmployeeOption,
   type RoleWithPermissions,
 } from '@/api/admin'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 
 const props = defineProps<{
@@ -125,13 +126,16 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="modelValue"
     title="開通系統帳號"
     width="520px"
-    destroy-on-close
+    :loading="submitting"
+    confirm-text="確認開通"
+    confirm-test-id="btn-submit-create-user"
     data-testid="user-create-dialog"
     @update:model-value="emit('update:modelValue', $event)"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="errorMessage"
@@ -206,19 +210,5 @@ async function handleSubmit(): Promise<void> {
         </el-select>
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <div class="flex justify-end gap-2">
-        <el-button :disabled="submitting" @click="emit('update:modelValue', false)">取消</el-button>
-        <el-button
-          type="primary"
-          data-testid="btn-submit-create-user"
-          :loading="submitting"
-          @click="handleSubmit"
-        >
-          確認開通
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>

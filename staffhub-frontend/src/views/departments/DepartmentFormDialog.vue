@@ -9,6 +9,7 @@ import {
   type DepartmentNode,
   type DepartmentUnitType,
 } from '@/api/departments'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 
 const props = withDefaults(
@@ -202,13 +203,16 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     v-model="dialogVisible"
     :title="dialogTitle"
     width="520px"
-    destroy-on-close
+    :loading="submitting"
+    :confirm-text="mode === 'create' ? '建立單位' : '儲存變更'"
+    confirm-test-id="department-submit-btn"
     :close-on-click-modal="!submitting"
     data-testid="department-form-dialog"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="errorMessage"
@@ -277,17 +281,5 @@ async function handleSubmit(): Promise<void> {
         />
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
-      <el-button
-        type="primary"
-        :loading="submitting"
-        data-testid="department-submit-btn"
-        @click="handleSubmit"
-      >
-        {{ mode === 'create' ? '建立單位' : '儲存變更' }}
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>

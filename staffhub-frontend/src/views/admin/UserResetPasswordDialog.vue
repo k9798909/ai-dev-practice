@@ -3,6 +3,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { reactive, ref, watch } from 'vue'
 
 import { adminApi, type AdminUserDetail, type AdminUserListItem } from '@/api/admin'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 
 const props = defineProps<{
@@ -87,13 +88,16 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="modelValue"
     title="重設帳號密碼"
     width="460px"
-    destroy-on-close
+    :loading="submitting"
+    confirm-text="確認重設"
+    confirm-test-id="btn-submit-reset-password"
     data-testid="user-reset-password-dialog"
     @update:model-value="emit('update:modelValue', $event)"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="errorMessage"
@@ -150,19 +154,5 @@ async function handleSubmit(): Promise<void> {
         />
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <div class="flex justify-end gap-2">
-        <el-button :disabled="submitting" @click="emit('update:modelValue', false)">取消</el-button>
-        <el-button
-          type="primary"
-          data-testid="btn-submit-reset-password"
-          :loading="submitting"
-          @click="handleSubmit"
-        >
-          確認重設
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>

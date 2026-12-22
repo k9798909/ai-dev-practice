@@ -71,7 +71,7 @@ onMounted(() => {
     <el-alert v-if="loadError" type="error" :closable="false" :title="loadError" class="mb-4" />
 
     <div v-loading="loading" class="space-y-6">
-      <el-card v-if="detail" shadow="never">
+      <el-card v-if="detail" shadow="never" class="sh-surface-card">
         <template #header>
           <span class="font-medium">操作基本資訊</span>
         </template>
@@ -121,7 +121,7 @@ onMounted(() => {
         </div>
       </el-card>
 
-      <el-card v-if="detail" shadow="never">
+      <el-card v-if="detail" shadow="never" class="sh-surface-card">
         <template #header>
           <span class="font-medium">欄位變更明細</span>
         </template>
@@ -150,7 +150,7 @@ onMounted(() => {
         </el-table>
       </el-card>
 
-      <el-card v-if="detail" shadow="never">
+      <el-card v-if="detail" shadow="never" class="sh-surface-card">
         <template #header>
           <span class="font-medium">原始快照（脫敏後 JSON）</span>
         </template>

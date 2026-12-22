@@ -77,7 +77,7 @@ onMounted(async () => {
     </template>
 
     <div class="space-y-6">
-      <el-card shadow="never">
+      <el-card shadow="never" class="sh-surface-card">
         <template #header>
           <span class="font-medium">申請資訊</span>
         </template>

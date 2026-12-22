@@ -8,6 +8,7 @@ import {
   type AdminUserListItem,
   type RoleWithPermissions,
 } from '@/api/admin'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 
 const props = defineProps<{
@@ -62,13 +63,17 @@ function handleSubmit(): void {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="modelValue"
     title="指派帳號角色"
     width="480px"
-    destroy-on-close
+    :loading="submitting"
+    confirm-text="儲存角色"
+    :confirm-disabled="selectedRoleCodes.length === 0"
+    confirm-test-id="btn-submit-user-roles"
     data-testid="user-roles-dialog"
     @update:model-value="emit('update:modelValue', $event)"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="errorMessage"
@@ -106,20 +111,5 @@ function handleSubmit(): void {
         </el-checkbox-group>
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <div class="flex justify-end gap-2">
-        <el-button :disabled="submitting" @click="emit('update:modelValue', false)">取消</el-button>
-        <el-button
-          type="primary"
-          data-testid="btn-submit-user-roles"
-          :disabled="selectedRoleCodes.length === 0"
-          :loading="submitting"
-          @click="handleSubmit"
-        >
-          儲存角色
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
