@@ -14,11 +14,11 @@
 - **資料庫**：PostgreSQL 17 ＋ Flyway Migration（已於 `Spec-002` 導入：`V1` 收編 `SPRING_SESSION` 並關閉 `initialize-schema: never`，`V2` 建立認證與 RBAC 5 表；`application-prod.yml` 預設 `spring.flyway.enabled: false` 交由 DBA／獨立發版執行）
 - **前端**：Vue 3（3.5）＋ TypeScript（6.0）＋ Vite（8.4）＋ Pinia ＋ Vue Router ＋ **Element Plus（`zh-tw`）＋ Tailwind CSS ＋ Axios ＋ `@vueuse/core` ＋ `es-toolkit` ＋ `dayjs`**（詳見 `ADR-005`）＋ Vitest ＋ Oxlint / ESLint ＋ Prettier
   - 專案骨架：**強制由 `npm create vue@latest` 官方生成**至 `staffhub-frontend/`
-- **契約同步與驗證**：OpenAPI（後端匯出）→ 前端自動生成 TypeScript 型別（細項待補）
+- **契約同步與驗證**：OpenAPI（`springdoc-openapi-starter-webmvc-ui:3.2.0`）→ 前端 `npm run sync:api` 自動生成 `src/types/api.generated.ts`（已於 `Spec-007` 完成）
 
 ## 二、系統分層與模組邊界
 - 採單一倉庫（Monorepo：`staffhub-backend/` ＋ `staffhub-frontend/`）。
-- 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
+- 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`system/`、`audit/`、`leave/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
 - **功能模組內部標準分層慣例（全模組統一遵守）**：
   - `controller/`（REST API 入口）、`service/`（業務邏輯與交易邊界）、`converter/`（MapStruct 物件轉換介面，命名 `XxxConverter` 以區隔 MyBatis `@Mapper`）、`mapper/`（MyBatis 介面）、`dto/`（對外 Request/Response record）、`entity/`（對應資料表模型）、`enums/`（列舉）、`constant/`（常數，如權限碼）、`security/`（安全主體與安全擴充）、`seed/`（開發環境種子資料）。
 - **MyBatis Mapper 拆分規範（純原生手寫 XML，採業界混合折衷派；不導入 MyBatis Generator / MyBatis-Plus）**：
@@ -30,7 +30,7 @@
 - **核心設計規則**：小寫 `snake_case`（表名複數）、`BIGINT GENERATED ALWAYS AS IDENTITY` 自增主鍵（對外業務編號另欄 `UNIQUE`）、語意英文狀態 `VARCHAR(32)`、`DECIMAL(10,2)`、`DATE` / `TIMESTAMP`（全系統統一台灣時間 `Asia/Taipei`，對應 Java `LocalDateTime`）、業務狀態優先不盲加 `deleted_at`、統一 4 稽核欄位（`created_at` / `updated_at` / `created_by` / `updated_by`）與必要之 `version` 樂觀鎖。
 - **無物理外鍵（No Physical FK）護欄**：不建立 DB 物理外鍵；所有邏輯關聯欄位統一命名 `*_id`、強制建索引、於 Migration 註解與本節 ER 圖標明關聯，並由 Service `@Transactional` 檢核父紀錄存在與整合測試把關。
 - **組織樹查詢與快取擴充策略**：`departments` 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`/`level`），查詢時單次載入輕量部門清單交由純 Java `DepartmentTreeResolver` 展開子樹並以 `visited` 防環（杜絕 N+1 查詢）；讀取入口獨立封裝，保留後續導入共享快取（Spring Cache ＋ Redis）之零重構彈性。
-- **首版邏輯 ER 圖（對應 `Spec-002` ～ `Spec-004`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
+- **邏輯 ER 圖（對應 `V1` ～ `V11`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
 
 ```mermaid
 erDiagram
@@ -43,6 +43,11 @@ erDiagram
     departments ||..o{ employees : "邏輯關聯 department_id"
     departments ||..o{ department_managers : "邏輯關聯 department_id"
     employees ||..o{ department_managers : "邏輯關聯 employee_id"
+    sys_menus ||..o{ sys_menus : "邏輯關聯 parent_id (樹狀)"
+    users ||..o{ audit_logs : "邏輯關聯 actor_user_id"
+    audit_logs ||..o{ audit_log_details : "邏輯關聯 audit_log_id"
+    employees ||..o{ leave_requests : "邏輯關聯 employee_id"
+    departments ||..o{ leave_requests : "邏輯關聯 department_id"
 
     users {
         bigint id PK
@@ -109,6 +114,66 @@ erDiagram
         date resign_date
         bigint version
     }
+
+    sys_params {
+        bigint id PK
+        varchar group_code UK
+        varchar param_key UK
+        varchar param_label
+        int sort_order
+        boolean enabled
+        boolean is_system
+    }
+
+    sys_menus {
+        bigint id PK
+        bigint parent_id "IDX"
+        varchar code UK
+        varchar title
+        varchar menu_type "DIR/MENU"
+        varchar path
+        boolean visible
+        boolean enabled
+    }
+
+    audit_logs {
+        bigint id PK
+        varchar trace_id "IDX"
+        bigint actor_user_id "IDX"
+        varchar actor_username
+        varchar module "IDX"
+        varchar action
+        varchar target_type
+        varchar target_id
+        jsonb before_data
+        jsonb after_data
+        timestamp created_at "IDX"
+    }
+
+    audit_log_details {
+        bigint id PK
+        bigint audit_log_id "IDX"
+        varchar field_name "IDX"
+        varchar field_label
+        text before_value
+        text after_value
+    }
+
+    leave_requests {
+        bigint id PK
+        varchar leave_no UK
+        bigint employee_id "IDX"
+        bigint department_id "IDX"
+        varchar leave_type
+        date start_date
+        varchar start_period "FULL/AM/PM"
+        date end_date
+        varchar end_period "FULL/AM/PM"
+        decimal total_days
+        varchar status "PENDING/APPROVED/REJECTED/CANCELLED"
+        bigint reviewer_employee_id
+        int version
+    }
 ```
 
 ## 四、認證、API 回傳與錯誤規範
@@ -125,19 +190,20 @@ erDiagram
 | `com.staffhub.common.exception.BusinessException`、`ResourceNotFoundException` | 業務規則拒絕（`"03"`）與查無資料（`"01"`）標準例外 | Service 層業務防呆，由 `GlobalExceptionHandler` 統一轉成 `HTTP 200` 信封 |
 | `com.staffhub.common.exception.GlobalExceptionHandler` | 全域例外攔截與 500 脫敏輸出 | 自動攔截業務例外、`@Valid` 參數錯誤、403、404 與未預期例外 |
 | `com.staffhub.common.web.TraceIdContext`、`TraceIdFilter` | 請求追蹤碼（`X-Trace-Id`）白名單驗證、SLF4J MDC 綁定與清理 | 全請求追蹤、日誌關聯與 `ApiResponse` 自動帶入 `traceId` |
-| `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 7 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
+| `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 11 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
 | `com.staffhub.auth.service.SessionTerminationService` | 透過 Spring Session `FindByIndexNameSessionRepository` 依帳號強制清除所有活躍 Session | 員工離職、停權或強制踢除跨裝置／多機 Session（禁手寫 SQL 刪 `SPRING_SESSION`） |
 | `staffhub-frontend/src/api/client.ts`（`apiClient`、`httpClient`、`ApiClientError`、`registerErrorNotifier`、`registerUnauthorizedHandler`） | 共用 Axios 實例：自動帶 Cookie 憑證、SPA CSRF 自動讀取／握手、五欄位信封解包、401 攔截與全域錯誤 Toast 通知（支援 `silentError`） | 全前端所有 API 呼叫（禁止元件或 Store 直接使用裸 `axios`／`fetch`） |
 | `staffhub-frontend/src/composables/useFormAction.ts`（`useFormAction`、`useAsyncAction`） | 統一管理非同步 `loading`、後端 `"02"` 欄位驗證錯誤自動映射至 `fieldErrors` 與錯誤摘要狀態 | 所有前端表單提交與非同步按鈕操作（禁止每頁重複手寫 `try/catch` 與欄位錯誤迴圈） |
 | `staffhub-frontend/src/composables/useConfirmAction.ts`（`useConfirmAction`） | 封裝 `ElMessageBox.confirm` 二次確認彈窗 ＋ `useAsyncAction` loading 與成功 Toast | 停用部門、停權帳號、刪除或重要狀態變更等二次確認操作 |
 | `staffhub-frontend/src/composables/useTheme.ts`（`useTheme`） | 基於 `@vueuse/core` `useDark` 同步 `html.dark` 深淺主題並持久化至 `localStorage` | 全站深淺色模式切換（配合 `src/styles/tokens.css` 與 Element Plus 深色變數） |
-| `staffhub-frontend/src/components/layout/AppLayout.vue`、`common/PageContainer.vue`、`common/StatusTag.vue`、`common/PermissionGuard.vue`、`common/ThemeToggleButton.vue` | 風格 A 企業後台主框架（權限側邊欄、麵包屑、主題切換）、標準頁框、業務狀態徽章與語意化權限顯隱元件 | 所有登入後業務頁面（避免重寫版型與 Tailwind class 接龍，詳見 `ADR-005`） |
+| `staffhub-frontend/src/components/layout/AppLayout.vue`、`common/PageContainer.vue`、`common/StatusTag.vue`、`common/PermissionGuard.vue`、`common/ThemeToggleButton.vue`、`common/FilterBar.vue`、`common/DataTableCard.vue`、`common/FormDialog.vue` | 風格 A 企業後台主框架（權限側邊欄、麵包屑、主題切換）、標準頁框、業務狀態徽章、權限顯隱、列表篩選列、表格＋分頁卡片與標準表單彈窗外殼 | 所有登入後業務頁面（避免重寫版型、分頁與彈窗外殼，詳見 `ADR-005`） |
 | `staffhub-frontend/src/router/redirect.ts`（`sanitizeRedirectPath`） | 驗證站內安全重導向路徑，阻擋外站 URL 與 `/login` 迴圈 | 登入導回與 401 未授權跳轉 |
 | `staffhub-frontend/src/utils/date.ts`（`formatDate`、`formatDateTime`） | 封裝 `dayjs` 統一日期與時間顯示格式（對齊 `ADR-004` `Asia/Taipei`） | 全前端日期／時間顯示（禁止引入 `moment.js`） |
 | `staffhub-frontend/src/api/params.ts`、`src/stores/metadata.ts`（`useMetadataStore`） | 統一取得並快取 `/api/auth/metadata`（角色／權限中文）與 `/api/params?groups=...`（系統字典選項），支援登出／401 自動 `reset()` | 所有頁面顯示角色名稱、狀態標籤（`StatusTag` 傳 `group` prop）與業務下拉選項 |
 | `com.staffhub.system.service.MenuTreeResolver`、`staffhub-frontend/src/api/menus.ts`、`src/stores/menu.ts`（`useMenuStore`）、`src/constants/menuIcons.ts` | 後端純 Java 選單組樹／權限過濾／空目錄裁剪／BFS 防環工具；前端圖示白名單與選單樹快取（含麵包屑路徑推導與登出 `reset()`） | 側邊欄多層動態選單渲染與 `/admin/menus` 樹狀維護（`Spec-006`） |
 | `com.staffhub.common.dto.PageResponse<T>`、`staffhub-frontend/src/composables/useUrlListQuery.ts` | 後端統一分頁回應 DTO（`items`/`page`/`size`/`total`/`totalPages`，`page>=1`、`size` 1～100）；前端列表篩選條件與分頁 URL query 同步 composable（`router.replace`、省略空值與預設值） | 所有分頁列表 API 與前端列表頁（`/admin/users`、`/employees`、`/admin/params`、`/admin/audit-logs` 等） |
 | `com.staffhub.config.MustChangePasswordFilter`、`com.staffhub.auth.config.LoginSecurityProperties` | 強制改密後端護欄（`mustChangePassword=true` 時除白名單外一律回 `403`）與登入失敗暫時鎖定組態（`staffhub.security.login.*`） | 認證安全基線（`Spec-008`） |
+| `com.staffhub.audit.*`（`AuditLogService`、`AuditLogCommand`、`@AuditField`、`AuditFieldLabelResolver`） | 嚴格 Append-only 操作稽核紀錄（集中脫敏、`Propagation.REQUIRED` 強一致寫入、白名單反射產出欄位中文 Diff 並寫入 `audit_log_details`） | 所有關鍵異動業務 Service（`Spec-007`、`V10`） |
 
 ### 系統參數與 Metadata 使用規則（`Spec-005`）
 1. **單一資料來源**：角色與權限中文說明一律透過 `GET /api/auth/metadata` 同步自 `roles`／`permissions` 表，**嚴禁**在 `sys_params` 複製一份，也禁止在前端頁面新寫硬編碼 `ROLE_LABELS`。

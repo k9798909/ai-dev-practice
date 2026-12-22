@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Edit, Plus, Refresh, Search } from '@element-plus/icons-vue'
+import { Edit, Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 
@@ -12,6 +12,8 @@ import {
   type EmploymentStatus,
 } from '@/api/employees'
 import { PERMISSION_CODES } from '@/api/types'
+import DataTableCard from '@/components/common/DataTableCard.vue'
+import FilterBar from '@/components/common/FilterBar.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PermissionGuard from '@/components/common/PermissionGuard.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
@@ -115,6 +117,13 @@ function handlePageChange(nextPage: number): void {
   void loadEmployees()
 }
 
+function handleSizeChange(nextSize: number): void {
+  size.value = nextSize
+  page.value = 1
+  void syncToUrl()
+  void loadEmployees()
+}
+
 function openCreateDialog(): void {
   formMode.value = 'create'
   editingEmployee.value = null
@@ -153,7 +162,7 @@ onMounted(() => {
 <template>
   <PageContainer
     title="員工管理"
-    :subtitle="
+    :description="
       canReadAllEmployees
         ? '查詢全公司員工主檔、維護基本資料與在職狀態。'
         : '唯讀檢視您所管轄組織單位及其子單位的員工清單。'
@@ -173,61 +182,65 @@ onMounted(() => {
       </PermissionGuard>
     </template>
 
-    <el-card shadow="never" class="mb-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <el-input
-          v-model="filters.keyword"
-          placeholder="搜尋編號、姓名、信箱或職稱"
-          clearable
-          class="w-64"
-          data-testid="input-employee-keyword"
-          @keyup.enter="handleSearch"
+    <FilterBar
+      :loading="loading"
+      search-test-id="btn-search-employees"
+      @search="handleSearch"
+      @reset="handleReset"
+    >
+      <el-input
+        v-model="filters.keyword"
+        placeholder="搜尋編號、姓名、信箱或職稱"
+        clearable
+        class="w-64"
+        data-testid="input-employee-keyword"
+        @keyup.enter="handleSearch"
+      />
+
+      <el-select
+        v-model="filters.departmentId"
+        placeholder="全部門"
+        clearable
+        filterable
+        class="w-48"
+      >
+        <el-option
+          v-for="opt in departmentOptions"
+          :key="opt.id"
+          :label="opt.label"
+          :value="String(opt.id)"
         />
+      </el-select>
 
-        <el-select
-          v-model="filters.departmentId"
-          placeholder="全部門"
-          clearable
-          filterable
-          class="w-48"
-        >
-          <el-option
-            v-for="opt in departmentOptions"
-            :key="opt.id"
-            :label="opt.label"
-            :value="String(opt.id)"
-          />
-        </el-select>
+      <el-checkbox
+        v-model="filters.includeSubDepartments"
+        true-value="true"
+        false-value="false"
+        label="含子單位"
+      />
 
-        <el-checkbox
-          v-model="filters.includeSubDepartments"
-          true-value="true"
-          false-value="false"
-          label="含子單位"
+      <el-select
+        v-model="filters.employmentStatus"
+        placeholder="全部狀態"
+        clearable
+        class="w-36"
+      >
+        <el-option
+          v-for="opt in statusOptions"
+          :key="opt.value"
+          :label="opt.label"
+          :value="opt.value"
         />
+      </el-select>
+    </FilterBar>
 
-        <el-select
-          v-model="filters.employmentStatus"
-          placeholder="全部狀態"
-          clearable
-          class="w-36"
-        >
-          <el-option
-            v-for="opt in statusOptions"
-            :key="opt.value"
-            :label="opt.label"
-            :value="opt.value"
-          />
-        </el-select>
-
-        <el-button type="primary" :icon="Search" data-testid="btn-search-employees" @click="handleSearch">
-          查詢
-        </el-button>
-        <el-button @click="handleReset">重設</el-button>
-      </div>
-    </el-card>
-
-    <el-card shadow="never">
+    <DataTableCard
+      v-model:page="page"
+      v-model:size="size"
+      :total="total"
+      @page-change="handlePageChange"
+      @size-change="handleSizeChange"
+    >
       <el-table v-loading="loading" :data="rows" stripe data-testid="employee-table">
         <el-table-column prop="employeeNo" label="員工編號" width="160">
           <template #default="{ row }">
@@ -288,17 +301,7 @@ onMounted(() => {
           </template>
         </el-table-column>
       </el-table>
-
-      <div class="mt-4 flex justify-end">
-        <el-pagination
-          v-model:current-page="page"
-          :page-size="size"
-          :total="total"
-          layout="total, prev, pager, next"
-          @current-change="handlePageChange"
-        />
-      </div>
-    </el-card>
+    </DataTableCard>
 
     <EmployeeFormDialog
       v-model="formDialogVisible"

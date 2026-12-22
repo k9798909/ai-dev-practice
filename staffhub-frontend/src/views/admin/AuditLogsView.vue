@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Refresh, Search, View } from '@element-plus/icons-vue'
+import { Refresh, View } from '@element-plus/icons-vue'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { auditLogsApi, type AuditLogListItem } from '@/api/auditLogs'
+import DataTableCard from '@/components/common/DataTableCard.vue'
+import FilterBar from '@/components/common/FilterBar.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useUrlListQuery } from '@/composables/useUrlListQuery'
@@ -158,100 +160,91 @@ onMounted(() => {
       <el-button :icon="Refresh" :loading="loading" @click="loadLogs">重新整理</el-button>
     </template>
 
-    <el-card shadow="never" class="sh-surface-card mb-4">
-      <el-form :inline="true" :model="filters" class="flex flex-wrap items-center gap-y-2" @submit.prevent="handleSearch">
-        <el-form-item label="模組">
-          <el-select
-            v-model="filters.module"
-            placeholder="全部模組"
-            clearable
-            style="width: 190px"
-            data-testid="filter-module"
-          >
-            <el-option v-for="opt in MODULE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </el-select>
-        </el-form-item>
+    <FilterBar
+      :loading="loading"
+      search-test-id="search-btn"
+      reset-test-id="reset-btn"
+      @search="handleSearch"
+      @reset="handleReset"
+    >
+      <el-select
+        v-model="filters.module"
+        placeholder="全部模組"
+        clearable
+        style="width: 190px"
+        data-testid="filter-module"
+      >
+        <el-option v-for="opt in MODULE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+      </el-select>
 
-        <el-form-item label="動作">
-          <el-select
-            v-model="filters.action"
-            placeholder="全部動作"
-            clearable
-            style="width: 210px"
-            data-testid="filter-action"
-          >
-            <el-option v-for="opt in ACTION_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </el-select>
-        </el-form-item>
+      <el-select
+        v-model="filters.action"
+        placeholder="全部動作"
+        clearable
+        style="width: 210px"
+        data-testid="filter-action"
+      >
+        <el-option v-for="opt in ACTION_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+      </el-select>
 
-        <el-form-item label="操作者">
-          <el-input
-            v-model="filters.actorUsername"
-            placeholder="帳號關鍵字"
-            clearable
-            style="width: 150px"
-            data-testid="filter-actor"
-            @keyup.enter="handleSearch"
-          />
-        </el-form-item>
+      <el-input
+        v-model="filters.actorUsername"
+        placeholder="操作者帳號"
+        clearable
+        style="width: 150px"
+        data-testid="filter-actor"
+        @keyup.enter="handleSearch"
+      />
 
-        <el-form-item label="目標 ID">
-          <el-input
-            v-model="filters.targetId"
-            placeholder="目標識別碼"
-            clearable
-            style="width: 130px"
-            data-testid="filter-target-id"
-            @keyup.enter="handleSearch"
-          />
-        </el-form-item>
+      <el-input
+        v-model="filters.targetId"
+        placeholder="目標 ID"
+        clearable
+        style="width: 130px"
+        data-testid="filter-target-id"
+        @keyup.enter="handleSearch"
+      />
 
-        <el-form-item label="異動欄位">
-          <el-select
-            v-model="filters.fieldName"
-            placeholder="全部欄位"
-            clearable
-            filterable
-            allow-create
-            default-first-option
-            style="width: 210px"
-            data-testid="filter-field-name"
-          >
-            <el-option v-for="opt in FIELD_NAME_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </el-select>
-        </el-form-item>
+      <el-select
+        v-model="filters.fieldName"
+        placeholder="異動欄位"
+        clearable
+        filterable
+        allow-create
+        default-first-option
+        style="width: 210px"
+        data-testid="filter-field-name"
+      >
+        <el-option v-for="opt in FIELD_NAME_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+      </el-select>
 
-        <el-form-item label="Trace ID">
-          <el-input
-            v-model="filters.traceId"
-            placeholder="完整追蹤碼"
-            clearable
-            style="width: 220px"
-            data-testid="filter-trace-id"
-            @keyup.enter="handleSearch"
-          />
-        </el-form-item>
+      <el-input
+        v-model="filters.traceId"
+        placeholder="Trace ID（完整追蹤碼）"
+        clearable
+        style="width: 220px"
+        data-testid="filter-trace-id"
+        @keyup.enter="handleSearch"
+      />
 
-        <el-form-item label="時間區間">
-          <el-date-picker
-            v-model="dateRange"
-            type="datetimerange"
-            range-separator="至"
-            start-placeholder="開始時間"
-            end-placeholder="結束時間"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-            style="width: 340px"
-          />
-        </el-form-item>
+      <el-date-picker
+        v-model="dateRange"
+        type="datetimerange"
+        range-separator="至"
+        start-placeholder="開始時間"
+        end-placeholder="結束時間"
+        value-format="YYYY-MM-DDTHH:mm:ss"
+        style="width: 340px"
+      />
+    </FilterBar>
 
-        <el-form-item>
-          <el-button type="primary" :icon="Search" data-testid="search-btn" @click="handleSearch">查詢</el-button>
-          <el-button data-testid="reset-btn" @click="handleReset">重設</el-button>
-        </el-form-item>
-      </el-form>
-    </el-card>
-
-    <el-card shadow="never" class="sh-surface-card">
+    <DataTableCard
+      v-model:page="page"
+      v-model:size="size"
+      :total="total"
+      @page-change="handlePageChange"
+      @size-change="handleSizeChange"
+    >
       <el-table v-loading="loading" :data="rows" stripe empty-text="查無符合條件的稽核日誌">
         <el-table-column label="時間" width="165">
           <template #default="{ row }">
@@ -310,18 +303,6 @@ onMounted(() => {
           </template>
         </el-table-column>
       </el-table>
-
-      <div class="mt-4 flex justify-end">
-        <el-pagination
-          v-model:current-page="page"
-          v-model:page-size="size"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="handlePageChange"
-          @size-change="handleSizeChange"
-        />
-      </div>
-    </el-card>
+    </DataTableCard>
   </PageContainer>
 </template>

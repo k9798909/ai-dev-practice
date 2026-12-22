@@ -49,12 +49,16 @@
 - [x] `Spec-004` 員工主檔管理 ＋ 階層資料範圍防越權查詢（`V4` 員工主檔表，整合員工／主管／HR 權限驗收）
 - [x] `Spec-005` 系統參數字典與 Metadata 同步（`V6` `sys_params`、`/api/auth/metadata`、`/admin/params`）
 - [x] `Spec-006` 動態選單樹（`V7` `sys_menus`、權限碼驅動側邊欄與 `/admin/menus`）
+- [x] `Spec-007` 操作稽核日誌與 OpenAPI / `sync:api`（`V8` `audit_logs`、`/admin/audit-logs`）
+- [x] `Spec-008` 帳號安全基線與統一分頁／URL 篩選規範（`V9` 強制改密與登入暫鎖、`useUrlListQuery`）
+- [x] 稽核日誌欄位中文明細表（`V10` `audit_log_details`、`@AuditField` 白名單反射與中文 Diff）
+- [x] `Spec-010` 請假單申請與主管簽核流程（Phase 2 首張表單模組，`V11` `leave_requests`、0.5 天粒度排除週末、主管子樹防 IDOR／禁自簽、HR 唯讀查詢）
 
 ---
 
 ## 五、明確不做的範圍（Global Non-Goals — Phase 1）
 - 不做薪資計算、獎金結算與勞健保申報。
 - 不做實體打卡機硬體串接與出勤排班演算法。
-- 第一階段核心人事與組織模組穩定前，暫不做請假申請／額度簽核流程（列為 Phase 2 擴充）。
+- 第一階段核心人事與組織模組穩定前，暫不做請假申請／額度簽核流程（註：請假申請與主管簽核已於 Phase 2 `Spec-010` 完成，假別額度結算仍待後續規劃）。
 - 不做外部真實 Email／簡訊發送（需要通知時採介面隔離或本機記錄）。
 - 不做多國語言（i18n，統一繁體中文）與外部企業 SSO（OIDC / LDAP）實作（僅於認證架構保留擴充彈性）。

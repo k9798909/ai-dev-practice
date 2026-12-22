@@ -14,6 +14,7 @@ import {
 } from '@/api/departments'
 import { employeesApi, type EmployeeListItem } from '@/api/employees'
 import { PERMISSION_CODES } from '@/api/types'
+import FormDialog from '@/components/common/FormDialog.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PermissionGuard from '@/components/common/PermissionGuard.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
@@ -521,12 +522,16 @@ onMounted(() => {
       </el-card>
     </div>
 
-    <el-dialog
+    <FormDialog
       v-model="managerDialogVisible"
       title="指派單位主管"
       width="440px"
-      destroy-on-close
+      :loading="assigningManager"
+      confirm-text="確認指派"
+      :confirm-disabled="!assignEmployeeId"
+      confirm-test-id="btn-submit-assign-manager"
       data-testid="assign-manager-dialog"
+      @confirm="submitAssignManager"
     >
       <el-alert
         v-if="assignErrorMessage"
@@ -560,19 +565,7 @@ onMounted(() => {
           </el-radio-group>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="managerDialogVisible = false">取消</el-button>
-        <el-button
-          type="primary"
-          :disabled="!assignEmployeeId"
-          :loading="assigningManager"
-          data-testid="btn-submit-assign-manager"
-          @click="submitAssignManager"
-        >
-          確認指派
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
 
     <DepartmentFormDialog
       v-model="formDialogVisible"

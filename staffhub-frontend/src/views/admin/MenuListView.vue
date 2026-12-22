@@ -241,7 +241,7 @@ onMounted(() => {
     </el-card>
 
     <MenuFormDialog
-      v-model:visible="dialogVisible"
+      v-model="dialogVisible"
       :editing-node="editingNode"
       :default-parent-id="defaultParentId"
       :all-nodes="tree"

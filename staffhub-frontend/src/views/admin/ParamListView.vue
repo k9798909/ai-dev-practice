@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Delete, Edit, Lock, Plus, Refresh, Search } from '@element-plus/icons-vue'
+import { Delete, Edit, Lock, Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, ref } from 'vue'
 
 import { paramsApi, type SysParamItem } from '@/api/params'
+import DataTableCard from '@/components/common/DataTableCard.vue'
+import FilterBar from '@/components/common/FilterBar.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useUrlListQuery } from '@/composables/useUrlListQuery'
@@ -157,53 +159,46 @@ onMounted(() => {
       </el-button>
     </template>
 
-    <el-card shadow="never" class="sh-surface-card mb-4">
-      <el-form :inline="true" :model="filters" class="flex flex-wrap items-center gap-y-2" @submit.prevent="handleSearch">
-        <el-form-item label="群組">
-          <el-select
-            v-model="filters.groupCode"
-            placeholder="全部群組"
-            clearable
-            filterable
-            style="width: 200px"
-            data-testid="filter-group"
-          >
-            <el-option v-for="group in groups" :key="group" :label="group" :value="group" />
-          </el-select>
-        </el-form-item>
+    <FilterBar :loading="loading" @search="handleSearch" @reset="handleReset">
+      <el-select
+        v-model="filters.groupCode"
+        placeholder="全部群組"
+        clearable
+        filterable
+        class="w-48"
+        data-testid="filter-group"
+      >
+        <el-option v-for="group in groups" :key="group" :label="group" :value="group" />
+      </el-select>
 
-        <el-form-item label="關鍵字">
-          <el-input
-            v-model="filters.keyword"
-            placeholder="搜尋鍵值、顯示名稱或說明"
-            clearable
-            style="width: 220px"
-            data-testid="filter-keyword"
-            @keyup.enter="handleSearch"
-          />
-        </el-form-item>
+      <el-input
+        v-model="filters.keyword"
+        placeholder="搜尋鍵值、顯示名稱或說明"
+        clearable
+        class="w-56"
+        data-testid="filter-keyword"
+        @keyup.enter="handleSearch"
+      />
 
-        <el-form-item label="狀態">
-          <el-select
-            v-model="filters.enabled"
-            placeholder="全部狀態"
-            clearable
-            style="width: 140px"
-            data-testid="filter-status"
-          >
-            <el-option label="啟用中" value="true" />
-            <el-option label="已停用" value="false" />
-          </el-select>
-        </el-form-item>
+      <el-select
+        v-model="filters.enabled"
+        placeholder="全部狀態"
+        clearable
+        class="w-36"
+        data-testid="filter-status"
+      >
+        <el-option label="啟用中" value="true" />
+        <el-option label="已停用" value="false" />
+      </el-select>
+    </FilterBar>
 
-        <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">查詢</el-button>
-          <el-button @click="handleReset">重設</el-button>
-        </el-form-item>
-      </el-form>
-    </el-card>
-
-    <el-card shadow="never" class="sh-surface-card">
+    <DataTableCard
+      v-model:page="page"
+      v-model:size="size"
+      :total="total"
+      @page-change="handlePageChange"
+      @size-change="handleSizeChange"
+    >
       <el-table v-loading="loading" :data="rows" stripe empty-text="查無符合條件的系統參數">
         <el-table-column prop="groupCode" label="群組代碼" min-width="150">
           <template #default="{ row }">
@@ -299,22 +294,10 @@ onMounted(() => {
           </template>
         </el-table-column>
       </el-table>
-
-      <div class="mt-4 flex justify-end">
-        <el-pagination
-          v-model:current-page="page"
-          v-model:page-size="size"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="handlePageChange"
-          @size-change="handleSizeChange"
-        />
-      </div>
-    </el-card>
+    </DataTableCard>
 
     <ParamFormDialog
-      v-model:visible="dialogVisible"
+      v-model="dialogVisible"
       :editing-item="editingItem"
       :existing-groups="groups"
       @saved="handleSaved"

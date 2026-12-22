@@ -40,7 +40,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageContainer title="個人資料" subtitle="檢視您的員工基本資料、所屬組織單位與管轄單位。">
+  <PageContainer title="個人資料" description="檢視您的員工基本資料、所屬組織單位與管轄單位。">
     <template #actions>
       <el-button data-testid="btn-go-change-password" @click="$router.push({ name: 'change-password' })">
         修改密碼

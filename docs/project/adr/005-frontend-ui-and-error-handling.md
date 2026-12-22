@@ -55,9 +55,22 @@ StaffHub 前端（`staffhub-frontend/`）採 Vue 3 ＋ TypeScript ＋ Vite 8 ＋
 
 ### 5. Composable 與共用元件開發規範（後續功能必遵守）
 - **表單提交**：所有新增／編輯／登入表單一律使用 `useFormAction`（`src/composables/useFormAction.ts`），禁止在 `.vue` 元件中重複手寫 `submitting = ref(false)` ＋ `try / catch` ＋ `for (const err of apiError.errors)` 樣板。
-- **一般非同步操作與二次確認**：一般按鈕操作使用 `useAsyncAction`；危險或重要確認操作（如停用部門、停權帳號、離職標記）一律使用 `useConfirmAction`（`src/composables/useConfirmAction.ts`），禁止每頁重複手寫 `ElMessageBox.confirm` ＋ `try / catch`。
-- **頁面骨架與狀態顯示**：所有登入後業務頁一律掛載於 `AppLayout` 之下並以 `PageContainer` 包裹；所有帳號／員工／部門狀態徽章一律使用 `StatusTag`。
+- **一般非同步操作與二次確認**：一般按鈕操作使用 `useAsyncAction`（位於 `src/composables/useFormAction.ts`）；危險或重要確認操作（如停用部門、停權帳號、離職標記）一律使用 `useConfirmAction`（`src/composables/useConfirmAction.ts`），禁止每頁重複手寫 `ElMessageBox.confirm` ＋ `try / catch`。
+- **頁面骨架與狀態顯示**：所有登入後業務頁一律掛載於 `AppLayout` 之下並以 `PageContainer` 包裹（副標題 prop 統一為 `description`）；所有帳號／員工／部門狀態徽章一律使用 `StatusTag`。
 - **權限顯示與安全邊界**：`useAuthStore().hasPermission(code)` 與 `PermissionGuard` 僅用於 UI 顯示與互動體驗控制；**所有資料權限與防 IDOR 強制由後端驗證**（嚴守 L0 資安紅線）。
+
+### 6. UI 互動模式與表單載體規範（Modal vs 獨立頁面）
+後續新功能開發一律依欄位複雜度與流程長度採**雙軌制**選擇互動載體，避免風格分岔：
+
+| 載體類型 | 適用情境 | 範例 |
+| :--- | :--- | :--- |
+| **彈窗（`FormDialog` / `el-dialog`）** | 欄位少（原則上 ≤ 6～8 欄）、單純主檔新增／編輯或單一快速操作 | 系統參數、選單節點、開通帳號、重設密碼、員工狀態變更、請假單核准／駁回／撤回 |
+| **獨立頁面（獨立路由）** | 欄位多、含明細子表／附件上傳／簽核歷程，或需要獨立網址分享之詳情檢視 | 請假單新增與詳情（`/leaves/new`、`/leaves/:id`）、操作稽核日誌詳情（`/admin/audit-logs/:id`） |
+| **抽屜（`el-drawer`，備選）** | 僅用於特殊輕量側欄預覽；主檔／表單／稽核詳情預設採獨立頁面 | — |
+
+- **標準列表頁骨架**：`PageContainer`（`title` + `description` + `#actions`）→ `FilterBar`（篩選條件卡片，統一查詢／重設按鈕）→ `DataTableCard`（表格卡片＋右對齊分頁，統一 `page-sizes: [10, 20, 50, 100]`），搭配 `useUrlListQuery` 同步 URL query。
+- **標準獨立新增／詳情頁骨架**：`PageContainer`（`#actions` 右上角放置「返回列表」按鈕）→ 分區 `<el-card shadow="never" class="sh-surface-card">`。
+- **表單彈窗 Props 統一**：所有 `*Dialog.vue` 一律使用 `v-model`（`modelValue` / `update:modelValue`），禁止混用 `v-model:visible`。
 
 ---
 

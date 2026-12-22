@@ -5,15 +5,15 @@
 ---
 
 ## 目前所處階段
-- **Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 已合併 `master`，PR #19／#20、`b78f0e8`）**：
-  - 既有核心：`Spec-002` 認證／帳號與 RBAC、`Spec-003` 組織部門樹、`Spec-004` 員工主檔與多主管指派、`Spec-005` 系統參數字典與 Metadata 同步、`Spec-006` 動態選單樹、`Spec-007` 操作稽核日誌與 OpenAPI / `sync:api`、`Spec-008` 帳號安全基線與統一分頁／URL 篩選規範。
-  - `feat/009-audit-log-details`（PR #21 已合併 `master`，`3a67a04`）：完成稽核日誌欄位中文與 `audit_log_details` 明細表（完整版 `V10`、`@AuditField` 白名單反射、移除 `FALLBACK_LABELS`、`AuditLogCommand` Builder 重構、欄位索引篩選與前端中文 Diff 顯示）。
-  - 進行中分支（`feat/010-leave-requests`，PR #22 待合併）：已完成 `Spec-010` 請假單申請與主管簽核流程實作（`V11`、`pg_advisory_xact_lock`、半日 0.5 天粒度排除週末、主管子樹防 IDOR／禁自簽、人資唯讀、`/leaves/new` 與 `/leaves/:id` 與 `/admin/audit-logs/:id` 獨立整頁化、頂欄一鍵登出按鈕），後端 104 項＋前端 80 項測試與 Reviewer（`APPROVE`）全通過，並已通過人類審閱。
+- **Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 已全數合併 `master`，`3a67a04`）**：
+  - 既有核心：`Spec-002` 認證／帳號與 RBAC、`Spec-003` 組織部門樹、`Spec-004` 員工主檔與多主管指派、`Spec-005` 系統參數字典與 Metadata 同步、`Spec-006` 動態選單樹、`Spec-007` 操作稽核日誌與 OpenAPI / `sync:api`、`Spec-008` 帳號安全基線與統一分頁／URL 篩選規範、`V10` 稽核日誌欄位中文與 `audit_log_details` 明細表。
+- **Phase 2 首張表單模組已合併（`Spec-010` 請假單申請與主管簽核，PR #22、`f54abae`）**：
+  - 完成 `V11` `leave_requests`、`pg_advisory_xact_lock`、0.5 天粒度排除週末、主管子樹防 IDOR／禁自簽、HR 唯讀、`/leaves/new` 與 `/leaves/:id` 與 `/admin/audit-logs/:id` 獨立整頁化與頂欄一鍵登出；後端 104 項＋前端 80 項測試與 Reviewer（`APPROVE`）全通過。
 
 ## 最近 5 筆重要里程碑
 > 依 `AGENTS.md` 省 Token 原則僅保留最近 5 筆；早期基礎設施與 `Spec-001`／`Spec-002`／設計系統皆已合併 `master`，詳見 `git log` 與各規格／ADR。
 
-- [x] **`Spec-010` 請假單申請與主管簽核流程（`feat/010-leave-requests`，PR #22 待合併）**：Flyway `V11`（`leave_requests` 無物理外鍵＋樂觀鎖、`leave:self`/`leave:approve`/`leave:read` 權限碼、全系統共 11 碼／23 筆授權、`leave_type`/`leave_status` 字典與 `leave-group` 選單種子）；`LeaveDurationCalculator`（`DATE + FULL/AM/PM` 0.5 天粒度排除週末）；`pg_advisory_xact_lock` 序列化單號產生與同員工重疊檢核；主管管轄子樹防 IDOR／嚴禁自簽、HR 唯讀查詢、`@AuditField` 稽核明細；前端 `/leaves`、`/leaves/new`、`/leaves/:id`、`/leaves/approvals`、`/hr/leaves` 與 `/admin/audit-logs/:id` 全面整頁化並補上頂欄一鍵登出按鈕；後端 104 項＋前端 80 項測試與 Reviewer（`APPROVE`）全通過。
+- [x] **`Spec-010` 請假單申請與主管簽核流程（PR #22 已合併 `master`，`f54abae`）**：Flyway `V11`（`leave_requests` 無物理外鍵＋樂觀鎖、`leave:self`/`leave:approve`/`leave:read` 權限碼、全系統共 11 碼／23 筆授權、`leave_type`/`leave_status` 字典與 `leave-group` 選單種子）；`LeaveDurationCalculator`（`DATE + FULL/AM/PM` 0.5 天粒度排除週末）；`pg_advisory_xact_lock` 序列化單號產生與同員工重疊檢核；主管管轄子樹防 IDOR／嚴禁自簽、HR 唯讀查詢、`@AuditField` 稽核明細；前端 `/leaves`、`/leaves/new`、`/leaves/:id`、`/leaves/approvals`、`/hr/leaves` 與 `/admin/audit-logs/:id` 全面整頁化並補上頂欄一鍵登出按鈕；後端 104 項＋前端 80 項測試與 Reviewer（`APPROVE`）全通過。
 - [x] **稽核日誌欄位中文與 `audit_log_details` 明細表（PR #21 已合併 `master`，`3a67a04`）**：Flyway `V10` 建立 `audit_log_details`（無物理外鍵、嚴格 Append-only、含 `field_name` 索引）；新增 `@AuditField("中文")` 白名單註解與 `AuditFieldLabelResolver`（**移除硬編碼 `FALLBACK_LABELS`**，7 大核心快照 Entity/DTO 與 4 個 Service 之 `private record` 快照全數走 `@AuditField`）；重構 `AuditLogService.record(AuditLogCommand)` 單一 Builder 命令物件（遷移 8 個業務 Service＋測試）；`AuditModule` / `AuditAction` 補齊中文 `label`、`GET /api/admin/audit-logs` 新增 `fieldName` 篩選（`EXISTS` 走索引）；前端 `/admin/audit-logs` 新增「異動欄位」篩選並於列表與 Diff 抽屜顯示中文標籤；後端 96 項＋前端 77 項測試與 Reviewer（`APPROVE`）全通過。
 - [x] **`Spec-008` 帳號安全基線與統一分頁／URL 篩選規範（PR #19／#20 已合併 `master`，`b78f0e8`）**：Flyway `V9`（`users` 新增 `must_change_password`、`password_changed_at`、`failed_login_count`、`locked_until`）、`POST /api/auth/change-password`、`MustChangePasswordFilter` 後端強制攔截、原子登入失敗計數＋防帳號枚舉暫鎖＋`POST /api/admin/users/{id}/unlock`、前端 `/change-password` 頁與路由守衛、`useUrlListQuery` 套用至帳號／員工／參數／稽核 4 列表頁。
 - [x] **`Spec-007` 操作稽核日誌與 OpenAPI / `sync:api`（PR #18 已合併 `master`，`3a6b623`）**：Flyway `V8`（`audit_logs` 無物理外鍵＋`audit:read` 權限碼＋`admin-audit-logs` 選單種子）、`com.staffhub.audit.*`（集中脫敏、`Propagation.REQUIRED` 強一致寫入、嚴格 Append-only）、12 支 Controller `@Tag`、`springdoc-openapi-starter-webmvc-ui:3.2.0`、`npm run sync:api` 生成 `src/types/api.generated.ts`、前端 `/admin/audit-logs` 查詢頁與 Diff 抽屜。

@@ -99,7 +99,7 @@ async function handleLogout(): Promise<void> {
 <template>
   <PageContainer
     title="修改密碼"
-    :subtitle="
+    :description="
       isForced
         ? '為保護帳號安全，首次登入或密碼重設後須先完成修改密碼才可繼續使用系統。'
         : '更新密碼後，系統會保留目前裝置登入狀態並自動登出其他裝置。'

@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { formatLeaveRange, leavesApi, type LeaveRequestItem, type LeaveStatus } from '@/api/leaves'
+import DataTableCard from '@/components/common/DataTableCard.vue'
+import FilterBar from '@/components/common/FilterBar.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useUrlListQuery } from '@/composables/useUrlListQuery'
@@ -89,37 +91,40 @@ onMounted(async () => {
 
 <template>
   <PageContainer title="假單查詢" description="人資唯讀檢視全公司請假單紀錄與簽核結果">
-    <el-form inline class="mb-4" @submit.prevent="handleSearch">
-      <el-form-item label="狀態">
-        <el-select v-model="filters.status" clearable placeholder="全部狀態" class="w-36">
-          <el-option
-            v-for="opt in leaveStatusOptions"
-            :key="opt.key"
-            :label="opt.label"
-            :value="opt.key"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="假別">
-        <el-select v-model="filters.leaveType" clearable placeholder="全部假別" class="w-36">
-          <el-option
-            v-for="opt in leaveTypeOptions"
-            :key="opt.key"
-            :label="opt.label"
-            :value="opt.key"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="關鍵字">
-        <el-input v-model="filters.keyword" clearable placeholder="單號、員工或事由" class="w-48" />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" native-type="submit">查詢</el-button>
-        <el-button @click="handleReset">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <FilterBar :loading="loading" @search="handleSearch" @reset="handleReset">
+      <el-select v-model="filters.status" clearable placeholder="全部狀態" class="w-36">
+        <el-option
+          v-for="opt in leaveStatusOptions"
+          :key="opt.key"
+          :label="opt.label"
+          :value="opt.key"
+        />
+      </el-select>
+      <el-select v-model="filters.leaveType" clearable placeholder="全部假別" class="w-36">
+        <el-option
+          v-for="opt in leaveTypeOptions"
+          :key="opt.key"
+          :label="opt.label"
+          :value="opt.key"
+        />
+      </el-select>
+      <el-input
+        v-model="filters.keyword"
+        clearable
+        placeholder="單號、員工或事由"
+        class="w-48"
+        @keyup.enter="handleSearch"
+      />
+    </FilterBar>
 
-    <el-table v-loading="loading" :data="items" border stripe>
+    <DataTableCard
+      v-model:page="page"
+      v-model:size="size"
+      :total="total"
+      @page-change="handlePageChange"
+      @size-change="handleSizeChange"
+    >
+      <el-table v-loading="loading" :data="items" border stripe>
       <el-table-column prop="requestNo" label="單號" width="170" />
       <el-table-column prop="employeeName" label="申請人" width="110" />
       <el-table-column prop="departmentName" label="部門" width="140" />
@@ -141,18 +146,7 @@ onMounted(async () => {
           <el-button link type="primary" @click="openDetail(row)">明細</el-button>
         </template>
       </el-table-column>
-    </el-table>
-
-    <div class="mt-4 flex justify-end">
-      <el-pagination
-        v-model:current-page="page"
-        v-model:page-size="size"
-        :total="total"
-        :page-sizes="[10, 20, 50]"
-        layout="total, sizes, prev, pager, next"
-        @current-change="handlePageChange"
-        @size-change="handleSizeChange"
-      />
-    </div>
+      </el-table>
+    </DataTableCard>
   </PageContainer>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Key, Lock, Plus, Refresh, Search, Setting, Unlock } from '@element-plus/icons-vue'
+import { Key, Lock, Plus, Search, Setting, Unlock } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, ref } from 'vue'
 
@@ -11,6 +11,8 @@ import {
   type RoleWithPermissions,
 } from '@/api/admin'
 import type { UserStatus } from '@/api/types'
+import DataTableCard from '@/components/common/DataTableCard.vue'
+import FilterBar from '@/components/common/FilterBar.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
@@ -191,7 +193,7 @@ onMounted(() => {
 <template>
   <PageContainer
     title="帳號管理"
-    subtitle="開通系統登入帳號、管理啟停與鎖定狀態、指派 RBAC 角色及重設密碼"
+    description="開通系統登入帳號、管理啟停與鎖定狀態、指派 RBAC 角色及重設密碼"
   >
     <template #actions>
       <el-button
@@ -204,58 +206,63 @@ onMounted(() => {
       </el-button>
     </template>
 
-    <el-card shadow="never" class="mb-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <el-input
-          v-model="filters.keyword"
-          placeholder="搜尋登入帳號、員編或員工姓名"
-          clearable
-          class="w-64"
-          data-testid="input-user-keyword"
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-        </el-input>
+    <FilterBar
+      :loading="loading"
+      show-reset-icon
+      search-test-id="btn-search-users"
+      @search="handleSearch"
+      @reset="handleReset"
+    >
+      <el-input
+        v-model="filters.keyword"
+        placeholder="搜尋登入帳號、員編或員工姓名"
+        clearable
+        class="w-64"
+        data-testid="input-user-keyword"
+        @keyup.enter="handleSearch"
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
 
-        <el-select
-          v-model="filters.status"
-          clearable
-          placeholder="帳號狀態"
-          class="w-36"
-          data-testid="select-user-status"
-          @change="handleSearch"
-        >
-          <el-option label="啟用中" value="ACTIVE" />
-          <el-option label="已停用" value="DISABLED" />
-          <el-option label="已鎖定" value="LOCKED" />
-        </el-select>
+      <el-select
+        v-model="filters.status"
+        clearable
+        placeholder="帳號狀態"
+        class="w-36"
+        data-testid="select-user-status"
+        @change="handleSearch"
+      >
+        <el-option label="啟用中" value="ACTIVE" />
+        <el-option label="已停用" value="DISABLED" />
+        <el-option label="已鎖定" value="LOCKED" />
+      </el-select>
 
-        <el-select
-          v-model="filters.roleCode"
-          clearable
-          placeholder="角色篩選"
-          class="w-40"
-          data-testid="select-user-role"
-          @change="handleSearch"
-        >
-          <el-option
-            v-for="role in roles"
-            :key="role.code"
-            :label="`${role.name} (${role.code})`"
-            :value="role.code"
-          />
-        </el-select>
+      <el-select
+        v-model="filters.roleCode"
+        clearable
+        placeholder="角色篩選"
+        class="w-40"
+        data-testid="select-user-role"
+        @change="handleSearch"
+      >
+        <el-option
+          v-for="role in roles"
+          :key="role.code"
+          :label="`${role.name} (${role.code})`"
+          :value="role.code"
+        />
+      </el-select>
+    </FilterBar>
 
-        <el-button type="primary" :icon="Search" data-testid="btn-search-users" @click="handleSearch">
-          查詢
-        </el-button>
-        <el-button :icon="Refresh" @click="handleReset">重設</el-button>
-      </div>
-    </el-card>
-
-    <el-card shadow="never">
+    <DataTableCard
+      v-model:page="page"
+      v-model:size="size"
+      :total="total"
+      @page-change="handlePageChange"
+      @size-change="handleSizeChange"
+    >
       <el-table
         v-loading="loading"
         :data="rows"
@@ -399,19 +406,7 @@ onMounted(() => {
           </template>
         </el-table-column>
       </el-table>
-
-      <div class="mt-4 flex justify-end">
-        <el-pagination
-          v-model:current-page="page"
-          v-model:page-size="size"
-          :total="total"
-          :page-sizes="[10, 20, 50]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="handlePageChange"
-          @size-change="handleSizeChange"
-        />
-      </div>
-    </el-card>
+    </DataTableCard>
 
     <UserCreateDialog
       v-model="createDialogVisible"

@@ -8,6 +8,7 @@ import {
   type EmployeeListItem,
   type EmploymentStatus,
 } from '@/api/employees'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 
 const props = defineProps<{
@@ -69,13 +70,16 @@ function handleSubmit(): void {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="modelValue"
     title="變更在職狀態"
     width="460px"
-    destroy-on-close
+    :loading="submitting"
+    confirm-text="確認變更"
+    confirm-test-id="btn-submit-status"
     data-testid="employee-status-dialog"
     @update:model-value="emit('update:modelValue', $event)"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="errorMessage"
@@ -124,17 +128,5 @@ function handleSubmit(): void {
         />
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <el-button @click="emit('update:modelValue', false)">取消</el-button>
-      <el-button
-        type="primary"
-        :loading="submitting"
-        data-testid="btn-submit-status"
-        @click="handleSubmit"
-      >
-        確認變更
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>

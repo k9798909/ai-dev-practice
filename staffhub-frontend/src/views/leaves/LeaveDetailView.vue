@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { formatLeaveRange, leavesApi, type LeaveRequestItem } from '@/api/leaves'
 import { PERMISSION_CODES } from '@/api/types'
+import FormDialog from '@/components/common/FormDialog.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useConfirmAction } from '@/composables/useConfirmAction'
@@ -154,7 +155,7 @@ onMounted(async () => {
     <el-alert v-if="loadError" type="error" :closable="false" :title="loadError" class="mb-4" />
 
     <div v-loading="loading" class="space-y-6">
-      <el-card v-if="item" shadow="never">
+      <el-card v-if="item" shadow="never" class="sh-surface-card">
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-medium">基本資訊</span>
@@ -207,7 +208,7 @@ onMounted(async () => {
         </div>
       </el-card>
 
-      <el-card v-if="item" shadow="never">
+      <el-card v-if="item" shadow="never" class="sh-surface-card">
         <template #header>
           <span class="font-medium">簽核紀錄</span>
         </template>
@@ -232,10 +233,14 @@ onMounted(async () => {
       </el-card>
     </div>
 
-    <el-dialog
+    <FormDialog
       v-model="reviewDialogVisible"
       :title="reviewMode === 'approve' ? '核准請假單' : '退回請假單'"
       width="460px"
+      :loading="reviewAction.loading.value"
+      :confirm-text="reviewMode === 'approve' ? '確認核准' : '確認退回'"
+      :confirm-type="reviewMode === 'approve' ? 'success' : 'danger'"
+      @confirm="reviewAction.execute()"
     >
       <el-alert
         v-if="reviewAction.errorMessage.value"
@@ -259,17 +264,7 @@ onMounted(async () => {
             :placeholder="reviewMode === 'reject' ? '退回時必須填寫原因' : '選填'"
           />
         </el-form-item>
-        <div class="flex justify-end gap-2">
-          <el-button @click="reviewDialogVisible = false">取消</el-button>
-          <el-button
-            :type="reviewMode === 'approve' ? 'success' : 'danger'"
-            native-type="submit"
-            :loading="reviewAction.loading.value"
-          >
-            {{ reviewMode === 'approve' ? '確認核准' : '確認退回' }}
-          </el-button>
-        </div>
       </el-form>
-    </el-dialog>
+    </FormDialog>
   </PageContainer>
 </template>

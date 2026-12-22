@@ -173,7 +173,7 @@ onMounted(() => {
 <template>
   <PageContainer
     title="角色與權限"
-    subtitle="選擇左側角色並依功能模組維護細粒度權限碼（儲存後將即時使持有該角色帳號之活躍 Session 失效）"
+    description="選擇左側角色並依功能模組維護細粒度權限碼（儲存後將即時使持有該角色帳號之活躍 Session 失效）"
   >
     <template #actions>
       <el-button :icon="Refresh" :loading="loading" @click="loadMatrix">重新載入</el-button>

@@ -3,19 +3,20 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
 
 import { menusApi, type AdminMenuTreeNode, type MenuType } from '@/api/menus'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 import { MENU_ICON_OPTIONS, resolveMenuIcon } from '@/constants/menuIcons'
 import { useMetadataStore } from '@/stores/metadata'
 
 const props = defineProps<{
-  visible: boolean
+  modelValue: boolean
   editingNode: AdminMenuTreeNode | null
   defaultParentId: number | null
   allNodes: AdminMenuTreeNode[]
 }>()
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
+  'update:modelValue': [value: boolean]
   saved: []
 }>()
 
@@ -127,7 +128,7 @@ watch(
 )
 
 watch(
-  () => props.visible,
+  () => props.modelValue,
   (open) => {
     if (!open) {
       return
@@ -202,21 +203,23 @@ const {
   }
 
   emit('saved')
-  emit('update:visible', false)
+  emit('update:modelValue', false)
 })
 
 function handleClose(): void {
-  emit('update:visible', false)
+  emit('update:modelValue', false)
 }
 </script>
 
 <template>
-  <el-dialog
-    :model-value="visible"
+  <FormDialog
+    :model-value="modelValue"
     :title="dialogTitle"
     width="560px"
-    destroy-on-close
+    :loading="submitting"
+    confirm-test-id="menu-submit-btn"
     @update:model-value="handleClose"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="isAdminMenusEntry"
@@ -367,17 +370,5 @@ function handleClose(): void {
         </el-form-item>
       </div>
     </el-form>
-
-    <template #footer>
-      <el-button :disabled="submitting" @click="handleClose">取消</el-button>
-      <el-button
-        type="primary"
-        :loading="submitting"
-        data-testid="menu-submit-btn"
-        @click="handleSubmit"
-      >
-        儲存
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
