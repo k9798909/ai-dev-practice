@@ -1,5 +1,6 @@
 package com.staffhub.audit;
 
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -206,15 +207,15 @@ class AuditLogIntegrationTest {
     void auditLogRollsBackWithBusinessTransaction() {
         String targetId = "rollback-test-001";
         assertThrows(IllegalStateException.class, () -> transactionTemplate.executeWithoutResult(status -> {
-            auditLogService.record(
-                    AuditModule.SYS_PARAM,
-                    AuditAction.CREATE,
-                    "SYS_PARAM",
-                    targetId,
-                    "rollback-label",
-                    null,
-                    Map.of("k", "v"),
-                    1L);
+            auditLogService.record(AuditLogCommand.builder()
+                    .module(AuditModule.SYS_PARAM)
+                    .action(AuditAction.CREATE)
+                    .targetType("SYS_PARAM")
+                    .targetId(targetId)
+                    .targetLabel("rollback-label")
+                    .afterData(Map.of("k", "v"))
+                    .actorUserId(1L)
+                    .build());
             throw new IllegalStateException("Simulated rollback");
         }));
 

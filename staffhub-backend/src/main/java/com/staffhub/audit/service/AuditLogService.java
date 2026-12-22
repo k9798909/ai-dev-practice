@@ -2,6 +2,7 @@ package com.staffhub.audit.service;
 
 import com.staffhub.audit.converter.AuditLogConverter;
 import com.staffhub.audit.dto.AuditFieldChange;
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.dto.AuditLogDetailResponse;
 import com.staffhub.audit.dto.AuditLogListItemResponse;
 import com.staffhub.audit.dto.AuditLogQueryRequest;
@@ -50,49 +51,29 @@ public class AuditLogService {
     private final JsonMapper jsonMapper;
 
     /**
-     * 在當前業務交易中寫入一筆已脫敏的操作稽核紀錄（自動從安全上下文與請求上下文補齊操作者與 IP）。
-     */
-    @Transactional(propagation = Propagation.REQUIRED)
-    public void record(
-            AuditModule module,
-            AuditAction action,
-            String targetType,
-            Object targetId,
-            String targetLabel,
-            Object beforeData,
-            Object afterData) {
-        record(module, action, targetType, targetId, targetLabel, beforeData, afterData, null);
-    }
-
-    /**
      * 在當前業務交易中寫入一筆已脫敏的操作稽核紀錄，並同步展開 {@code audit_log_details} 欄位變更明細。
+     *
+     * @param command 稽核紀錄命令物件
      */
     @Transactional(propagation = Propagation.REQUIRED)
-    public void record(
-            AuditModule module,
-            AuditAction action,
-            String targetType,
-            Object targetId,
-            String targetLabel,
-            Object beforeData,
-            Object afterData,
-            Long explicitUserId) {
-        ActorSnapshot actor = resolveActor(explicitUserId);
+    public void record(AuditLogCommand command) {
+        ActorSnapshot actor = resolveActor(command.actorUserId());
         String traceId = StringUtils.defaultIfBlank(TraceIdContext.current(), TraceIdContext.generate());
 
-        Map<String, String> whitelistLabels = AuditFieldLabelResolver.extractAnnotatedFields(beforeData, afterData);
-        Object beforeSanitized = sanitizeObject(beforeData);
-        Object afterSanitized = sanitizeObject(afterData);
+        Map<String, String> whitelistLabels =
+                AuditFieldLabelResolver.extractAnnotatedFields(command.beforeData(), command.afterData());
+        Object beforeSanitized = sanitizeObject(command.beforeData());
+        Object afterSanitized = sanitizeObject(command.afterData());
 
         AuditLogRecord record = AuditLogRecord.builder()
                 .traceId(traceId)
                 .actorUserId(actor.userId())
                 .actorUsername(actor.username())
-                .module(module.name())
-                .action(action.name())
-                .targetType(targetType)
-                .targetId(targetId == null ? "" : String.valueOf(targetId))
-                .targetLabel(truncateLabel(targetLabel))
+                .module(command.module().name())
+                .action(command.action().name())
+                .targetType(command.targetType())
+                .targetId(command.targetId() == null ? "" : String.valueOf(command.targetId()))
+                .targetLabel(truncateLabel(command.targetLabel()))
                 .beforeData(serializeObject(beforeSanitized))
                 .afterData(serializeObject(afterSanitized))
                 .ipAddress(resolveClientIp())

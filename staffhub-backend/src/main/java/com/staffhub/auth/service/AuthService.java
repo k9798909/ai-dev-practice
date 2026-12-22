@@ -1,5 +1,6 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -168,18 +169,18 @@ public class AuthService {
 
         int revokedOthers = sessionTerminationService.invalidateOtherSessions(user.getUsername(), currentSessionId);
 
-        auditLogService.record(
-                AuditModule.AUTH,
-                AuditAction.CHANGE_PASSWORD,
-                "USER",
-                user.getId(),
-                user.getUsername(),
-                null,
-                Map.of(
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.AUTH)
+                .action(AuditAction.CHANGE_PASSWORD)
+                .targetType("USER")
+                .targetId(user.getId())
+                .targetLabel(user.getUsername())
+                .afterData(Map.of(
                         "passwordChanged", true,
                         "mustChangePasswordCleared", wasMustChange,
-                        "otherSessionsRevoked", revokedOthers),
-                userId);
+                        "otherSessionsRevoked", revokedOthers))
+                .actorUserId(userId)
+                .build());
 
         // 嚴禁記錄明文密碼或 passwordHash
         log.info("User changed own password: userId={}, otherSessionsRevoked={}", userId, revokedOthers);
@@ -204,17 +205,17 @@ public class AuthService {
         }
         userMapper.findByUsername(normalizedUsername).ifPresent(user -> {
             if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
-                auditLogService.record(
-                        AuditModule.AUTH,
-                        AuditAction.LOGIN_LOCKED,
-                        "USER",
-                        user.getId(),
-                        user.getUsername(),
-                        null,
-                        Map.of(
+                auditLogService.record(AuditLogCommand.builder()
+                        .module(AuditModule.AUTH)
+                        .action(AuditAction.LOGIN_LOCKED)
+                        .targetType("USER")
+                        .targetId(user.getId())
+                        .targetLabel(user.getUsername())
+                        .afterData(Map.of(
                                 "failedLoginCount", user.getFailedLoginCount() == null ? maxAttempts : user.getFailedLoginCount(),
-                                "lockDurationMinutes", lockMinutes),
-                        user.getId());
+                                "lockDurationMinutes", lockMinutes))
+                        .actorUserId(user.getId())
+                        .build());
                 log.warn(
                         "Account temporarily locked after failed logins: userId={}, lockMinutes={}",
                         user.getId(),

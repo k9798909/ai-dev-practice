@@ -1,5 +1,6 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -179,15 +180,15 @@ public class AdminUserService {
                 request.employeeId());
 
         AdminUserDetailResponse created = getUserById(newUser.getId());
-        auditLogService.record(
-                AuditModule.ADMIN_USER,
-                AuditAction.CREATE,
-                "USER",
-                created.id(),
-                created.username(),
-                null,
-                created,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.ADMIN_USER)
+                .action(AuditAction.CREATE)
+                .targetType("USER")
+                .targetId(created.id())
+                .targetLabel(created.username())
+                .afterData(created)
+                .actorUserId(operatorUserId)
+                .build());
         return created;
     }
 
@@ -242,15 +243,16 @@ public class AdminUserService {
             sessionTerminationService.invalidateAllSessions(target.getUsername());
         }
 
-        auditLogService.record(
-                AuditModule.ADMIN_USER,
-                AuditAction.STATUS_CHANGE,
-                "USER",
-                target.getId(),
-                target.getUsername(),
-                Map.of("status", target.getStatus().name()),
-                Map.of("status", nextStatus.name()),
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.ADMIN_USER)
+                .action(AuditAction.STATUS_CHANGE)
+                .targetType("USER")
+                .targetId(target.getId())
+                .targetLabel(target.getUsername())
+                .beforeData(Map.of("status", target.getStatus().name()))
+                .afterData(Map.of("status", nextStatus.name()))
+                .actorUserId(operatorUserId)
+                .build());
 
         log.info(
                 "Admin user status updated: operatorUserId={}, targetUserId={}, fromStatus={}, toStatus={}",
@@ -309,15 +311,16 @@ public class AdminUserService {
 
         sessionTerminationService.invalidateAllSessions(target.getUsername());
 
-        auditLogService.record(
-                AuditModule.ADMIN_USER,
-                AuditAction.UPDATE_ROLES,
-                "USER",
-                target.getId(),
-                target.getUsername(),
-                Map.of("roles", currentRoles),
-                Map.of("roles", List.copyOf(normalizedCodes)),
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.ADMIN_USER)
+                .action(AuditAction.UPDATE_ROLES)
+                .targetType("USER")
+                .targetId(target.getId())
+                .targetLabel(target.getUsername())
+                .beforeData(Map.of("roles", currentRoles))
+                .afterData(Map.of("roles", List.copyOf(normalizedCodes)))
+                .actorUserId(operatorUserId)
+                .build());
 
         log.info(
                 "Admin user roles updated: operatorUserId={}, targetUserId={}, roleCodes={}",
@@ -356,15 +359,15 @@ public class AdminUserService {
 
         int sessionsRevoked = sessionTerminationService.invalidateAllSessions(target.getUsername());
 
-        auditLogService.record(
-                AuditModule.ADMIN_USER,
-                AuditAction.RESET_PASSWORD,
-                "USER",
-                target.getId(),
-                target.getUsername(),
-                null,
-                Map.of("passwordReset", true, "sessionsRevoked", sessionsRevoked),
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.ADMIN_USER)
+                .action(AuditAction.RESET_PASSWORD)
+                .targetType("USER")
+                .targetId(target.getId())
+                .targetLabel(target.getUsername())
+                .afterData(Map.of("passwordReset", true, "sessionsRevoked", sessionsRevoked))
+                .actorUserId(operatorUserId)
+                .build());
 
         // 嚴禁記錄明文密碼或 passwordHash
         log.info("Admin user password reset: operatorUserId={}, targetUserId={}", operatorUserId, target.getId());
@@ -387,17 +390,18 @@ public class AdminUserService {
 
         userMapper.unlockTemporaryLock(target.getId(), operatorUserId);
 
-        auditLogService.record(
-                AuditModule.ADMIN_USER,
-                AuditAction.UNLOCK,
-                "USER",
-                target.getId(),
-                target.getUsername(),
-                Map.of(
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.ADMIN_USER)
+                .action(AuditAction.UNLOCK)
+                .targetType("USER")
+                .targetId(target.getId())
+                .targetLabel(target.getUsername())
+                .beforeData(Map.of(
                         "failedLoginCount", target.getFailedLoginCount() == null ? 0 : target.getFailedLoginCount(),
-                        "lockedUntil", target.getLockedUntil() == null ? "" : target.getLockedUntil().toString()),
-                Map.of("failedLoginCount", 0, "lockedUntil", ""),
-                operatorUserId);
+                        "lockedUntil", target.getLockedUntil() == null ? "" : target.getLockedUntil().toString()))
+                .afterData(Map.of("failedLoginCount", 0, "lockedUntil", ""))
+                .actorUserId(operatorUserId)
+                .build());
 
         log.info("Admin user temporary lock cleared: operatorUserId={}, targetUserId={}", operatorUserId, target.getId());
         return getUserById(target.getId());

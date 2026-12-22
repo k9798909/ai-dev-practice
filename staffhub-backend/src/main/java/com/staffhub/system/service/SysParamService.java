@@ -1,5 +1,6 @@
 package com.staffhub.system.service;
 
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -167,15 +168,15 @@ public class SysParamService {
         SysParamRecord saved = sysParamMapper
                 .findById(record.getId())
                 .orElseThrow(() -> new BusinessException("新增系統參數後讀取失敗"));
-        auditLogService.record(
-                AuditModule.SYS_PARAM,
-                AuditAction.CREATE,
-                "SYS_PARAM",
-                saved.getId(),
-                saved.getGroupCode() + ":" + saved.getParamKey(),
-                null,
-                saved,
-                operatorId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.SYS_PARAM)
+                .action(AuditAction.CREATE)
+                .targetType("SYS_PARAM")
+                .targetId(saved.getId())
+                .targetLabel(saved.getGroupCode() + ":" + saved.getParamKey())
+                .afterData(saved)
+                .actorUserId(operatorId)
+                .build());
         return SysParamResponse.from(saved);
     }
 
@@ -237,15 +238,16 @@ public class SysParamService {
         SysParamRecord saved = sysParamMapper
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此系統參數"));
-        auditLogService.record(
-                AuditModule.SYS_PARAM,
-                AuditAction.UPDATE,
-                "SYS_PARAM",
-                saved.getId(),
-                saved.getGroupCode() + ":" + saved.getParamKey(),
-                existing,
-                saved,
-                operatorId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.SYS_PARAM)
+                .action(AuditAction.UPDATE)
+                .targetType("SYS_PARAM")
+                .targetId(saved.getId())
+                .targetLabel(saved.getGroupCode() + ":" + saved.getParamKey())
+                .beforeData(existing)
+                .afterData(saved)
+                .actorUserId(operatorId)
+                .build());
         return SysParamResponse.from(saved);
     }
 
@@ -276,15 +278,16 @@ public class SysParamService {
         SysParamRecord saved = sysParamMapper
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此系統參數"));
-        auditLogService.record(
-                AuditModule.SYS_PARAM,
-                AuditAction.STATUS_CHANGE,
-                "SYS_PARAM",
-                saved.getId(),
-                saved.getGroupCode() + ":" + saved.getParamKey(),
-                existing,
-                saved,
-                operatorId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.SYS_PARAM)
+                .action(AuditAction.STATUS_CHANGE)
+                .targetType("SYS_PARAM")
+                .targetId(saved.getId())
+                .targetLabel(saved.getGroupCode() + ":" + saved.getParamKey())
+                .beforeData(existing)
+                .afterData(saved)
+                .actorUserId(operatorId)
+                .build());
         return SysParamResponse.from(saved);
     }
 
@@ -307,13 +310,13 @@ public class SysParamService {
         if (deleted == 0) {
             throw new BusinessException("無法刪除此參數，請重新整理後再試");
         }
-        auditLogService.record(
-                AuditModule.SYS_PARAM,
-                AuditAction.DELETE,
-                "SYS_PARAM",
-                existing.getId(),
-                existing.getGroupCode() + ":" + existing.getParamKey(),
-                existing,
-                null);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.SYS_PARAM)
+                .action(AuditAction.DELETE)
+                .targetType("SYS_PARAM")
+                .targetId(existing.getId())
+                .targetLabel(existing.getGroupCode() + ":" + existing.getParamKey())
+                .beforeData(existing)
+                .build());
     }
 }
