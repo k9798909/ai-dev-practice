@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { CurrentUser, LoginRequest } from './types'
+import type { ChangePasswordRequest, CurrentUser, LoginRequest } from './types'
 
 /**
  * 認證模組 API 封裝（對齊 Spec-002 後端 /api/auth/* 端點）。
@@ -46,6 +46,15 @@ export const authApi = {
   fetchMe(): Promise<CurrentUser> {
     return apiClient.get<CurrentUser>('/api/auth/me', {
       skipUnauthorizedHandler: true,
+      silentError: true,
+    })
+  },
+
+  /**
+   * 本人自行修改密碼（保留目前裝置 Session 並踢除其他裝置）。
+   */
+  changePassword(payload: ChangePasswordRequest): Promise<CurrentUser> {
+    return apiClient.post<CurrentUser>('/api/auth/change-password', payload, {
       silentError: true,
     })
   },

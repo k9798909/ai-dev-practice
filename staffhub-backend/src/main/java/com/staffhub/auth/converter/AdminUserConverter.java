@@ -25,6 +25,12 @@ public interface AdminUserConverter {
     @Mapping(target = "roles", source = "roles")
     @Mapping(target = "permissions", source = "permissions")
     @Mapping(target = "employee", source = "row")
+    @Mapping(
+            target = "mustChangePassword",
+            expression = "java(Boolean.TRUE.equals(row.mustChangePassword()))")
+    @Mapping(
+            target = "failedLoginCount",
+            expression = "java(row.failedLoginCount() == null ? 0 : row.failedLoginCount())")
     AdminUserDetailResponse toDetailResponse(AdminUserRow row, List<String> roles, List<String> permissions);
 
     /**

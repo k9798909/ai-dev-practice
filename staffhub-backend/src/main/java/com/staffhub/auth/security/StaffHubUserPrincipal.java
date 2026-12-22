@@ -38,6 +38,9 @@ public final class StaffHubUserPrincipal implements UserDetails, CredentialsCont
     private final UserStatus status;
 
     @Getter
+    private final boolean mustChangePassword;
+
+    @Getter
     private final List<String> roles;
 
     @Getter
@@ -62,10 +65,33 @@ public final class StaffHubUserPrincipal implements UserDetails, CredentialsCont
             UserStatus status,
             List<String> roles,
             List<String> permissions) {
+        this(userId, username, password, status, false, roles, permissions);
+    }
+
+    /**
+     * 建立含強制改密旗標之不可變權限集合安全主體。
+     *
+     * @param userId             帳號主鍵 ID
+     * @param username           登入帳號名稱
+     * @param password           BCrypt 密碼雜湊值（認證完成後將由 {@link #eraseCredentials()} 清除）
+     * @param status             帳號狀態
+     * @param mustChangePassword 是否必須先修改密碼
+     * @param roles              角色代碼清單（如 {@code IT_ADMIN}、{@code HR_MANAGER}）
+     * @param permissions        功能權限碼清單（如 {@code employee:read}）
+     */
+    public StaffHubUserPrincipal(
+            Long userId,
+            String username,
+            String password,
+            UserStatus status,
+            boolean mustChangePassword,
+            List<String> roles,
+            List<String> permissions) {
         this.userId = Objects.requireNonNull(userId, "userId must not be null");
         this.username = Objects.requireNonNull(username, "username must not be null");
         this.password = password;
         this.status = Objects.requireNonNull(status, "status must not be null");
+        this.mustChangePassword = mustChangePassword;
         this.roles = (roles == null) ? List.of() : List.copyOf(roles);
         this.permissions = (permissions == null) ? List.of() : List.copyOf(permissions);
         this.authorities = buildAuthorities(this.roles, this.permissions);

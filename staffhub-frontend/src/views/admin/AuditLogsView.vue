@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Refresh, Search, View } from '@element-plus/icons-vue'
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 import {
   auditLogsApi,
@@ -9,9 +9,11 @@ import {
 } from '@/api/auditLogs'
 import PageContainer from '@/components/common/PageContainer.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
+import { useUrlListQuery } from '@/composables/useUrlListQuery'
 import { formatDateTime } from '@/utils/date'
 
 const MODULE_OPTIONS = [
+  { label: '認證安全 (AUTH)', value: 'AUTH' },
   { label: '帳號管理 (ADMIN_USER)', value: 'ADMIN_USER' },
   { label: '角色權限 (ADMIN_ROLE)', value: 'ADMIN_ROLE' },
   { label: '組織架構 (DEPARTMENT)', value: 'DEPARTMENT' },
@@ -27,22 +29,30 @@ const ACTION_OPTIONS = [
   { label: '指派角色 (UPDATE_ROLES)', value: 'UPDATE_ROLES' },
   { label: '更新權限 (UPDATE_PERMISSIONS)', value: 'UPDATE_PERMISSIONS' },
   { label: '重設密碼 (RESET_PASSWORD)', value: 'RESET_PASSWORD' },
+  { label: '本人改密 (CHANGE_PASSWORD)', value: 'CHANGE_PASSWORD' },
+  { label: '登入鎖定 (LOGIN_LOCKED)', value: 'LOGIN_LOCKED' },
+  { label: '解除鎖定 (UNLOCK)', value: 'UNLOCK' },
   { label: '指派主管 (ASSIGN_MANAGER)', value: 'ASSIGN_MANAGER' },
   { label: '解除主管 (REMOVE_MANAGER)', value: 'REMOVE_MANAGER' },
   { label: '刪除 (DELETE)', value: 'DELETE' },
 ]
 
-const filters = reactive({
-  module: undefined as string | undefined,
-  action: undefined as string | undefined,
-  actorUsername: '',
-  targetId: '',
-  traceId: '',
-  dateRange: null as [string, string] | null,
+const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
+  defaults: {
+    module: undefined as string | undefined,
+    action: undefined as string | undefined,
+    actorUsername: '' as string | undefined,
+    targetId: '' as string | undefined,
+    traceId: '' as string | undefined,
+    from: undefined as string | undefined,
+    to: undefined as string | undefined,
+  },
 })
 
-const page = ref(1)
-const size = ref(20)
+const dateRange = ref<[string, string] | null>(
+  filters.from && filters.to ? [filters.from, filters.to] : null,
+)
+
 const total = ref(0)
 const rows = ref<AuditLogListItem[]>([])
 
@@ -51,14 +61,16 @@ const detail = ref<AuditLogDetail | null>(null)
 const detailLoading = ref(false)
 
 const { loading, execute: loadLogs } = useAsyncAction(async () => {
+  filters.from = dateRange.value?.[0] || undefined
+  filters.to = dateRange.value?.[1] || undefined
   const res = await auditLogsApi.listAuditLogs({
     module: filters.module || undefined,
     action: filters.action || undefined,
-    actorUsername: filters.actorUsername.trim() || undefined,
-    targetId: filters.targetId.trim() || undefined,
-    traceId: filters.traceId.trim() || undefined,
-    from: filters.dateRange?.[0] || undefined,
-    to: filters.dateRange?.[1] || undefined,
+    actorUsername: filters.actorUsername?.trim() || undefined,
+    targetId: filters.targetId?.trim() || undefined,
+    traceId: filters.traceId?.trim() || undefined,
+    from: filters.from,
+    to: filters.to,
     page: page.value,
     size: size.value,
   })
@@ -67,29 +79,29 @@ const { loading, execute: loadLogs } = useAsyncAction(async () => {
 })
 
 function handleSearch(): void {
+  filters.from = dateRange.value?.[0] || undefined
+  filters.to = dateRange.value?.[1] || undefined
   page.value = 1
+  void syncToUrl()
   void loadLogs()
 }
 
 function handleReset(): void {
-  filters.module = undefined
-  filters.action = undefined
-  filters.actorUsername = ''
-  filters.targetId = ''
-  filters.traceId = ''
-  filters.dateRange = null
-  page.value = 1
+  dateRange.value = null
+  void resetFilters()
   void loadLogs()
 }
 
 function handlePageChange(nextPage: number): void {
   page.value = nextPage
+  void syncToUrl()
   void loadLogs()
 }
 
 function handleSizeChange(nextSize: number): void {
   size.value = nextSize
   page.value = 1
+  void syncToUrl()
   void loadLogs()
 }
 
@@ -204,7 +216,7 @@ onMounted(() => {
 
         <el-form-item label="時間區間">
           <el-date-picker
-            v-model="filters.dateRange"
+            v-model="dateRange"
             type="datetimerange"
             range-separator="至"
             start-placeholder="開始時間"

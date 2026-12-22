@@ -10,6 +10,10 @@
         <result column="password_hash" property="passwordHash"/>
         <result column="status" property="status"/>
         <result column="last_login_at" property="lastLoginAt"/>
+        <result column="must_change_password" property="mustChangePassword"/>
+        <result column="password_changed_at" property="passwordChangedAt"/>
+        <result column="failed_login_count" property="failedLoginCount"/>
+        <result column="locked_until" property="lockedUntil"/>
         <result column="version" property="version"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
@@ -27,6 +31,9 @@
             <arg column="employee_full_name" javaType="java.lang.String"/>
             <arg column="department_name" javaType="java.lang.String"/>
             <arg column="last_login_at" javaType="java.time.LocalDateTime"/>
+            <arg column="must_change_password" javaType="java.lang.Boolean"/>
+            <arg column="failed_login_count" javaType="java.lang.Integer"/>
+            <arg column="locked_until" javaType="java.time.LocalDateTime"/>
             <arg column="version" javaType="java.lang.Long"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
@@ -46,6 +53,10 @@
         password_hash,
         status,
         last_login_at,
+        must_change_password,
+        password_changed_at,
+        failed_login_count,
+        locked_until,
         version,
         created_at,
         updated_at,
@@ -62,6 +73,9 @@
         e.full_name AS employee_full_name,
         d.name AS department_name,
         u.last_login_at,
+        u.must_change_password,
+        u.failed_login_count,
+        u.locked_until,
         u.version,
         u.created_at,
         u.updated_at
@@ -182,13 +196,43 @@
     <update id="updateLastLoginAt">
         UPDATE users
         SET last_login_at = CURRENT_TIMESTAMP,
+            failed_login_count = 0,
+            locked_until = NULL,
             updated_at = CURRENT_TIMESTAMP
         WHERE id = #{id}
     </update>
 
+    <update id="recordLoginFailure">
+        UPDATE users
+        SET failed_login_count = CASE
+                WHEN locked_until IS NOT NULL AND locked_until &lt;= CURRENT_TIMESTAMP THEN 1
+                ELSE failed_login_count + 1
+            END,
+            locked_until = CASE
+                WHEN locked_until IS NOT NULL AND locked_until &lt;= CURRENT_TIMESTAMP THEN NULL
+                WHEN failed_login_count + 1 &gt;= #{maxAttempts}
+                    THEN CURRENT_TIMESTAMP + make_interval(mins =&gt; #{lockMinutes})
+                ELSE locked_until
+            END,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE username = #{username}
+          AND status = 'ACTIVE'
+          AND (locked_until IS NULL OR locked_until &lt;= CURRENT_TIMESTAMP)
+    </update>
+
+    <update id="unlockTemporaryLock">
+        UPDATE users
+        SET failed_login_count = 0,
+            locked_until = NULL,
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+    </update>
+
     <insert id="insertUser" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (username, password_hash, status, created_by, updated_by)
-        VALUES (#{username}, #{passwordHash}, #{status}, #{createdBy}, #{updatedBy})
+        INSERT INTO users (username, password_hash, status, must_change_password, created_by, updated_by)
+        VALUES (#{username}, #{passwordHash}, #{status}, COALESCE(#{mustChangePassword}, FALSE), #{createdBy}, #{updatedBy})
     </insert>
 
     <update id="updateStatusWithOptimisticLock">
@@ -204,6 +248,24 @@
     <update id="updatePasswordWithOptimisticLock">
         UPDATE users
         SET password_hash = #{passwordHash},
+            must_change_password = TRUE,
+            password_changed_at = CURRENT_TIMESTAMP,
+            failed_login_count = 0,
+            locked_until = NULL,
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="changeOwnPasswordWithOptimisticLock">
+        UPDATE users
+        SET password_hash = #{passwordHash},
+            must_change_password = FALSE,
+            password_changed_at = CURRENT_TIMESTAMP,
+            failed_login_count = 0,
+            locked_until = NULL,
             version = version + 1,
             updated_at = CURRENT_TIMESTAMP,
             updated_by = #{updatedBy}

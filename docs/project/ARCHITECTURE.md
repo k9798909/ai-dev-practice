@@ -136,6 +136,8 @@ erDiagram
 | `staffhub-frontend/src/utils/date.ts`（`formatDate`、`formatDateTime`） | 封裝 `dayjs` 統一日期與時間顯示格式（對齊 `ADR-004` `Asia/Taipei`） | 全前端日期／時間顯示（禁止引入 `moment.js`） |
 | `staffhub-frontend/src/api/params.ts`、`src/stores/metadata.ts`（`useMetadataStore`） | 統一取得並快取 `/api/auth/metadata`（角色／權限中文）與 `/api/params?groups=...`（系統字典選項），支援登出／401 自動 `reset()` | 所有頁面顯示角色名稱、狀態標籤（`StatusTag` 傳 `group` prop）與業務下拉選項 |
 | `com.staffhub.system.service.MenuTreeResolver`、`staffhub-frontend/src/api/menus.ts`、`src/stores/menu.ts`（`useMenuStore`）、`src/constants/menuIcons.ts` | 後端純 Java 選單組樹／權限過濾／空目錄裁剪／BFS 防環工具；前端圖示白名單與選單樹快取（含麵包屑路徑推導與登出 `reset()`） | 側邊欄多層動態選單渲染與 `/admin/menus` 樹狀維護（`Spec-006`） |
+| `com.staffhub.common.dto.PageResponse<T>`、`staffhub-frontend/src/composables/useUrlListQuery.ts` | 後端統一分頁回應 DTO（`items`/`page`/`size`/`total`/`totalPages`，`page>=1`、`size` 1～100）；前端列表篩選條件與分頁 URL query 同步 composable（`router.replace`、省略空值與預設值） | 所有分頁列表 API 與前端列表頁（`/admin/users`、`/employees`、`/admin/params`、`/admin/audit-logs` 等） |
+| `com.staffhub.config.MustChangePasswordFilter`、`com.staffhub.auth.config.LoginSecurityProperties` | 強制改密後端護欄（`mustChangePassword=true` 時除白名單外一律回 `403`）與登入失敗暫時鎖定組態（`staffhub.security.login.*`） | 認證安全基線（`Spec-008`） |
 
 ### 系統參數與 Metadata 使用規則（`Spec-005`）
 1. **單一資料來源**：角色與權限中文說明一律透過 `GET /api/auth/metadata` 同步自 `roles`／`permissions` 表，**嚴禁**在 `sys_params` 複製一份，也禁止在前端頁面新寫硬編碼 `ROLE_LABELS`。

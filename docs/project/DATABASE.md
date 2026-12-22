@@ -149,3 +149,13 @@
 | `version` | `INTEGER` | N | `0` | 樂觀鎖 |
 
 - **預置種子（10 筆）**：`home`、`departments`、`hr-group`（→ `employees`、`profile`）、`system-group`（→ `admin-users`、`admin-roles`、`admin-params`、`admin-menus`）。
+
+---
+
+## `V9`（`Spec-008`）— 帳號安全基線欄位（擴充 `users`）
+| 欄位 | 型別 | Null | 預設 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `must_change_password` | `BOOLEAN` | N | `FALSE` | 下次登入是否強制先修改密碼（開通／重設後設 `TRUE`） |
+| `password_changed_at` | `TIMESTAMP` | Y | `NULL` | 最後修改密碼時間（`Asia/Taipei`） |
+| `failed_login_count` | `INT` | N | `0` | 連續密碼錯誤次數（成功登入／解鎖／重設密碼後歸零） |
+| `locked_until` | `TIMESTAMP` | Y | `NULL` | 自動暫時鎖定截止時間（到期自動恢復，不覆寫 `status`） |

@@ -1,25 +1,26 @@
 <script setup lang="ts">
 import { Delete, Edit, Lock, Plus, Refresh, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 import { paramsApi, type SysParamItem } from '@/api/params'
 import PageContainer from '@/components/common/PageContainer.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
+import { useUrlListQuery } from '@/composables/useUrlListQuery'
 import { useMetadataStore } from '@/stores/metadata'
 import { formatDateTime } from '@/utils/date'
 import ParamFormDialog from './ParamFormDialog.vue'
 
 const metadataStore = useMetadataStore()
 
-const filters = reactive({
-  groupCode: undefined as string | undefined,
-  keyword: '',
-  enabled: undefined as boolean | undefined,
+const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
+  defaults: {
+    groupCode: undefined as string | undefined,
+    keyword: '' as string | undefined,
+    enabled: undefined as string | undefined,
+  },
 })
 
-const page = ref(1)
-const size = ref(20)
 const total = ref(0)
 const rows = ref<SysParamItem[]>([])
 const groups = ref<string[]>([])
@@ -29,10 +30,12 @@ const editingItem = ref<SysParamItem | null>(null)
 const busyId = ref<number | null>(null)
 
 const { loading, execute: loadParams } = useAsyncAction(async () => {
+  const enabledBool =
+    filters.enabled === 'true' ? true : filters.enabled === 'false' ? false : undefined
   const res = await paramsApi.listAdminParams({
     groupCode: filters.groupCode || undefined,
-    keyword: filters.keyword.trim() || undefined,
-    enabled: filters.enabled,
+    keyword: filters.keyword?.trim() || undefined,
+    enabled: enabledBool,
     page: page.value,
     size: size.value,
   })
@@ -50,25 +53,25 @@ async function loadGroups(): Promise<void> {
 
 function handleSearch(): void {
   page.value = 1
+  void syncToUrl()
   void loadParams()
 }
 
 function handleReset(): void {
-  filters.groupCode = undefined
-  filters.keyword = ''
-  filters.enabled = undefined
-  page.value = 1
+  void resetFilters()
   void loadParams()
 }
 
 function handlePageChange(nextPage: number): void {
   page.value = nextPage
+  void syncToUrl()
   void loadParams()
 }
 
 function handleSizeChange(nextSize: number): void {
   size.value = nextSize
   page.value = 1
+  void syncToUrl()
   void loadParams()
 }
 
@@ -188,8 +191,8 @@ onMounted(() => {
             style="width: 140px"
             data-testid="filter-status"
           >
-            <el-option label="啟用中" :value="true" />
-            <el-option label="已停用" :value="false" />
+            <el-option label="啟用中" value="true" />
+            <el-option label="已停用" value="false" />
           </el-select>
         </el-form-item>
 

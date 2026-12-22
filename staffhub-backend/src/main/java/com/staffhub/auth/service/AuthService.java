@@ -1,6 +1,11 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
+import com.staffhub.auth.config.LoginSecurityProperties;
 import com.staffhub.auth.dto.AuthMetadataResponse;
+import com.staffhub.auth.dto.ChangePasswordRequest;
 import com.staffhub.auth.dto.CurrentUserResponse;
 import com.staffhub.auth.dto.LoginRequest;
 import com.staffhub.auth.entity.UserRecord;
@@ -16,11 +21,14 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -47,6 +55,10 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final UserMapper userMapper;
     private final RoleMapper roleMapper;
+    private final PasswordEncoder passwordEncoder;
+    private final SessionTerminationService sessionTerminationService;
+    private final AuditLogService auditLogService;
+    private final LoginSecurityProperties loginSecurityProperties;
 
     /**
      * 封裝登入認證通過後之安全憑證與對外使用者摘要。
@@ -80,10 +92,23 @@ public class AuthService {
         try {
             authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(normalizedUsername, request.password()));
-        } catch (DisabledException | LockedException ex) {
+        } catch (LockedException ex) {
+            log.warn("Login rejected for locked account: username={}", safeLogUsername);
+            Optional<UserRecord> lockedUser = userMapper.findByUsername(normalizedUsername);
+            if (lockedUser.isPresent()
+                    && lockedUser.get().getStatus().isActive()
+                    && lockedUser.get().getLockedUntil() != null
+                    && lockedUser.get().getLockedUntil().isAfter(LocalDateTime.now())) {
+                throw new BusinessException(
+                        "帳號已暫時鎖定，請 " + loginSecurityProperties.getLockDurationMinutes() + " 分鐘後再試或聯繫系統管理員");
+            }
+            throw new BusinessException(ACCOUNT_UNAVAILABLE_MESSAGE);
+        } catch (DisabledException ex) {
             log.warn("Login rejected for unavailable account: username={}", safeLogUsername);
             throw new BusinessException(ACCOUNT_UNAVAILABLE_MESSAGE);
         } catch (AuthenticationException ex) {
+            // 僅於 ACTIVE 且尚未暫時鎖定之帳號原子遞增失敗次數，避免競態與帳號枚舉
+            handleFailedLoginAttempt(normalizedUsername);
             // 防帳號枚舉：帳號不存在與任何密碼錯誤情境統一回傳相同模糊錯誤訊息
             log.warn("Login failed due to invalid credentials: username={}", safeLogUsername);
             throw new BusinessException(INVALID_CREDENTIALS_MESSAGE);
@@ -103,8 +128,99 @@ public class AuthService {
                 principal.getUsername(),
                 principal.getStatus(),
                 principal.getRoles(),
-                principal.getPermissions());
+                principal.getPermissions(),
+                principal.isMustChangePassword());
         return new LoginResult(authentication, currentUser);
+    }
+
+    /**
+     * 本人修改密碼：驗證目前密碼、檢查新舊密碼不同、以樂觀鎖更新並清除 {@code must_change_password} 與鎖定狀態，
+     * 並保留目前 Session、踢除其他裝置的舊 Session。
+     *
+     * @param userId           本人帳號 ID（一律取自 {@code SecurityContext}）
+     * @param request          修改密碼請求 DTO
+     * @param currentSessionId 目前裝置 Session ID（保留不踢除）
+     * @return 更新後的 {@link LoginResult}（供 Controller 同步更新目前 Session {@code SecurityContext}）
+     */
+    public LoginResult changeOwnPassword(Long userId, ChangePasswordRequest request, String currentSessionId) {
+        UserRecord user = userMapper
+                .findById(userId)
+                .orElseThrow(() -> new BusinessException("查無目前登入帳號"));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BusinessException("目前密碼輸入錯誤");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new BusinessException("新密碼不可與目前密碼相同");
+        }
+
+        boolean wasMustChange = Boolean.TRUE.equals(user.getMustChangePassword());
+        UserRecord updatePayload = UserRecord.builder()
+                .id(user.getId())
+                .passwordHash(passwordEncoder.encode(request.newPassword()))
+                .version(user.getVersion())
+                .updatedBy(userId)
+                .build();
+        int updated = userMapper.changeOwnPasswordWithOptimisticLock(updatePayload);
+        if (updated == 0) {
+            throw new BusinessException("帳號資料已被更新，請重新整理後再試");
+        }
+
+        int revokedOthers = sessionTerminationService.invalidateOtherSessions(user.getUsername(), currentSessionId);
+
+        auditLogService.record(
+                AuditModule.AUTH,
+                AuditAction.CHANGE_PASSWORD,
+                "USER",
+                user.getId(),
+                user.getUsername(),
+                null,
+                Map.of(
+                        "passwordChanged", true,
+                        "mustChangePasswordCleared", wasMustChange,
+                        "otherSessionsRevoked", revokedOthers),
+                userId);
+
+        // 嚴禁記錄明文密碼或 passwordHash
+        log.info("User changed own password: userId={}, otherSessionsRevoked={}", userId, revokedOthers);
+
+        List<String> roles = userMapper.findRoleCodesByUserId(user.getId());
+        List<String> permissions = userMapper.findPermissionCodesByUserId(user.getId());
+        StaffHubUserPrincipal refreshedPrincipal = new StaffHubUserPrincipal(
+                user.getId(), user.getUsername(), null, user.getStatus(), false, roles, permissions);
+        Authentication refreshedAuth = UsernamePasswordAuthenticationToken.authenticated(
+                refreshedPrincipal, null, refreshedPrincipal.getAuthorities());
+        CurrentUserResponse currentUser = new CurrentUserResponse(
+                user.getId(), user.getUsername(), user.getStatus(), roles, permissions, false);
+        return new LoginResult(refreshedAuth, currentUser);
+    }
+
+    private void handleFailedLoginAttempt(String normalizedUsername) {
+        int maxAttempts = Math.max(loginSecurityProperties.getMaxFailedAttempts(), 1);
+        int lockMinutes = Math.max(loginSecurityProperties.getLockDurationMinutes(), 1);
+        int updated = userMapper.recordLoginFailure(normalizedUsername, maxAttempts, lockMinutes);
+        if (updated <= 0) {
+            return;
+        }
+        userMapper.findByUsername(normalizedUsername).ifPresent(user -> {
+            if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
+                auditLogService.record(
+                        AuditModule.AUTH,
+                        AuditAction.LOGIN_LOCKED,
+                        "USER",
+                        user.getId(),
+                        user.getUsername(),
+                        null,
+                        Map.of(
+                                "failedLoginCount", user.getFailedLoginCount() == null ? maxAttempts : user.getFailedLoginCount(),
+                                "lockDurationMinutes", lockMinutes),
+                        user.getId());
+                log.warn(
+                        "Account temporarily locked after failed logins: userId={}, lockMinutes={}",
+                        user.getId(),
+                        lockMinutes);
+            }
+        });
     }
 
     /**
@@ -139,7 +255,12 @@ public class AuthService {
         List<String> roles = userMapper.findRoleCodesByUserId(activeUser.getId());
         List<String> permissions = userMapper.findPermissionCodesByUserId(activeUser.getId());
         return Optional.of(new CurrentUserResponse(
-                activeUser.getId(), activeUser.getUsername(), activeUser.getStatus(), roles, permissions));
+                activeUser.getId(),
+                activeUser.getUsername(),
+                activeUser.getStatus(),
+                roles,
+                permissions,
+                Boolean.TRUE.equals(activeUser.getMustChangePassword())));
     }
 
     /**

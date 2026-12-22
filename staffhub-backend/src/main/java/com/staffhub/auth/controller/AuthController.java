@@ -1,8 +1,10 @@
 package com.staffhub.auth.controller;
 
 import com.staffhub.auth.dto.AuthMetadataResponse;
+import com.staffhub.auth.dto.ChangePasswordRequest;
 import com.staffhub.auth.dto.CurrentUserResponse;
 import com.staffhub.auth.dto.LoginRequest;
+import com.staffhub.auth.security.StaffHubUserPrincipal;
 import com.staffhub.auth.service.AuthService;
 import com.staffhub.common.api.ApiResponse;
 import com.staffhub.common.api.ApiStatus;
@@ -115,5 +117,38 @@ public class AuthController {
             Authentication authentication, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         new SecurityContextLogoutHandler().logout(httpRequest, httpResponse, authentication);
         return ApiResponse.ok("登出成功", null);
+    }
+
+    /**
+     * 本人自行修改密碼（驗證舊密碼、更新新密碼、清除 {@code must_change_password}），
+     * 保留目前裝置 Session 並同步刷新 {@link SecurityContext}，同時踢除其他裝置的舊 Session。
+     *
+     * @param request        修改密碼請求 DTO
+     * @param authentication 目前登入認證物件
+     * @param httpRequest    當前 HTTP 請求
+     * @param httpResponse   當前 HTTP 回應
+     * @return 更新後的目前使用者摘要 DTO
+     */
+    @PostMapping("/change-password")
+    public ApiResponse<CurrentUserResponse> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof StaffHubUserPrincipal principal)) {
+            throw new IllegalStateException("無法取得目前登入身分");
+        }
+        HttpSession currentSession = httpRequest.getSession(false);
+        String currentSessionId = currentSession != null ? currentSession.getId() : null;
+
+        AuthService.LoginResult result =
+                authService.changeOwnPassword(principal.getUserId(), request, currentSessionId);
+
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(result.authentication());
+        SecurityContextHolder.setContext(securityContext);
+        securityContextRepository.saveContext(securityContext, httpRequest, httpResponse);
+
+        return ApiResponse.ok("密碼已更新", result.currentUser());
     }
 }

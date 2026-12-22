@@ -42,6 +42,9 @@ onMounted(() => {
 <template>
   <PageContainer title="個人資料" subtitle="檢視您的員工基本資料、所屬組織單位與管轄單位。">
     <template #actions>
+      <el-button data-testid="btn-go-change-password" @click="$router.push({ name: 'change-password' })">
+        修改密碼
+      </el-button>
       <el-button :icon="Refresh" :loading="loading" data-testid="btn-refresh-profile" @click="loadProfile">
         重新整理
       </el-button>

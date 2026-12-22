@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Edit, Plus, Refresh, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import { departmentsApi, type DepartmentNode } from '@/api/departments'
 import {
@@ -16,6 +16,7 @@ import PageContainer from '@/components/common/PageContainer.vue'
 import PermissionGuard from '@/components/common/PermissionGuard.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
+import { useUrlListQuery } from '@/composables/useUrlListQuery'
 import { useAuthStore } from '@/stores/auth'
 import { useMetadataStore } from '@/stores/metadata'
 import { formatDate } from '@/utils/date'
@@ -46,15 +47,15 @@ const canWriteEmployees = computed(() =>
   authStore.hasPermission(PERMISSION_CODES.EMPLOYEE_WRITE),
 )
 
-const filters = reactive({
-  keyword: '',
-  departmentId: undefined as number | undefined,
-  includeSubDepartments: true,
-  employmentStatus: undefined as EmploymentStatus | undefined,
+const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
+  defaults: {
+    keyword: '' as string | undefined,
+    departmentId: undefined as string | undefined,
+    includeSubDepartments: 'true' as string | undefined,
+    employmentStatus: undefined as string | undefined,
+  },
 })
 
-const page = ref(1)
-const size = ref(20)
 const total = ref(0)
 const rows = ref<EmployeeListItem[]>([])
 const departmentOptions = ref<FlatDeptOption[]>([])
@@ -79,11 +80,12 @@ function flattenDepartments(nodes: DepartmentNode[], depth = 0): FlatDeptOption[
 }
 
 const { loading, execute: loadEmployees } = useAsyncAction(async () => {
+  const deptId = filters.departmentId ? Number.parseInt(filters.departmentId, 10) : undefined
   const res = await employeesApi.listEmployees({
-    keyword: filters.keyword.trim() || undefined,
-    departmentId: filters.departmentId,
-    includeSubDepartments: filters.includeSubDepartments,
-    employmentStatus: filters.employmentStatus,
+    keyword: filters.keyword?.trim() || undefined,
+    departmentId: Number.isFinite(deptId) ? deptId : undefined,
+    includeSubDepartments: filters.includeSubDepartments !== 'false',
+    employmentStatus: (filters.employmentStatus || undefined) as EmploymentStatus | undefined,
     page: page.value,
     size: size.value,
   })
@@ -98,20 +100,18 @@ async function loadDepartmentFilter(): Promise<void> {
 
 function handleSearch(): void {
   page.value = 1
+  void syncToUrl()
   void loadEmployees()
 }
 
 function handleReset(): void {
-  filters.keyword = ''
-  filters.departmentId = undefined
-  filters.includeSubDepartments = true
-  filters.employmentStatus = undefined
-  page.value = 1
+  void resetFilters()
   void loadEmployees()
 }
 
 function handlePageChange(nextPage: number): void {
   page.value = nextPage
+  void syncToUrl()
   void loadEmployees()
 }
 
@@ -195,11 +195,16 @@ onMounted(() => {
             v-for="opt in departmentOptions"
             :key="opt.id"
             :label="opt.label"
-            :value="opt.id"
+            :value="String(opt.id)"
           />
         </el-select>
 
-        <el-checkbox v-model="filters.includeSubDepartments" label="含子單位" />
+        <el-checkbox
+          v-model="filters.includeSubDepartments"
+          true-value="true"
+          false-value="false"
+          label="含子單位"
+        />
 
         <el-select
           v-model="filters.employmentStatus"

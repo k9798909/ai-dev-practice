@@ -26,6 +26,7 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * StaffHub 後端安全組態（遵循 ADR-002 與 ADR-003）。
@@ -123,6 +124,7 @@ public class SecurityConfig {
             ApiAuthenticationEntryPoint authenticationEntryPoint,
             ApiAccessDeniedHandler accessDeniedHandler,
             SecurityContextRepository securityContextRepository,
+            JsonMapper jsonMapper,
             @Value("${springdoc.api-docs.enabled:false}") boolean openApiEnabled)
             throws Exception {
         // SPA 前端須讀取 XSRF-TOKEN Cookie 並於變更類請求帶入 X-XSRF-TOKEN Header，同時顯式鎖定 SameSite=Lax
@@ -133,6 +135,8 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
                 // 掛載於 BasicAuthenticationFilter 之後（位於 CsrfFilter 之後），確保請求處理前即強制觸發 XSRF-TOKEN Cookie 下發
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
+                // 強制改密後端護欄：mustChangePassword=true 時僅放行白名單認證端點
+                .addFilterAfter(new MustChangePasswordFilter(jsonMapper), CsrfCookieFilter.class)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
