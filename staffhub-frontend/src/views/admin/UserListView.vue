@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Key, Lock, Plus, Refresh, Search, Setting, Unlock } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 import {
   adminApi,
@@ -14,6 +14,7 @@ import type { UserStatus } from '@/api/types'
 import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
+import { useUrlListQuery } from '@/composables/useUrlListQuery'
 import { useAuthStore } from '@/stores/auth'
 import { useMetadataStore } from '@/stores/metadata'
 import { formatDateTime } from '@/utils/date'
@@ -24,14 +25,14 @@ import UserRolesDialog from './UserRolesDialog.vue'
 const authStore = useAuthStore()
 const metadataStore = useMetadataStore()
 
-const filters = reactive({
-  keyword: '',
-  status: undefined as UserStatus | undefined,
-  roleCode: undefined as string | undefined,
+const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
+  defaults: {
+    keyword: '' as string | undefined,
+    status: undefined as string | undefined,
+    roleCode: undefined as string | undefined,
+  },
 })
 
-const page = ref(1)
-const size = ref(20)
 const total = ref(0)
 const rows = ref<AdminUserListItem[]>([])
 const roles = ref<RoleWithPermissions[]>([])
@@ -44,9 +45,9 @@ const statusUpdatingUserId = ref<number | null>(null)
 
 const { loading, execute: loadUsers } = useAsyncAction(async () => {
   const res = await adminApi.listUsers({
-    keyword: filters.keyword.trim() || undefined,
-    status: filters.status,
-    roleCode: filters.roleCode,
+    keyword: filters.keyword?.trim() || undefined,
+    status: (filters.status || undefined) as UserStatus | undefined,
+    roleCode: filters.roleCode || undefined,
     page: page.value,
     size: size.value,
   })
@@ -62,27 +63,45 @@ async function loadRoles(): Promise<void> {
   }
 }
 
+function isTempLocked(row: AdminUserListItem): boolean {
+  if (!row.lockedUntil) {
+    return false
+  }
+  return new Date(row.lockedUntil).getTime() > Date.now()
+}
+
+async function handleUnlockTempLock(row: AdminUserListItem): Promise<void> {
+  statusUpdatingUserId.value = row.id
+  try {
+    await adminApi.unlockUser(row.id)
+    ElMessage.success(`帳號「${row.username}」已解除暫時鎖定`)
+    await loadUsers()
+  } finally {
+    statusUpdatingUserId.value = null
+  }
+}
+
 function handleSearch(): void {
   page.value = 1
+  void syncToUrl()
   void loadUsers()
 }
 
 function handleReset(): void {
-  filters.keyword = ''
-  filters.status = undefined
-  filters.roleCode = undefined
-  page.value = 1
+  void resetFilters()
   void loadUsers()
 }
 
 function handlePageChange(nextPage: number): void {
   page.value = nextPage
+  void syncToUrl()
   void loadUsers()
 }
 
 function handleSizeChange(nextSize: number): void {
   size.value = nextSize
   page.value = 1
+  void syncToUrl()
   void loadUsers()
 }
 
@@ -328,6 +347,18 @@ onMounted(() => {
               </el-button>
 
               <template v-if="row.status === 'ACTIVE'">
+                <el-button
+                  v-if="isTempLocked(row)"
+                  link
+                  type="success"
+                  size="small"
+                  :icon="Unlock"
+                  :loading="statusUpdatingUserId === row.id"
+                  :data-testid="`btn-user-unlock-temp-${row.id}`"
+                  @click="handleUnlockTempLock(row)"
+                >
+                  解除暫鎖
+                </el-button>
                 <el-button
                   link
                   type="warning"

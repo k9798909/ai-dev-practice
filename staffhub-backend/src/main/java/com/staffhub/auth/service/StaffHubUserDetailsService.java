@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 
@@ -41,7 +42,74 @@ public class StaffHubUserDetailsService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("查無登入帳號"));
         List<String> roles = userMapper.findRoleCodesByUserId(user.getId());
         List<String> permissions = userMapper.findPermissionCodesByUserId(user.getId());
-        return new StaffHubUserPrincipal(
-                user.getId(), user.getUsername(), user.getPasswordHash(), user.getStatus(), roles, permissions);
+        boolean tempLocked = user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now());
+        boolean mustChangePassword = Boolean.TRUE.equals(user.getMustChangePassword());
+        StaffHubUserPrincipal principal = new StaffHubUserPrincipal(
+                user.getId(),
+                user.getUsername(),
+                user.getPasswordHash(),
+                user.getStatus(),
+                mustChangePassword,
+                roles,
+                permissions);
+        if (tempLocked) {
+            return new TempLockedUserPrincipal(principal);
+        }
+        return principal;
+    }
+
+    /**
+     * 暫時鎖定包裝類：維持與 {@link StaffHubUserPrincipal} 相同密碼驗證流程，僅於密碼正確後觸發鎖定例外。
+     */
+    public static final class TempLockedUserPrincipal implements UserDetails, org.springframework.security.core.CredentialsContainer {
+        private final StaffHubUserPrincipal delegate;
+
+        public TempLockedUserPrincipal(StaffHubUserPrincipal delegate) {
+            this.delegate = delegate;
+        }
+
+        public StaffHubUserPrincipal getDelegate() {
+            return delegate;
+        }
+
+        @Override
+        public java.util.Collection<? extends org.springframework.security.core.GrantedAuthority> getAuthorities() {
+            return delegate.getAuthorities();
+        }
+
+        @Override
+        public String getPassword() {
+            return delegate.getPassword();
+        }
+
+        @Override
+        public String getUsername() {
+            return delegate.getUsername();
+        }
+
+        @Override
+        public boolean isAccountNonExpired() {
+            return delegate.isAccountNonExpired();
+        }
+
+        @Override
+        public boolean isAccountNonLocked() {
+            return false;
+        }
+
+        @Override
+        public boolean isCredentialsNonExpired() {
+            return delegate.isCredentialsNonExpired();
+        }
+
+        @Override
+        public boolean isEnabled() {
+            return delegate.isEnabled();
+        }
+
+        @Override
+        public void eraseCredentials() {
+            delegate.eraseCredentials();
+        }
     }
 }

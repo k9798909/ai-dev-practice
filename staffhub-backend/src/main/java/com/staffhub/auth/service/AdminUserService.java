@@ -94,6 +94,8 @@ public class AdminUserService {
                         rolesByUserId.getOrDefault(row.id(), List.of()),
                         adminUserConverter.toEmployeeSummary(row),
                         row.lastLoginAt(),
+                        Boolean.TRUE.equals(row.mustChangePassword()),
+                        row.lockedUntil(),
                         row.version(),
                         row.createdAt(),
                         row.updatedAt()))
@@ -148,6 +150,7 @@ public class AdminUserService {
                 .username(username)
                 .passwordHash(passwordEncoder.encode(request.initialPassword()))
                 .status(UserStatus.ACTIVE)
+                .mustChangePassword(Boolean.TRUE)
                 .createdBy(operatorUserId)
                 .updatedBy(operatorUserId)
                 .build();
@@ -366,6 +369,37 @@ public class AdminUserService {
         // 嚴禁記錄明文密碼或 passwordHash
         log.info("Admin user password reset: operatorUserId={}, targetUserId={}", operatorUserId, target.getId());
 
+        return getUserById(target.getId());
+    }
+
+    /**
+     * 提前解除帳號的自動暫時鎖定（清零 {@code failed_login_count} 與 {@code locked_until}，不變更 {@code status}）。
+     *
+     * @param id             目標帳號 ID
+     * @param operatorUserId 操作管理員帳號 ID
+     * @return 更新完成之帳號詳情 DTO
+     */
+    @Transactional
+    public AdminUserDetailResponse unlockUser(Long id, Long operatorUserId) {
+        UserRecord target = userMapper
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("查無此登入帳號"));
+
+        userMapper.unlockTemporaryLock(target.getId(), operatorUserId);
+
+        auditLogService.record(
+                AuditModule.ADMIN_USER,
+                AuditAction.UNLOCK,
+                "USER",
+                target.getId(),
+                target.getUsername(),
+                Map.of(
+                        "failedLoginCount", target.getFailedLoginCount() == null ? 0 : target.getFailedLoginCount(),
+                        "lockedUntil", target.getLockedUntil() == null ? "" : target.getLockedUntil().toString()),
+                Map.of("failedLoginCount", 0, "lockedUntil", ""),
+                operatorUserId);
+
+        log.info("Admin user temporary lock cleared: operatorUserId={}, targetUserId={}", operatorUserId, target.getId());
         return getUserById(target.getId());
     }
 

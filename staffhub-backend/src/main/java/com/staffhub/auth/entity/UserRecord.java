@@ -27,6 +27,10 @@ public class UserRecord {
     private String passwordHash;
     private UserStatus status;
     private LocalDateTime lastLoginAt;
+    private Boolean mustChangePassword;
+    private LocalDateTime passwordChangedAt;
+    private Integer failedLoginCount;
+    private LocalDateTime lockedUntil;
     private Long version;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

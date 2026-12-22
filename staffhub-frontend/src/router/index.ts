@@ -10,6 +10,7 @@ import LoginView from '@/views/LoginView.vue'
 import DepartmentListView from '@/views/departments/DepartmentListView.vue'
 import EmployeeListView from '@/views/employees/EmployeeListView.vue'
 import ProfileView from '@/views/employees/ProfileView.vue'
+import ChangePasswordView from '@/views/ChangePasswordView.vue'
 import RolePermissionView from '@/views/admin/RolePermissionView.vue'
 import ParamListView from '@/views/admin/ParamListView.vue'
 import MenuListView from '@/views/admin/MenuListView.vue'
@@ -86,6 +87,15 @@ export const routes: RouteRecordRaw[] = [
         meta: {
           requiresAuth: true,
           title: '個人資料 - StaffHub',
+        },
+      },
+      {
+        path: 'change-password',
+        name: 'change-password',
+        component: ChangePasswordView,
+        meta: {
+          requiresAuth: true,
+          title: '修改密碼 - StaffHub',
         },
       },
       {
@@ -171,7 +181,16 @@ export function installAuthGuard(targetRouter: Router, pinia?: Pinia): void {
     }
 
     if (to.meta.guestOnly && authStore.isAuthenticated) {
-      return { name: 'home' }
+      return authStore.mustChangePassword ? { name: 'change-password' } : { name: 'home' }
+    }
+
+    // 強制改密護欄：未完成改密前一律導向 /change-password
+    if (
+      authStore.isAuthenticated &&
+      authStore.mustChangePassword &&
+      to.name !== 'change-password'
+    ) {
+      return { name: 'change-password' }
     }
 
     const requiredAny = to.meta.requiredAnyPermissions

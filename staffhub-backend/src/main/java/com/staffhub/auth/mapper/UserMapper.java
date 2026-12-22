@@ -114,12 +114,34 @@ public interface UserMapper {
     List<String> findUsernamesByRoleId(@Param("roleId") Long roleId);
 
     /**
-     * 更新指定帳號的最後成功登入時間為資料庫當前系統時間（{@code Asia/Taipei}）。
+     * 登入成功後更新最後登入時間，並清零連續失敗計數與暫時鎖定截止時間。
      *
      * @param id 帳號主鍵 ID
      * @return 受影響資料筆數
      */
     int updateLastLoginAt(@Param("id") Long id);
+
+    /**
+     * 原子性遞增連續登入失敗次數，達閾值時同時設定暫時鎖定截止時間（僅作用於 {@code ACTIVE} 且未暫時鎖定中之帳號）。
+     *
+     * @param username    已正規化之登入帳號名稱
+     * @param maxAttempts 鎖定閾值
+     * @param lockMinutes 鎖定分鐘數
+     * @return 受影響資料筆數
+     */
+    int recordLoginFailure(
+            @Param("username") String username,
+            @Param("maxAttempts") int maxAttempts,
+            @Param("lockMinutes") int lockMinutes);
+
+    /**
+     * 解除帳號的自動暫時鎖定並清零連續失敗計數。
+     *
+     * @param id        帳號主鍵 ID
+     * @param updatedBy 操作管理員 ID
+     * @return 受影響資料筆數
+     */
+    int unlockTemporaryLock(@Param("id") Long id, @Param("updatedBy") Long updatedBy);
 
     /**
      * 新增一筆系統登入帳號紀錄（成功後自動回填 {@code user.id}）。
@@ -144,6 +166,14 @@ public interface UserMapper {
      * @return 受影響資料筆數（{@code 0} 表示樂觀鎖衝突或資料不存在）
      */
     int updatePasswordWithOptimisticLock(UserRecord user);
+
+    /**
+     * 本人修改密碼（透過樂觀鎖更新密碼雜湊、清除 {@code must_change_password} 與鎖定狀態，並更新 {@code password_changed_at}）。
+     *
+     * @param user 含 {@code id}、{@code passwordHash}、預期 {@code version} 與 {@code updatedBy} 之實體
+     * @return 受影響資料筆數（{@code 0} 表示樂觀鎖衝突或資料不存在）
+     */
+    int changeOwnPasswordWithOptimisticLock(UserRecord user);
 
     /**
      * 透過樂觀鎖遞增帳號版本號並記錄最後修改者（用於角色關聯整批取代時同步保護併發異動）。

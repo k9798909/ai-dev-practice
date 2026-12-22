@@ -145,6 +145,21 @@ public class AdminUserController {
         return ApiResponse.ok("帳號密碼已重設", updated);
     }
 
+    /**
+     * 提前解除帳號的自動暫時鎖定（清零連續登入失敗次數與暫時鎖定時間）。
+     *
+     * @param id             帳號主鍵 ID
+     * @param authentication 目前登入認證物件
+     * @return 更新完成之帳號詳情 DTO
+     */
+    @PostMapping("/{id}/unlock")
+    public ApiResponse<AdminUserDetailResponse> unlock(
+            @PathVariable("id") Long id, Authentication authentication) {
+        AdminUserDetailResponse updated =
+                adminUserService.unlockUser(id, extractOperatorUserId(authentication));
+        return ApiResponse.ok("已解除帳號暫時鎖定", updated);
+    }
+
     private static Long extractOperatorUserId(Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof StaffHubUserPrincipal principal) {
             return principal.getUserId();

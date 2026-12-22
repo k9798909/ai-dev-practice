@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 
 import { authApi } from '@/api/auth'
 import { ApiClientError } from '@/api/client'
-import { API_STATUS, type CurrentUser, type LoginRequest } from '@/api/types'
+import { API_STATUS, type ChangePasswordRequest, type CurrentUser, type LoginRequest } from '@/api/types'
 import { useMenuStore } from './menu'
 import { useMetadataStore } from './metadata'
 
@@ -30,6 +30,7 @@ export const useAuthStore = defineStore('auth', () => {
   let inFlightFetchMe: Promise<CurrentUser | null> | null = null
 
   const isAuthenticated = computed(() => user.value !== null)
+  const mustChangePassword = computed(() => user.value?.mustChangePassword === true)
   const roles = computed<string[]>(() => user.value?.roles ?? [])
   const permissions = computed<string[]>(() => user.value?.permissions ?? [])
 
@@ -125,16 +126,33 @@ export const useAuthStore = defineStore('auth', () => {
     useMenuStore().reset()
   }
 
+  /**
+   * 本人修改密碼；成功後即時更新本地使用者摘要（含清除 mustChangePassword 旗標）。
+   */
+  async function changePassword(payload: ChangePasswordRequest): Promise<CurrentUser> {
+    loading.value = true
+    try {
+      const updatedUser = await authApi.changePassword(payload)
+      user.value = updatedUser
+      initialized.value = true
+      return updatedUser
+    } finally {
+      loading.value = false
+    }
+  }
+
   return {
     user,
     initialized,
     loading,
     isAuthenticated,
+    mustChangePassword,
     roles,
     permissions,
     fetchMe,
     login,
     logout,
+    changePassword,
     hasPermission,
     clearAuthState,
   }

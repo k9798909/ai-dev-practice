@@ -53,6 +53,15 @@ export interface CurrentUser {
   status: UserStatus
   roles: string[]
   permissions: string[]
+  mustChangePassword?: boolean
+}
+
+/**
+ * 個人自行修改密碼請求負載（對應後端 ChangePasswordRequest）。
+ */
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
 }
 
 /**

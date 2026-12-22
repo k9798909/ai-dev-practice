@@ -22,6 +22,8 @@ export interface AdminUserListItem {
   roles: string[]
   employee: AdminUserEmployeeSummary | null
   lastLoginAt: string | null
+  mustChangePassword?: boolean
+  lockedUntil?: string | null
   version: number
   createdAt: string
   updatedAt: string
@@ -32,6 +34,7 @@ export interface AdminUserListItem {
  */
 export interface AdminUserDetail extends AdminUserListItem {
   permissions: string[]
+  failedLoginCount?: number
 }
 
 /**
@@ -187,6 +190,13 @@ export const adminApi = {
    */
   resetUserPassword(id: number, payload: ResetUserPasswordPayload): Promise<AdminUserDetail> {
     return apiClient.patch<AdminUserDetail>(`/api/admin/users/${id}/password`, payload)
+  },
+
+  /**
+   * 提前解除帳號的自動暫時鎖定。
+   */
+  unlockUser(id: number): Promise<AdminUserDetail> {
+    return apiClient.post<AdminUserDetail>(`/api/admin/users/${id}/unlock`)
   },
 
   /**
