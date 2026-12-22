@@ -15,7 +15,9 @@ vi.mock('@/api/auditLogs', () => ({
           actorUserId: 10,
           actorUsername: 'admin',
           module: 'DEPARTMENT',
+          moduleLabel: '組織架構',
           action: 'UPDATE',
+          actionLabel: '編輯',
           targetType: 'DEPARTMENT',
           targetId: '2',
           targetLabel: '技術處',
@@ -34,7 +36,9 @@ vi.mock('@/api/auditLogs', () => ({
       actorUserId: 10,
       actorUsername: 'admin',
       module: 'DEPARTMENT',
+      moduleLabel: '組織架構',
       action: 'UPDATE',
+      actionLabel: '編輯',
       targetType: 'DEPARTMENT',
       targetId: '2',
       targetLabel: '技術處',
@@ -42,13 +46,13 @@ vi.mock('@/api/auditLogs', () => ({
       createdAt: '2026-12-21T10:00:00',
       beforeData: { name: '舊技術處' },
       afterData: { name: '技術處' },
-      changedFields: [{ field: 'name', before: '舊技術處', after: '技術處' }],
+      changedFields: [{ field: 'name', label: '組織名稱', before: '舊技術處', after: '技術處' }],
     }),
   },
 }))
 
 describe('AuditLogsView', () => {
-  it('loads audit logs and opens detail diff drawer', async () => {
+  it('loads audit logs with Chinese labels and opens detail diff drawer', async () => {
     const wrapper = mount(AuditLogsView, {
       global: {
         plugins: [ElementPlus],
@@ -59,6 +63,8 @@ describe('AuditLogsView', () => {
 
     expect(auditLogsApi.listAuditLogs).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('trace-12345678')
+    expect(wrapper.text()).toContain('組織架構')
+    expect(wrapper.text()).toContain('編輯')
     expect(wrapper.text()).toContain('技術處')
 
     await wrapper.get('[data-testid="view-audit-1"]').trigger('click')

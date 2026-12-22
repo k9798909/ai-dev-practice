@@ -1,8 +1,10 @@
 package com.staffhub.audit;
 
+import com.staffhub.audit.annotation.AuditField;
 import com.staffhub.audit.dto.AuditFieldChange;
 import com.staffhub.audit.service.AuditDataSanitizer;
 import com.staffhub.audit.service.AuditDiffResolver;
+import com.staffhub.audit.service.AuditFieldLabelResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -12,6 +14,12 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuditSanitizerAndDiffTest {
+
+    private record SampleAnnotatedRecord(
+            @AuditField("顯示名稱") String name,
+            @AuditField("狀態") String status,
+            String ignoredTechnicalField) {
+    }
 
     @Test
     void shouldMaskSensitiveKeysRecursively() {
@@ -78,7 +86,25 @@ class AuditSanitizerAndDiffTest {
         List<AuditFieldChange> changes = AuditDiffResolver.resolveChangedFields(before, after);
 
         assertThat(changes).containsExactly(
-                new AuditFieldChange("name", "舊部門", "新部門"),
-                new AuditFieldChange("note", null, "備註"));
+                new AuditFieldChange("name", "名稱", "舊部門", "新部門"),
+                new AuditFieldChange("note", "note", null, "備註"));
+    }
+
+    @Test
+    void shouldUseAuditFieldWhitelistAndChineseLabels() {
+        SampleAnnotatedRecord before = new SampleAnnotatedRecord("舊名稱", "ACTIVE", "v1");
+        SampleAnnotatedRecord after = new SampleAnnotatedRecord("新名稱", "ACTIVE", "v2");
+
+        Map<String, String> whitelist = AuditFieldLabelResolver.extractAnnotatedFields(before, after);
+        assertThat(whitelist)
+                .containsEntry("name", "顯示名稱")
+                .containsEntry("status", "狀態")
+                .doesNotContainKey("ignoredTechnicalField");
+
+        Map<String, Object> beforeMap = Map.of("name", "舊名稱", "status", "ACTIVE", "ignoredTechnicalField", "v1");
+        Map<String, Object> afterMap = Map.of("name", "新名稱", "status", "ACTIVE", "ignoredTechnicalField", "v2");
+
+        List<AuditFieldChange> changes = AuditDiffResolver.resolveChangedFields(beforeMap, afterMap, whitelist);
+        assertThat(changes).containsExactly(new AuditFieldChange("name", "顯示名稱", "舊名稱", "新名稱"));
     }
 }

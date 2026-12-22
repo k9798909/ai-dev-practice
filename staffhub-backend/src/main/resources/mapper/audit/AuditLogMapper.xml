@@ -23,6 +23,14 @@
             <if test="traceId != null and traceId != ''">
                 AND trace_id = #{traceId}
             </if>
+            <if test="fieldName != null and fieldName != ''">
+                AND EXISTS (
+                    SELECT 1
+                    FROM audit_log_details d
+                    WHERE d.audit_log_id = audit_logs.id
+                      AND d.field_name = #{fieldName}
+                )
+            </if>
             <if test="from != null">
                 AND created_at &gt;= #{from}
             </if>
@@ -59,6 +67,38 @@
             #{ipAddress}
         )
     </insert>
+
+    <insert id="insertDetails">
+        INSERT INTO audit_log_details (
+            audit_log_id,
+            field_name,
+            field_label,
+            before_value,
+            after_value
+        ) VALUES
+        <foreach collection="details" item="item" separator=",">
+            (
+                #{item.auditLogId},
+                #{item.fieldName},
+                #{item.fieldLabel},
+                #{item.beforeValue},
+                #{item.afterValue}
+            )
+        </foreach>
+    </insert>
+
+    <select id="findDetailsByAuditLogId" resultType="com.staffhub.audit.entity.AuditLogDetailRecord">
+        SELECT
+            id,
+            audit_log_id,
+            field_name,
+            field_label,
+            before_value,
+            after_value
+        FROM audit_log_details
+        WHERE audit_log_id = #{auditLogId}
+        ORDER BY id ASC
+    </select>
 
     <select id="findById" resultType="com.staffhub.audit.entity.AuditLogRecord">
         SELECT

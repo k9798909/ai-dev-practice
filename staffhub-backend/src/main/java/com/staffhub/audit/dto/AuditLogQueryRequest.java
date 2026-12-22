@@ -16,6 +16,7 @@ public record AuditLogQueryRequest(
         String targetId,
         String actorUsername,
         String traceId,
+        String fieldName,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to,
         @Min(value = 1, message = "頁碼須大於或等於 1") Integer page,

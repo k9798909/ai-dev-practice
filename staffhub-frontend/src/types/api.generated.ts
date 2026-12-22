@@ -1297,7 +1297,9 @@ export interface components {
             actorUserId?: number;
             actorUsername?: string;
             module?: string;
+            moduleLabel?: string;
             action?: string;
+            actionLabel?: string;
             targetType?: string;
             targetId?: string;
             targetLabel?: string;
@@ -1325,6 +1327,7 @@ export interface components {
         };
         AuditFieldChange: {
             field?: string;
+            label?: string;
             before?: unknown;
             after?: unknown;
         };
@@ -1336,7 +1339,9 @@ export interface components {
             actorUserId?: number;
             actorUsername?: string;
             module?: string;
+            moduleLabel?: string;
             action?: string;
+            actionLabel?: string;
             targetType?: string;
             targetId?: string;
             targetLabel?: string;

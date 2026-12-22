@@ -13,6 +13,7 @@ export interface AuditLogQueryParams {
   targetId?: string
   actorUsername?: string
   traceId?: string
+  fieldName?: string
   from?: string
   to?: string
   page?: number

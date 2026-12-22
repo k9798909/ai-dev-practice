@@ -159,3 +159,19 @@
 | `password_changed_at` | `TIMESTAMP` | Y | `NULL` | 最後修改密碼時間（`Asia/Taipei`） |
 | `failed_login_count` | `INT` | N | `0` | 連續密碼錯誤次數（成功登入／解鎖／重設密碼後歸零） |
 | `locked_until` | `TIMESTAMP` | Y | `NULL` | 自動暫時鎖定截止時間（到期自動恢復，不覆寫 `status`） |
+
+---
+
+## `V10` — 操作稽核日誌欄位變更明細表（`audit_log_details`）
+嚴格 Append-only、無物理外鍵；寫入時配合 `@AuditField("中文")` 白名單反射展開一欄一列明細，並支援依 `field_name` 索引查詢。
+
+| 欄位 | 型別 | Null | 預設／約束 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | N | `IDENTITY PK` | 明細技術主鍵 |
+| `audit_log_id` | `BIGINT` | N | 邏輯關聯 `audit_logs.id` | 所屬稽核日誌主紀錄 ID（無物理外鍵） |
+| `field_name` | `VARCHAR(64)` | N | — | 變更欄位英文鍵名（如 `paramLabel`、`status`） |
+| `field_label` | `VARCHAR(100)` | N | — | 欄位中文顯示名稱快照（如 `參數顯示名稱`、`狀態`） |
+| `before_value` | `TEXT` | Y | `NULL` | 變更前脫敏字串化值 |
+| `after_value` | `TEXT` | Y | `NULL` | 變更後脫敏字串化值 |
+
+- **索引**：`idx_audit_log_details_audit_log_id (audit_log_id, id)`、`idx_audit_log_details_field_name (field_name, audit_log_id DESC)`。
