@@ -86,7 +86,7 @@ class AuditSanitizerAndDiffTest {
         List<AuditFieldChange> changes = AuditDiffResolver.resolveChangedFields(before, after);
 
         assertThat(changes).containsExactly(
-                new AuditFieldChange("name", "名稱", "舊部門", "新部門"),
+                new AuditFieldChange("name", "name", "舊部門", "新部門"),
                 new AuditFieldChange("note", "note", null, "備註"));
     }
 

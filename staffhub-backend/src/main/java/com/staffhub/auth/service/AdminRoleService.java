@@ -1,5 +1,6 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.annotation.AuditField;
 import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
@@ -142,8 +143,8 @@ public class AdminRoleService {
                 .targetType("ROLE")
                 .targetId(role.getId())
                 .targetLabel(role.getCode())
-                .beforeData(Map.of("roleCode", role.getCode(), "permissions", previousCodes))
-                .afterData(Map.of("roleCode", role.getCode(), "permissions", List.copyOf(requestedCodes)))
+                .beforeData(new RolePermissionsAuditSnapshot(role.getCode(), previousCodes))
+                .afterData(new RolePermissionsAuditSnapshot(role.getCode(), List.copyOf(requestedCodes)))
                 .actorUserId(operatorUserId)
                 .build());
 
@@ -164,5 +165,10 @@ public class AdminRoleService {
                 refreshed.getDescription(),
                 latestCodes,
                 refreshed.getUpdatedAt());
+    }
+
+    private record RolePermissionsAuditSnapshot(
+            @AuditField("角色代碼") String roleCode,
+            @AuditField("功能權限碼") List<String> permissions) {
     }
 }

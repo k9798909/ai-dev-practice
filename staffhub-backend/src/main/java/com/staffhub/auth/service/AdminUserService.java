@@ -1,5 +1,6 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.annotation.AuditField;
 import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
@@ -249,8 +250,8 @@ public class AdminUserService {
                 .targetType("USER")
                 .targetId(target.getId())
                 .targetLabel(target.getUsername())
-                .beforeData(Map.of("status", target.getStatus().name()))
-                .afterData(Map.of("status", nextStatus.name()))
+                .beforeData(new UserStatusAuditSnapshot(target.getStatus().name()))
+                .afterData(new UserStatusAuditSnapshot(nextStatus.name()))
                 .actorUserId(operatorUserId)
                 .build());
 
@@ -317,8 +318,8 @@ public class AdminUserService {
                 .targetType("USER")
                 .targetId(target.getId())
                 .targetLabel(target.getUsername())
-                .beforeData(Map.of("roles", currentRoles))
-                .afterData(Map.of("roles", List.copyOf(normalizedCodes)))
+                .beforeData(new UserRolesAuditSnapshot(currentRoles))
+                .afterData(new UserRolesAuditSnapshot(List.copyOf(normalizedCodes)))
                 .actorUserId(operatorUserId)
                 .build());
 
@@ -365,7 +366,7 @@ public class AdminUserService {
                 .targetType("USER")
                 .targetId(target.getId())
                 .targetLabel(target.getUsername())
-                .afterData(Map.of("passwordReset", true, "sessionsRevoked", sessionsRevoked))
+                .afterData(new PasswordResetAuditSnapshot(true, sessionsRevoked))
                 .actorUserId(operatorUserId)
                 .build());
 
@@ -396,10 +397,10 @@ public class AdminUserService {
                 .targetType("USER")
                 .targetId(target.getId())
                 .targetLabel(target.getUsername())
-                .beforeData(Map.of(
-                        "failedLoginCount", target.getFailedLoginCount() == null ? 0 : target.getFailedLoginCount(),
-                        "lockedUntil", target.getLockedUntil() == null ? "" : target.getLockedUntil().toString()))
-                .afterData(Map.of("failedLoginCount", 0, "lockedUntil", ""))
+                .beforeData(new UserUnlockAuditSnapshot(
+                        target.getFailedLoginCount() == null ? 0 : target.getFailedLoginCount(),
+                        target.getLockedUntil() == null ? "" : target.getLockedUntil().toString()))
+                .afterData(new UserUnlockAuditSnapshot(0, ""))
                 .actorUserId(operatorUserId)
                 .build());
 
@@ -450,5 +451,21 @@ public class AdminUserService {
         List<String> roles = userMapper.findRoleCodesByUserId(row.id());
         List<String> permissions = userMapper.findPermissionCodesByUserId(row.id());
         return adminUserConverter.toDetailResponse(row, roles, permissions);
+    }
+
+    private record UserStatusAuditSnapshot(@AuditField("帳號狀態") String status) {
+    }
+
+    private record UserRolesAuditSnapshot(@AuditField("持有角色") List<String> roles) {
+    }
+
+    private record PasswordResetAuditSnapshot(
+            @AuditField("密碼已重設") boolean passwordReset,
+            @AuditField("已撤銷工作階段") int sessionsRevoked) {
+    }
+
+    private record UserUnlockAuditSnapshot(
+            @AuditField("連續登入失敗次數") int failedLoginCount,
+            @AuditField("鎖定截止時間") String lockedUntil) {
     }
 }

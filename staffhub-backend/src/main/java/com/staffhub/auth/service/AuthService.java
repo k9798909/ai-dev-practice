@@ -1,5 +1,6 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.annotation.AuditField;
 import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
@@ -29,7 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -175,10 +175,7 @@ public class AuthService {
                 .targetType("USER")
                 .targetId(user.getId())
                 .targetLabel(user.getUsername())
-                .afterData(Map.of(
-                        "passwordChanged", true,
-                        "mustChangePasswordCleared", wasMustChange,
-                        "otherSessionsRevoked", revokedOthers))
+                .afterData(new ChangePasswordAuditSnapshot(true, wasMustChange, revokedOthers))
                 .actorUserId(userId)
                 .build());
 
@@ -211,9 +208,9 @@ public class AuthService {
                         .targetType("USER")
                         .targetId(user.getId())
                         .targetLabel(user.getUsername())
-                        .afterData(Map.of(
-                                "failedLoginCount", user.getFailedLoginCount() == null ? maxAttempts : user.getFailedLoginCount(),
-                                "lockDurationMinutes", lockMinutes))
+                        .afterData(new LoginLockedAuditSnapshot(
+                                user.getFailedLoginCount() == null ? maxAttempts : user.getFailedLoginCount(),
+                                lockMinutes))
                         .actorUserId(user.getId())
                         .build());
                 log.warn(
@@ -300,5 +297,16 @@ public class AuthService {
         }
         // 移除換行與控制字元以防止 Log Forging 偽造日誌紀錄
         return CONTROL_CHAR_PATTERN.matcher(value).replaceAll("_");
+    }
+
+    private record ChangePasswordAuditSnapshot(
+            @AuditField("密碼已變更") boolean passwordChanged,
+            @AuditField("已解除首次改密") boolean mustChangePasswordCleared,
+            @AuditField("已撤銷其他裝置工作階段") int otherSessionsRevoked) {
+    }
+
+    private record LoginLockedAuditSnapshot(
+            @AuditField("連續登入失敗次數") int failedLoginCount,
+            @AuditField("鎖定分鐘數") int lockDurationMinutes) {
     }
 }
