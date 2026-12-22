@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.notification.mapper.NotificationMapper">
+
+    <resultMap id="NotificationResultMap" type="com.staffhub.notification.entity.Notification">
+        <id column="id" property="id"/>
+        <result column="recipient_user_id" property="recipientUserId"/>
+        <result column="category" property="category"/>
+        <result column="level" property="level"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="target_route" property="targetRoute"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="read_at" property="readAt"/>
+        <result column="resolved_at" property="resolvedAt"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="NotificationColumns">
+        id,
+        recipient_user_id,
+        category,
+        level,
+        title,
+        content,
+        target_route,
+        source_type,
+        source_id,
+        read_at,
+        resolved_at,
+        created_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO notifications (
+            recipient_user_id,
+            category,
+            level,
+            title,
+            content,
+            target_route,
+            source_type,
+            source_id,
+            read_at,
+            resolved_at
+        )
+        VALUES (
+            #{recipientUserId},
+            #{category},
+            #{level},
+            #{title},
+            #{content},
+            #{targetRoute},
+            #{sourceType},
+            #{sourceId},
+            #{readAt},
+            #{resolvedAt}
+        )
+    </insert>
+
+    <select id="findById" resultMap="NotificationResultMap">
+        SELECT
+            <include refid="NotificationColumns"/>
+        FROM notifications
+        WHERE id = #{id}
+    </select>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(1)
+        FROM notifications
+        WHERE recipient_user_id = #{recipientUserId}
+          AND read_at IS NULL
+    </select>
+
+    <select id="countPendingActions" resultType="long">
+        SELECT COUNT(1)
+        FROM notifications
+        WHERE recipient_user_id = #{recipientUserId}
+          AND level = 'ACTION'
+          AND resolved_at IS NULL
+          AND read_at IS NULL
+    </select>
+
+    <select id="countUnreadInfos" resultType="long">
+        SELECT COUNT(1)
+        FROM notifications
+        WHERE recipient_user_id = #{recipientUserId}
+          AND level = 'INFO'
+          AND read_at IS NULL
+    </select>
+
+    <select id="findRecent" resultMap="NotificationResultMap">
+        SELECT
+            <include refid="NotificationColumns"/>
+        FROM notifications
+        WHERE recipient_user_id = #{recipientUserId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <sql id="ListFilterWhere">
+        WHERE recipient_user_id = #{recipientUserId}
+        <if test="unreadOnly">
+            AND read_at IS NULL
+        </if>
+        <if test="category != null">
+            AND category = #{category}
+        </if>
+    </sql>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(1)
+        FROM notifications
+        <include refid="ListFilterWhere"/>
+    </select>
+
+    <select id="findList" resultMap="NotificationResultMap">
+        SELECT
+            <include refid="NotificationColumns"/>
+        FROM notifications
+        <include refid="ListFilterWhere"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <update id="markReadByIdAndRecipient">
+        UPDATE notifications
+        SET read_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND recipient_user_id = #{recipientUserId}
+          AND read_at IS NULL
+    </update>
+
+    <update id="markAllReadByRecipient">
+        UPDATE notifications
+        SET read_at = CURRENT_TIMESTAMP
+        WHERE recipient_user_id = #{recipientUserId}
+          AND read_at IS NULL
+    </update>
+
+    <select id="findUnresolvedActionRecipientIdsBySource" resultType="long">
+        SELECT DISTINCT recipient_user_id
+        FROM notifications
+        WHERE source_type = #{sourceType}
+          AND source_id = #{sourceId}
+          AND level = 'ACTION'
+          AND resolved_at IS NULL
+    </select>
+
+    <update id="resolveActionsBySource">
+        UPDATE notifications
+        SET resolved_at = CURRENT_TIMESTAMP,
+            read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+        WHERE source_type = #{sourceType}
+          AND source_id = #{sourceId}
+          AND level = 'ACTION'
+          AND resolved_at IS NULL
+    </update>
+
+</mapper>

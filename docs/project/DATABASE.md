@@ -1,7 +1,7 @@
 # DATABASE：StaffHub 資料庫字典（L1）
 
 > **真相來源**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）。新增 Migration 必於同 PR 同步本檔；禁改已合併舊檔。規範見 [ADR-004](./adr/004-db-schema-and-migration.md)。
-> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`
+> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`｜`V12` `notifications`
 
 ## 共用慣例
 - **標準 4 稽核欄**（標註「＋4稽核」者預設含）：`created_at` / `updated_at`（`TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP`，`Asia/Taipei`）、`created_by` / `updated_by`（`BIGINT NULL`，邏輯關聯 `users.id`）。
@@ -223,3 +223,25 @@
 - **索引**：`idx_leave_requests_employee_status_date (employee_id, status, start_date, end_date)`、`idx_leave_requests_dept_status_created (department_id, status, created_at DESC)`、`idx_leave_requests_status_created (status, created_at DESC)`。
 - **權限碼（新增 3 碼，全系統共 11 碼 / 23 筆 `role_permissions`）**：`leave:self`（全員）、`leave:approve`（`MANAGER`）、`leave:read`（`HR_STAFF`、`HR_MANAGER`）。
 - **字典與選單種子**：`sys_params` 新增 `leave_type`（5 筆）與 `leave_status`（4 筆，`is_system=TRUE`）；`sys_menus` 新增 `leave-group`（→ `my-leaves` `/leaves`、`leave-approvals` `/leaves/approvals`、`hr-leaves` `/hr/leaves`）。
+
+---
+
+## `V12`（`Spec-011`）— 站內通知主表（`notifications`）
+無物理外鍵、全系統統一 `TIMESTAMP`（`Asia/Taipei`）；以 DB 持久化作為唯一事實來源，搭配 `@TransactionalEventListener(AFTER_COMMIT)` SSE 即時推播（見 [ADR-006](./adr/006-in-app-notification-sse.md)）。
+
+| 欄位 | 型別 | Null | 約束 / 預設 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | N | `PK`, IDENTITY | 通知技術主鍵 |
+| `recipient_user_id` | `BIGINT` | N | `IDX` | 接收者帳號 ID（邏輯關聯 `users.id`） |
+| `category` | `VARCHAR(32)` | N | `CHECK(LEAVE/SYSTEM)` | 模組分類 |
+| `level` | `VARCHAR(16)` | N | `CHECK(ACTION/INFO)` | 通知層級（待辦／一般結果通知） |
+| `title` | `VARCHAR(120)` | N | — | 通知標題 |
+| `content` | `VARCHAR(500)` | N | — | 通知內文摘要 |
+| `target_route` | `VARCHAR(255)` | Y | `NULL` | 前端點擊跳轉路由 |
+| `source_type` | `VARCHAR(64)` | Y | `NULL` | 來源單據類型（如 `LEAVE_REQUEST`） |
+| `source_id` | `BIGINT` | Y | `NULL` | 來源單據 ID（供 `resolveBySource` 自動結案） |
+| `read_at` | `TIMESTAMP` | Y | `NULL` | 已讀時間（`NULL` 表示未讀） |
+| `resolved_at` | `TIMESTAMP` | Y | `NULL` | 待辦結案時間（`ACTION` 來源離開待辦自動填入） |
+| `created_at` | `TIMESTAMP` | N | `DEFAULT CURRENT_TIMESTAMP` | 通知建立時間（`Asia/Taipei`） |
+
+- **索引**：`idx_notifications_recipient_unread_created (recipient_user_id, read_at, created_at DESC)`、`idx_notifications_source_unresolved (source_type, source_id) WHERE resolved_at IS NULL AND level = 'ACTION'`。
