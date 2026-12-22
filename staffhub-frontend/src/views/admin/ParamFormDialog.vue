@@ -3,16 +3,17 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
 
 import { paramsApi, type SysParamItem } from '@/api/params'
+import FormDialog from '@/components/common/FormDialog.vue'
 import { useFormAction } from '@/composables/useFormAction'
 
 const props = defineProps<{
-  visible: boolean
+  modelValue: boolean
   editingItem: SysParamItem | null
   existingGroups: string[]
 }>()
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
+  'update:modelValue': [value: boolean]
   saved: [groupCode: string]
 }>()
 
@@ -55,7 +56,7 @@ const rules: FormRules = {
 }
 
 watch(
-  () => props.visible,
+  () => props.modelValue,
   (open) => {
     if (!open) {
       return
@@ -109,21 +110,23 @@ const {
   }
 
   emit('saved', payload.groupCode)
-  emit('update:visible', false)
+  emit('update:modelValue', false)
 })
 
 function handleClose(): void {
-  emit('update:visible', false)
+  emit('update:modelValue', false)
 }
 </script>
 
 <template>
-  <el-dialog
-    :model-value="visible"
+  <FormDialog
+    :model-value="modelValue"
     :title="dialogTitle"
     width="520px"
-    destroy-on-close
+    :loading="submitting"
+    confirm-test-id="param-submit-btn"
     @update:model-value="handleClose"
+    @confirm="handleSubmit"
   >
     <el-alert
       v-if="isSystemProtected"
@@ -209,12 +212,5 @@ function handleClose(): void {
         />
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <el-button :disabled="submitting" @click="handleClose">取消</el-button>
-      <el-button type="primary" :loading="submitting" data-testid="param-submit-btn" @click="handleSubmit">
-        儲存
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>

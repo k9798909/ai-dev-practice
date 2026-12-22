@@ -222,6 +222,10 @@
     color: var(--sh-text-muted);
   }
 
+  .sh-diff-after {
+    color: var(--el-color-success);
+  }
+
   .sh-mono-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: var(--sh-font-size-xs);
