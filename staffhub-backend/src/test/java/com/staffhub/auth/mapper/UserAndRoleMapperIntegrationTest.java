@@ -130,6 +130,7 @@ class UserAndRoleMapperIntegrationTest {
                 List.of("EMPLOYEE", "IT_ADMIN", "MANAGER"), userMapper.findRoleCodesByUserId(multiRoleUser.getId()));
         assertEquals(
                 List.of(
+                        PermissionCodes.AUDIT_READ,
                         PermissionCodes.EMPLOYEE_DEPT,
                         PermissionCodes.EMPLOYEE_SELF,
                         PermissionCodes.SYSTEM_ADMIN),

@@ -10,6 +10,7 @@ import com.staffhub.system.dto.SysParamResponse;
 import com.staffhub.system.dto.UpdateSysParamRequest;
 import com.staffhub.system.dto.UpdateSysParamStatusRequest;
 import com.staffhub.system.service.SysParamService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,6 +33,7 @@ import java.util.List;
  * <p>所有端點強制要求 {@code system:admin} 功能權限碼（引用 {@link PermissionCodes#SYSTEM_ADMIN}）；
  * 未登入回傳 {@code HTTP 401}，無權限回傳 {@code HTTP 403}。
  */
+@Tag(name = "系統參數維護", description = "後台系統參數與字典維護")
 @RestController
 @RequestMapping("/api/admin/params")
 @RequiredArgsConstructor

@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-006` 皆已合併 `master`，PR #17／`e5841b2`；後端 87 項＋前端 73 項測試全綠），下一步依序推進稽核日誌＋OpenAPI、帳號安全與分頁規範、首張真實表單模組與前端表單底層收斂。
+- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-006` 已合併 `master`，PR #17／`e5841b2`；`Spec-007` PR #18 已通過審閱；後端 93 項＋前端 74 項測試全綠），下一步依序推進帳號安全與分頁規範、首張真實表單模組與前端表單底層收斂，以及稽核日誌欄位中文／明細表優化（待討論）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 
@@ -35,4 +35,4 @@
 - **AI 省 Token 分層驗證（零影響人類本機 Debug，不動測試設定檔）**：
   - 開發迭代期定向跑單一測試：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -BackendTest 目標類別Test` 或 `-FrontendTest 目標.spec.ts`
   - 交件／開 PR 前按異動端跑 1 次靜音全量回歸：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -Scope auto`
-- **跨模組腳本**（`sync:api`）：待後續補齊
+- **跨模組腳本（`staffhub-frontend/`）**：`npm run sync:api`（讀取本機 `dev` 後端 `http://localhost:8080/v3/api-docs`，自動生成 `src/types/api.generated.ts`）

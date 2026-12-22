@@ -6,6 +6,7 @@ import com.staffhub.auth.dto.LoginRequest;
 import com.staffhub.auth.service.AuthService;
 import com.staffhub.common.api.ApiResponse;
 import com.staffhub.common.api.ApiStatus;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 認證核心 REST 控制器，提供登入、登出與目前登入身分查詢端點（遵循 ADR-002 與 ADR-003）。
  */
+@Tag(name = "認證與授權", description = "登入、登出、目前登入身分與角色權限 Metadata 查詢")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor

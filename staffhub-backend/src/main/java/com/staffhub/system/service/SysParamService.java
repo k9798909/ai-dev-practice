@@ -1,5 +1,8 @@
 package com.staffhub.system.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.common.dto.PageResponse;
 import com.staffhub.common.exception.BusinessException;
 import com.staffhub.common.exception.ResourceNotFoundException;
@@ -42,6 +45,7 @@ public class SysParamService {
     private static final String OPTIMISTIC_LOCK_CONFLICT_MESSAGE = "資料已被其他使用者修改，請重新整理後再試";
 
     private final SysParamMapper sysParamMapper;
+    private final AuditLogService auditLogService;
 
     /**
      * 依多個群組代碼查詢啟用中之字典選項（供前端下拉與標籤快取共用）。
@@ -162,6 +166,15 @@ public class SysParamService {
         SysParamRecord saved = sysParamMapper
                 .findById(record.getId())
                 .orElseThrow(() -> new BusinessException("新增系統參數後讀取失敗"));
+        auditLogService.record(
+                AuditModule.SYS_PARAM,
+                AuditAction.CREATE,
+                "SYS_PARAM",
+                saved.getId(),
+                saved.getGroupCode() + ":" + saved.getParamKey(),
+                null,
+                saved,
+                operatorId);
         return SysParamResponse.from(saved);
     }
 
@@ -220,10 +233,19 @@ public class SysParamService {
             throw new BusinessException(OPTIMISTIC_LOCK_CONFLICT_MESSAGE);
         }
 
-        return sysParamMapper
+        SysParamRecord saved = sysParamMapper
                 .findById(id)
-                .map(SysParamResponse::from)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此系統參數"));
+        auditLogService.record(
+                AuditModule.SYS_PARAM,
+                AuditAction.UPDATE,
+                "SYS_PARAM",
+                saved.getId(),
+                saved.getGroupCode() + ":" + saved.getParamKey(),
+                existing,
+                saved,
+                operatorId);
+        return SysParamResponse.from(saved);
     }
 
     /**
@@ -250,10 +272,19 @@ public class SysParamService {
             throw new BusinessException(OPTIMISTIC_LOCK_CONFLICT_MESSAGE);
         }
 
-        return sysParamMapper
+        SysParamRecord saved = sysParamMapper
                 .findById(id)
-                .map(SysParamResponse::from)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此系統參數"));
+        auditLogService.record(
+                AuditModule.SYS_PARAM,
+                AuditAction.STATUS_CHANGE,
+                "SYS_PARAM",
+                saved.getId(),
+                saved.getGroupCode() + ":" + saved.getParamKey(),
+                existing,
+                saved,
+                operatorId);
+        return SysParamResponse.from(saved);
     }
 
     /**
@@ -275,6 +306,14 @@ public class SysParamService {
         if (deleted == 0) {
             throw new BusinessException("無法刪除此參數，請重新整理後再試");
         }
+        auditLogService.record(
+                AuditModule.SYS_PARAM,
+                AuditAction.DELETE,
+                "SYS_PARAM",
+                existing.getId(),
+                existing.getGroupCode() + ":" + existing.getParamKey(),
+                existing,
+                null);
     }
 
     private static String normalizeBlankToNull(String value) {

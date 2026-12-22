@@ -13,6 +13,7 @@ import com.staffhub.auth.security.StaffHubUserPrincipal;
 import com.staffhub.auth.service.AdminUserService;
 import com.staffhub.common.api.ApiResponse;
 import com.staffhub.common.dto.PageResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,6 +35,7 @@ import java.util.List;
  * <p>所有端點強制要求 {@code system:admin} 功能權限碼（引用 {@link PermissionCodes#SYSTEM_ADMIN}），
  * 操作者身分一律取自後端 {@link Authentication}，嚴禁回傳任何密碼雜湊欄位。
  */
+@Tag(name = "系統帳號管理", description = "系統管理員開通帳號、狀態切換、角色指派與重設密碼")
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor

@@ -1,6 +1,7 @@
 package com.staffhub.auth.controller;
 
 import com.staffhub.common.api.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>搭配 Spring Security 延遲載入機制，透過主動觸發 {@link CsrfToken#getToken()} 促使後端下發 {@code XSRF-TOKEN} Cookie。
  */
+@Tag(name = "認證與授權", description = "SPA CSRF Token 初始化")
 @RestController
 @RequestMapping("/api/auth")
 public class CsrfController {

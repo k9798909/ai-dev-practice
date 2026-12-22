@@ -2,3 +2,9 @@ spring:
   flyway:
     # 正式環境交由 DBA 或獨立發版流程執行 Migration，應用程式僅持 DML 權限（詳見 ADR-004）
     enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

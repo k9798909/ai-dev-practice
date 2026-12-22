@@ -6,6 +6,7 @@ import com.staffhub.common.api.ApiResponse;
 import com.staffhub.department.dto.AssignDepartmentManagerRequest;
 import com.staffhub.department.dto.DepartmentManagerResponse;
 import com.staffhub.department.service.DepartmentManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,6 +25,7 @@ import java.util.List;
 /**
  * 組織單位多主管指派 REST 控制器（對應 Spec-004 與 ADR-003）。
  */
+@Tag(name = "組織架構", description = "組織單位多主管指派與解除指派")
 @RestController
 @RequestMapping("/api/departments/{departmentId}/managers")
 @RequiredArgsConstructor

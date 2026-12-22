@@ -74,4 +74,5 @@ export const PERMISSION_CODES = {
   DEPARTMENT_READ: 'department:read',
   DEPARTMENT_MANAGE: 'department:manage',
   SYSTEM_ADMIN: 'system:admin',
+  AUDIT_READ: 'audit:read',
 } as const

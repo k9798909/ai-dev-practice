@@ -42,6 +42,11 @@ public final class PermissionCodes {
      */
     public static final String SYSTEM_ADMIN = "system:admin";
 
+    /**
+     * 稽核日誌查詢：檢視後台操作稽核紀錄與變更前後快照 Diff。
+     */
+    public static final String AUDIT_READ = "audit:read";
+
     private PermissionCodes() {
     }
 }

@@ -1,5 +1,8 @@
 package com.staffhub.employee.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.auth.mapper.UserMapper;
 import com.staffhub.common.dto.PageResponse;
 import com.staffhub.common.exception.BusinessException;
@@ -47,6 +50,7 @@ public class EmployeeService {
     private final DepartmentMapper departmentMapper;
     private final DepartmentManagerMapper departmentManagerMapper;
     private final UserMapper userMapper;
+    private final AuditLogService auditLogService;
     private final DepartmentTreeResolver treeResolver = new DepartmentTreeResolver();
 
     /**
@@ -228,7 +232,17 @@ public class EmployeeService {
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("員工編號、電子信箱或綁定帳號已被使用");
         }
-        return buildEmployeeResponse(toInsert.getId());
+        EmployeeResponse created = buildEmployeeResponse(toInsert.getId());
+        auditLogService.record(
+                AuditModule.EMPLOYEE,
+                AuditAction.CREATE,
+                "EMPLOYEE",
+                created.id(),
+                created.fullName(),
+                null,
+                created,
+                operatorUserId);
+        return created;
     }
 
     /**
@@ -276,7 +290,18 @@ public class EmployeeService {
         if (updatedRows == 0) {
             throw new BusinessException("資料已被其他人修改，請重新整理後再試");
         }
-        return buildEmployeeResponse(id);
+        Employee updatedEntity = employeeMapper.findById(id).orElse(null);
+        EmployeeResponse updated = buildEmployeeResponse(id);
+        auditLogService.record(
+                AuditModule.EMPLOYEE,
+                AuditAction.UPDATE,
+                "EMPLOYEE",
+                updated.id(),
+                updated.fullName(),
+                existing,
+                updatedEntity,
+                operatorUserId);
+        return updated;
     }
 
     /**
@@ -343,7 +368,18 @@ public class EmployeeService {
             departmentManagerMapper.deleteByEmployeeId(id);
         }
 
-        return buildEmployeeResponse(id);
+        Employee updatedEntity = employeeMapper.findById(id).orElse(null);
+        EmployeeResponse updated = buildEmployeeResponse(id);
+        auditLogService.record(
+                AuditModule.EMPLOYEE,
+                AuditAction.STATUS_CHANGE,
+                "EMPLOYEE",
+                updated.id(),
+                updated.fullName(),
+                existing,
+                updatedEntity,
+                operatorUserId);
+        return updated;
     }
 
     private Set<Long> resolveRequestedDepartmentIds(

@@ -8,6 +8,7 @@ import com.staffhub.system.dto.CreateMenuRequest;
 import com.staffhub.system.dto.UpdateMenuRequest;
 import com.staffhub.system.dto.UpdateMenuStatusRequest;
 import com.staffhub.system.service.MenuService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,6 +31,7 @@ import java.util.List;
  * <p>所有端點強制要求 {@code system:admin} 功能權限碼（引用 {@link PermissionCodes#SYSTEM_ADMIN}）；
  * 未登入回傳 {@code HTTP 401}，無權限回傳 {@code HTTP 403}。
  */
+@Tag(name = "選單管理", description = "後台動態選單樹維護")
 @RestController
 @RequestMapping("/api/admin/menus")
 @RequiredArgsConstructor

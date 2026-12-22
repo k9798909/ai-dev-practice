@@ -146,6 +146,7 @@ class AuthAndRbacIntegrationTest {
                 jdbcTemplate.queryForList("SELECT code FROM permissions ORDER BY code ASC", String.class);
         assertEquals(
                 List.of(
+                        PermissionCodes.AUDIT_READ,
                         PermissionCodes.DEPARTMENT_MANAGE,
                         PermissionCodes.DEPARTMENT_READ,
                         PermissionCodes.EMPLOYEE_DEPT,
@@ -157,7 +158,7 @@ class AuthAndRbacIntegrationTest {
 
         Integer rolePermissionCount =
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM role_permissions", Integer.class);
-        assertEquals(14, rolePermissionCount, "V5 seed must map exact 14 role_permissions entries");
+        assertEquals(15, rolePermissionCount, "V5+V8 seed must map exact 15 role_permissions entries");
     }
 
     /**
@@ -401,7 +402,7 @@ class AuthAndRbacIntegrationTest {
         assertEquals("ACTIVE", data.get("status").asString());
         assertEquals(List.of("IT_ADMIN"), readStringArray(data.get("roles")));
         assertEquals(
-                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN),
+                List.of(PermissionCodes.AUDIT_READ, PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN),
                 readStringArray(data.get("permissions")));
 
         // 4. 驗證 STAFFHUB_SESSION Cookie 安全屬性與 Session Fixation ID 輪換

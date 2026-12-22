@@ -1,5 +1,8 @@
 package com.staffhub.system.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.auth.entity.PermissionRecord;
 import com.staffhub.auth.mapper.RoleMapper;
 import com.staffhub.common.exception.BusinessException;
@@ -45,6 +48,7 @@ public class MenuService {
 
     private final MenuMapper menuMapper;
     private final RoleMapper roleMapper;
+    private final AuditLogService auditLogService;
 
     /**
      * 依登入者權限碼查詢並組裝動態選單樹（僅含啟用且可見節點，並裁剪空目錄）。
@@ -115,6 +119,15 @@ public class MenuService {
         SysMenuRecord saved = menuMapper
                 .findById(record.getId())
                 .orElseThrow(() -> new BusinessException("新增選單後讀取失敗"));
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.CREATE,
+                "MENU",
+                saved.getId(),
+                saved.getCode(),
+                null,
+                saved,
+                operatorId);
         return toAdminNode(saved);
     }
 
@@ -197,10 +210,19 @@ public class MenuService {
             throw new BusinessException(OPTIMISTIC_LOCK_CONFLICT_MESSAGE);
         }
 
-        return menuMapper
+        SysMenuRecord saved = menuMapper
                 .findById(id)
-                .map(MenuService::toAdminNode)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此選單節點"));
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.UPDATE,
+                "MENU",
+                saved.getId(),
+                saved.getCode(),
+                existing,
+                saved,
+                operatorId);
+        return toAdminNode(saved);
     }
 
     /**
@@ -234,10 +256,19 @@ public class MenuService {
             throw new BusinessException(OPTIMISTIC_LOCK_CONFLICT_MESSAGE);
         }
 
-        return menuMapper
+        SysMenuRecord saved = menuMapper
                 .findById(id)
-                .map(MenuService::toAdminNode)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此選單節點"));
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.STATUS_CHANGE,
+                "MENU",
+                saved.getId(),
+                saved.getCode(),
+                existing,
+                saved,
+                operatorId);
+        return toAdminNode(saved);
     }
 
     /**
@@ -262,6 +293,14 @@ public class MenuService {
         if (deleted == 0) {
             throw new BusinessException("無法刪除此選單節點，請重新整理後再試");
         }
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.DELETE,
+                "MENU",
+                existing.getId(),
+                existing.getCode(),
+                existing,
+                null);
     }
 
     private void validateParentExistsAndIsDir(Long parentId) {

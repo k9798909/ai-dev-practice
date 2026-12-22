@@ -1,5 +1,8 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.auth.constant.PermissionCodes;
 import com.staffhub.auth.dto.PermissionItemResponse;
 import com.staffhub.auth.dto.RoleWithPermissionsResponse;
@@ -39,6 +42,7 @@ public class AdminRoleService {
     private final RoleMapper roleMapper;
     private final UserMapper userMapper;
     private final SessionTerminationService sessionTerminationService;
+    private final AuditLogService auditLogService;
 
     /**
      * 查詢全系統所有角色及其目前綁定之功能權限碼（批次查詢避免 N+1）。
@@ -118,6 +122,8 @@ public class AdminRoleService {
             permissionIds.add(permissionId);
         }
 
+        List<String> previousCodes = roleMapper.findPermissionCodesByRoleId(role.getId());
+
         roleMapper.deleteRolePermissionsByRoleId(role.getId());
         for (Long permissionId : permissionIds) {
             roleMapper.insertRolePermission(role.getId(), permissionId, operatorUserId);
@@ -128,6 +134,16 @@ public class AdminRoleService {
         for (String username : affectedUsernames) {
             sessionTerminationService.invalidateAllSessions(username);
         }
+
+        auditLogService.record(
+                AuditModule.ADMIN_ROLE,
+                AuditAction.UPDATE_PERMISSIONS,
+                "ROLE",
+                role.getId(),
+                role.getCode(),
+                Map.of("roleCode", role.getCode(), "permissions", previousCodes),
+                Map.of("roleCode", role.getCode(), "permissions", List.copyOf(requestedCodes)),
+                operatorUserId);
 
         log.info(
                 "Admin role permissions updated: operatorUserId={}, roleId={}, roleCode={}, permissionCount={}, invalidatedUsers={}",
