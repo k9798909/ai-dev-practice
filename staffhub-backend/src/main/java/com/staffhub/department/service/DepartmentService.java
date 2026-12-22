@@ -1,5 +1,6 @@
 package com.staffhub.department.service;
 
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -110,15 +111,15 @@ public class DepartmentService {
         Department created = departmentMapper
                 .findById(toInsert.getId())
                 .orElseThrow(() -> new IllegalStateException("建立組織單位後無法讀回資料：" + request.code()));
-        auditLogService.record(
-                AuditModule.DEPARTMENT,
-                AuditAction.CREATE,
-                "DEPARTMENT",
-                created.getId(),
-                created.getName(),
-                null,
-                created,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.DEPARTMENT)
+                .action(AuditAction.CREATE)
+                .targetType("DEPARTMENT")
+                .targetId(created.getId())
+                .targetLabel(created.getName())
+                .afterData(created)
+                .actorUserId(operatorUserId)
+                .build());
         return departmentConverter.toResponse(created, parent == null ? null : parent.getName());
     }
 
@@ -167,15 +168,16 @@ public class DepartmentService {
         Department updated = departmentMapper
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此組織單位"));
-        auditLogService.record(
-                AuditModule.DEPARTMENT,
-                AuditAction.UPDATE,
-                "DEPARTMENT",
-                updated.getId(),
-                updated.getName(),
-                existing,
-                updated,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.DEPARTMENT)
+                .action(AuditAction.UPDATE)
+                .targetType("DEPARTMENT")
+                .targetId(updated.getId())
+                .targetLabel(updated.getName())
+                .beforeData(existing)
+                .afterData(updated)
+                .actorUserId(operatorUserId)
+                .build());
         return toResponse(updated);
     }
 
@@ -235,15 +237,16 @@ public class DepartmentService {
         Department updated = departmentMapper
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此組織單位"));
-        auditLogService.record(
-                AuditModule.DEPARTMENT,
-                AuditAction.STATUS_CHANGE,
-                "DEPARTMENT",
-                updated.getId(),
-                updated.getName(),
-                existing,
-                updated,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.DEPARTMENT)
+                .action(AuditAction.STATUS_CHANGE)
+                .targetType("DEPARTMENT")
+                .targetId(updated.getId())
+                .targetLabel(updated.getName())
+                .beforeData(existing)
+                .afterData(updated)
+                .actorUserId(operatorUserId)
+                .build());
         return toResponse(updated);
     }
 

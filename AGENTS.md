@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-007` 已合併 `master`，PR #18／`3a6b623`；`Spec-008` PR #19 已通過審閱；後端 95 項＋前端 77 項測試全綠），下一步依序推進首張真實表單模組與前端表單底層收斂，以及稽核日誌欄位中文／明細表優化（待討論）。
+- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 已合併 `master`，PR #19／#20、`b78f0e8`）；`feat/009-audit-log-details`（PR #21）已完成 `V10` `audit_log_details` 明細表、`@AuditField` 白名單反射（移除 `FALLBACK_LABELS`）、`AuditLogCommand` Builder 與前端中文 Diff／欄位篩選（後端 96 項＋前端 77 項測試全綠），下一步為首張真實表單模組（如請假單）與前端表單底層收斂。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 

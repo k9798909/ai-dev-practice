@@ -1,5 +1,6 @@
 package com.staffhub.employee.service;
 
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -235,15 +236,15 @@ public class EmployeeService {
             throw new BusinessException("員工編號、電子信箱或綁定帳號已被使用");
         }
         EmployeeResponse created = buildEmployeeResponse(toInsert.getId());
-        auditLogService.record(
-                AuditModule.EMPLOYEE,
-                AuditAction.CREATE,
-                "EMPLOYEE",
-                created.id(),
-                created.fullName(),
-                null,
-                created,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.EMPLOYEE)
+                .action(AuditAction.CREATE)
+                .targetType("EMPLOYEE")
+                .targetId(created.id())
+                .targetLabel(created.fullName())
+                .afterData(created)
+                .actorUserId(operatorUserId)
+                .build());
         return created;
     }
 
@@ -294,15 +295,16 @@ public class EmployeeService {
         }
         Employee updatedEntity = employeeMapper.findById(id).orElse(null);
         EmployeeResponse updated = buildEmployeeResponse(id);
-        auditLogService.record(
-                AuditModule.EMPLOYEE,
-                AuditAction.UPDATE,
-                "EMPLOYEE",
-                updated.id(),
-                updated.fullName(),
-                existing,
-                updatedEntity,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.EMPLOYEE)
+                .action(AuditAction.UPDATE)
+                .targetType("EMPLOYEE")
+                .targetId(updated.id())
+                .targetLabel(updated.fullName())
+                .beforeData(existing)
+                .afterData(updatedEntity)
+                .actorUserId(operatorUserId)
+                .build());
         return updated;
     }
 
@@ -372,15 +374,16 @@ public class EmployeeService {
 
         Employee updatedEntity = employeeMapper.findById(id).orElse(null);
         EmployeeResponse updated = buildEmployeeResponse(id);
-        auditLogService.record(
-                AuditModule.EMPLOYEE,
-                AuditAction.STATUS_CHANGE,
-                "EMPLOYEE",
-                updated.id(),
-                updated.fullName(),
-                existing,
-                updatedEntity,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.EMPLOYEE)
+                .action(AuditAction.STATUS_CHANGE)
+                .targetType("EMPLOYEE")
+                .targetId(updated.id())
+                .targetLabel(updated.fullName())
+                .beforeData(existing)
+                .afterData(updatedEntity)
+                .actorUserId(operatorUserId)
+                .build());
         return updated;
     }
 

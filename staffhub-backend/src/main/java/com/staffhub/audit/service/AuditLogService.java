@@ -2,9 +2,11 @@ package com.staffhub.audit.service;
 
 import com.staffhub.audit.converter.AuditLogConverter;
 import com.staffhub.audit.dto.AuditFieldChange;
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.dto.AuditLogDetailResponse;
 import com.staffhub.audit.dto.AuditLogListItemResponse;
 import com.staffhub.audit.dto.AuditLogQueryRequest;
+import com.staffhub.audit.entity.AuditLogDetailRecord;
 import com.staffhub.audit.entity.AuditLogRecord;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
@@ -28,12 +30,13 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 
 /**
- * 操作稽核日誌核心服務（對應 Spec-007）。
+ * 操作稽核日誌核心服務（對應 Spec-007 與 V10 {@code audit_log_details} 明細表）。
  *
- * <p>寫入採 {@link Propagation#REQUIRED} 加入業務交易：業務成功則稽核紀錄一併寫入，
- * 業務拋例外回滾則稽核紀錄同步回滾，絕不產生「假成功」紀錄。
+ * <p>寫入採 {@link Propagation#REQUIRED} 加入業務交易：業務成功則稽核主紀錄與欄位明細一併寫入，
+ * 業務拋例外回滾則同步回滾，絕不產生「假成功」紀錄。
  * 所有快照在寫入前皆強制經由 {@link AuditDataSanitizer} 脫敏。
  */
 @Slf4j
@@ -48,75 +51,54 @@ public class AuditLogService {
     private final JsonMapper jsonMapper;
 
     /**
-     * 在當前業務交易中寫入一筆已脫敏的操作稽核紀錄（自動從安全上下文與請求上下文補齊操作者與 IP）。
+     * 在當前業務交易中寫入一筆已脫敏的操作稽核紀錄，並同步展開 {@code audit_log_details} 欄位變更明細。
      *
-     * @param module      業務模組代碼
-     * @param action      操作動作代碼
-     * @param targetType  目標實體類型
-     * @param targetId    目標實體識別碼
-     * @param targetLabel 目標顯示名稱快照
-     * @param beforeData  變更前快照（可為 {@code null}）
-     * @param afterData   變更後快照（可為 {@code null}）
+     * @param command 稽核紀錄命令物件
      */
     @Transactional(propagation = Propagation.REQUIRED)
-    public void record(
-            AuditModule module,
-            AuditAction action,
-            String targetType,
-            Object targetId,
-            String targetLabel,
-            Object beforeData,
-            Object afterData) {
-        record(module, action, targetType, targetId, targetLabel, beforeData, afterData, null);
-    }
-
-    /**
-     * 在當前業務交易中寫入一筆已脫敏的操作稽核紀錄（允許呼叫端顯式指定操作者帳號 ID）。
-     *
-     * @param module         業務模組代碼
-     * @param action         操作動作代碼
-     * @param targetType     目標實體類型
-     * @param targetId       目標實體識別碼
-     * @param targetLabel    目標顯示名稱快照
-     * @param beforeData     變更前快照（可為 {@code null}）
-     * @param afterData      變更後快照（可為 {@code null}）
-     * @param explicitUserId 呼叫端顯式傳入的操作者帳號 ID（可為 {@code null}）
-     */
-    @Transactional(propagation = Propagation.REQUIRED)
-    public void record(
-            AuditModule module,
-            AuditAction action,
-            String targetType,
-            Object targetId,
-            String targetLabel,
-            Object beforeData,
-            Object afterData,
-            Long explicitUserId) {
-        ActorSnapshot actor = resolveActor(explicitUserId);
+    public void record(AuditLogCommand command) {
+        ActorSnapshot actor = resolveActor(command.actorUserId());
         String traceId = StringUtils.defaultIfBlank(TraceIdContext.current(), TraceIdContext.generate());
+
+        Map<String, String> whitelistLabels =
+                AuditFieldLabelResolver.extractAnnotatedFields(command.beforeData(), command.afterData());
+        Object beforeSanitized = sanitizeObject(command.beforeData());
+        Object afterSanitized = sanitizeObject(command.afterData());
 
         AuditLogRecord record = AuditLogRecord.builder()
                 .traceId(traceId)
                 .actorUserId(actor.userId())
                 .actorUsername(actor.username())
-                .module(module.name())
-                .action(action.name())
-                .targetType(targetType)
-                .targetId(targetId == null ? "" : String.valueOf(targetId))
-                .targetLabel(truncateLabel(targetLabel))
-                .beforeData(serializeSanitized(beforeData))
-                .afterData(serializeSanitized(afterData))
+                .module(command.module().name())
+                .action(command.action().name())
+                .targetType(command.targetType())
+                .targetId(command.targetId() == null ? "" : String.valueOf(command.targetId()))
+                .targetLabel(truncateLabel(command.targetLabel()))
+                .beforeData(serializeObject(beforeSanitized))
+                .afterData(serializeObject(afterSanitized))
                 .ipAddress(resolveClientIp())
                 .build();
 
         auditLogMapper.insert(record);
+
+        List<AuditFieldChange> changes =
+                AuditDiffResolver.resolveChangedFields(beforeSanitized, afterSanitized, whitelistLabels);
+        if (!changes.isEmpty() && record.getId() != null) {
+            List<AuditLogDetailRecord> details = changes.stream()
+                    .map(change -> AuditLogDetailRecord.builder()
+                            .auditLogId(record.getId())
+                            .fieldName(truncateFieldName(change.field()))
+                            .fieldLabel(truncateFieldLabel(change.label()))
+                            .beforeValue(stringifyDetailValue(change.before()))
+                            .afterValue(stringifyDetailValue(change.after()))
+                            .build())
+                    .toList();
+            auditLogMapper.insertDetails(details);
+        }
     }
 
     /**
      * 分頁查詢稽核日誌摘要清單（排序固定為 {@code created_at DESC, id DESC}）。
-     *
-     * @param query 查詢與分頁條件
-     * @return 分頁摘要清單 DTO
      */
     @Transactional(readOnly = true)
     public PageResponse<AuditLogListItemResponse> listLogs(AuditLogQueryRequest query) {
@@ -130,9 +112,10 @@ public class AuditLogService {
         String targetId = StringUtils.trimToNull(query.targetId());
         String actorUsername = StringUtils.trimToNull(query.actorUsername());
         String traceId = StringUtils.trimToNull(query.traceId());
+        String fieldName = StringUtils.trimToNull(query.fieldName());
 
         long total = auditLogMapper.countByFilter(
-                module, action, targetType, targetId, actorUsername, traceId, query.from(), query.to());
+                module, action, targetType, targetId, actorUsername, traceId, fieldName, query.from(), query.to());
         if (total == 0L) {
             return PageResponse.empty(page, size);
         }
@@ -145,6 +128,7 @@ public class AuditLogService {
                         targetId,
                         actorUsername,
                         traceId,
+                        fieldName,
                         query.from(),
                         query.to(),
                         size,
@@ -156,11 +140,8 @@ public class AuditLogService {
     }
 
     /**
-     * 查詢單筆稽核日誌詳情，回傳已脫敏之變更前後快照與扁平差異清單。
-     *
-     * @param id 稽核日誌主鍵 ID
-     * @return 詳情回應 DTO
-     * @throws ResourceNotFoundException 查無該筆紀錄時拋出
+     * 查詢單筆稽核日誌詳情，優先讀取 {@code audit_log_details} 明細表（含中文標籤快照）；
+     * 若為舊版無明細列紀錄，自動回退比對 JSONB 快照並套用欄位中文對照。
      */
     @Transactional(readOnly = true)
     public AuditLogDetailResponse getLogById(Long id) {
@@ -170,7 +151,16 @@ public class AuditLogService {
 
         Object beforeObj = AuditDataSanitizer.sanitize(deserializeJson(record.getBeforeData()));
         Object afterObj = AuditDataSanitizer.sanitize(deserializeJson(record.getAfterData()));
-        List<AuditFieldChange> changedFields = AuditDiffResolver.resolveChangedFields(beforeObj, afterObj);
+
+        List<AuditLogDetailRecord> detailRecords = auditLogMapper.findDetailsByAuditLogId(id);
+        List<AuditFieldChange> changedFields;
+        if (!detailRecords.isEmpty()) {
+            changedFields = detailRecords.stream()
+                    .map(d -> new AuditFieldChange(d.getFieldName(), d.getFieldLabel(), d.getBeforeValue(), d.getAfterValue()))
+                    .toList();
+        } else {
+            changedFields = AuditDiffResolver.resolveChangedFields(beforeObj, afterObj);
+        }
 
         return new AuditLogDetailResponse(
                 record.getId(),
@@ -178,7 +168,9 @@ public class AuditLogService {
                 record.getActorUserId(),
                 record.getActorUsername(),
                 record.getModule(),
+                AuditModule.labelOf(record.getModule()),
                 record.getAction(),
+                AuditAction.labelOf(record.getAction()),
                 record.getTargetType(),
                 record.getTargetId(),
                 record.getTargetLabel(),
@@ -189,17 +181,32 @@ public class AuditLogService {
                 changedFields);
     }
 
-    private String serializeSanitized(Object raw) {
+    private Object sanitizeObject(Object raw) {
         if (raw == null) {
             return null;
         }
-        Object tree = convertToGenericTree(raw);
-        Object sanitized = AuditDataSanitizer.sanitize(tree);
+        Object tree = jsonMapper.convertValue(raw, Object.class);
+        return AuditDataSanitizer.sanitize(tree);
+    }
+
+    private String serializeObject(Object sanitized) {
+        if (sanitized == null) {
+            return null;
+        }
         return jsonMapper.writeValueAsString(sanitized);
     }
 
-    private Object convertToGenericTree(Object raw) {
-        return jsonMapper.convertValue(raw, Object.class);
+    private String stringifyDetailValue(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof String str) {
+            return str;
+        }
+        if (value instanceof Number || value instanceof Boolean) {
+            return String.valueOf(value);
+        }
+        return jsonMapper.writeValueAsString(value);
     }
 
     private Object deserializeJson(String json) {
@@ -238,6 +245,20 @@ public class AuditLogService {
             return null;
         }
         return label.length() <= 160 ? label : label.substring(0, 160);
+    }
+
+    private static String truncateFieldName(String fieldName) {
+        if (fieldName == null) {
+            return "";
+        }
+        return fieldName.length() <= 64 ? fieldName : fieldName.substring(0, 64);
+    }
+
+    private static String truncateFieldLabel(String fieldLabel) {
+        if (fieldLabel == null) {
+            return "";
+        }
+        return fieldLabel.length() <= 100 ? fieldLabel : fieldLabel.substring(0, 100);
     }
 
     private record ActorSnapshot(Long userId, String username) {

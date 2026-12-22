@@ -37,12 +37,35 @@ const ACTION_OPTIONS = [
   { label: '刪除 (DELETE)', value: 'DELETE' },
 ]
 
+const FIELD_NAME_OPTIONS = [
+  { label: '狀態 (status)', value: 'status' },
+  { label: '持有角色 (roles)', value: 'roles' },
+  { label: '功能權限碼 (permissions)', value: 'permissions' },
+  { label: '名稱 (name)', value: 'name' },
+  { label: '組織代碼 (code)', value: 'code' },
+  { label: '上層節點 ID (parentId)', value: 'parentId' },
+  { label: '組織單位 ID (departmentId)', value: 'departmentId' },
+  { label: '姓名 (fullName)', value: 'fullName' },
+  { label: '職稱 (jobTitle)', value: 'jobTitle' },
+  { label: '在職狀態 (employmentStatus)', value: 'employmentStatus' },
+  { label: '電子信箱 (email)', value: 'email' },
+  { label: '聯絡電話 (phone)', value: 'phone' },
+  { label: '參數顯示名稱 (paramLabel)', value: 'paramLabel' },
+  { label: '顯示名稱 (title)', value: 'title' },
+  { label: '路由路徑 (path)', value: 'path' },
+  { label: '是否啟用 (enabled)', value: 'enabled' },
+  { label: '側邊欄顯示 (visible)', value: 'visible' },
+  { label: '必須修改密碼 (mustChangePassword)', value: 'mustChangePassword' },
+  { label: '鎖定截止時間 (lockedUntil)', value: 'lockedUntil' },
+]
+
 const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
   defaults: {
     module: undefined as string | undefined,
     action: undefined as string | undefined,
     actorUsername: '' as string | undefined,
     targetId: '' as string | undefined,
+    fieldName: undefined as string | undefined,
     traceId: '' as string | undefined,
     from: undefined as string | undefined,
     to: undefined as string | undefined,
@@ -68,6 +91,7 @@ const { loading, execute: loadLogs } = useAsyncAction(async () => {
     action: filters.action || undefined,
     actorUsername: filters.actorUsername?.trim() || undefined,
     targetId: filters.targetId?.trim() || undefined,
+    fieldName: filters.fieldName?.trim() || undefined,
     traceId: filters.traceId?.trim() || undefined,
     from: filters.from,
     to: filters.to,
@@ -118,8 +142,14 @@ async function openDetail(row: AuditLogListItem): Promise<void> {
 }
 
 function formatSnapshotValue(value: unknown): string {
-  if (value === null || value === undefined) {
+  if (value === null || value === undefined || value === '') {
     return '-'
+  }
+  if (value === true || value === 'true') {
+    return '是'
+  }
+  if (value === false || value === 'false') {
+    return '否'
   }
   if (typeof value === 'object') {
     return JSON.stringify(value)
@@ -203,6 +233,21 @@ onMounted(() => {
           />
         </el-form-item>
 
+        <el-form-item label="異動欄位">
+          <el-select
+            v-model="filters.fieldName"
+            placeholder="全部欄位"
+            clearable
+            filterable
+            allow-create
+            default-first-option
+            style="width: 210px"
+            data-testid="filter-field-name"
+          >
+            <el-option v-for="opt in FIELD_NAME_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Trace ID">
           <el-input
             v-model="filters.traceId"
@@ -245,13 +290,16 @@ onMounted(() => {
 
         <el-table-column prop="module" label="模組" width="140">
           <template #default="{ row }">
-            <span class="sh-mono-code">{{ row.module }}</span>
+            <div class="leading-tight">
+              <div class="text-sm font-medium">{{ row.moduleLabel || row.module }}</div>
+              <div class="sh-mono-code sh-muted-text text-[11px]">{{ row.module }}</div>
+            </div>
           </template>
         </el-table-column>
 
-        <el-table-column label="動作" width="150">
+        <el-table-column label="動作" width="130">
           <template #default="{ row }">
-            <el-tag size="small" :type="actionTagType(row.action)">{{ row.action }}</el-tag>
+            <el-tag size="small" :type="actionTagType(row.action)">{{ row.actionLabel || row.action }}</el-tag>
           </template>
         </el-table-column>
 
@@ -311,8 +359,14 @@ onMounted(() => {
             <el-descriptions-item label="時間">{{ formatDateTime(detail.createdAt) }}</el-descriptions-item>
             <el-descriptions-item label="操作者">{{ detail.actorUsername }}</el-descriptions-item>
             <el-descriptions-item label="來源 IP">{{ detail.ipAddress || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="模組">{{ detail.module }}</el-descriptions-item>
-            <el-descriptions-item label="動作">{{ detail.action }}</el-descriptions-item>
+            <el-descriptions-item label="模組">
+              <span>{{ detail.moduleLabel || detail.module }}</span>
+              <span class="sh-mono-code sh-muted-text ml-1 text-xs">({{ detail.module }})</span>
+            </el-descriptions-item>
+            <el-descriptions-item label="動作">
+              <span>{{ detail.actionLabel || detail.action }}</span>
+              <span class="sh-mono-code sh-muted-text ml-1 text-xs">({{ detail.action }})</span>
+            </el-descriptions-item>
             <el-descriptions-item label="目標" :span="2">
               {{ detail.targetLabel || detail.targetId }}（{{ detail.targetType }} #{{ detail.targetId }}）
             </el-descriptions-item>
@@ -324,19 +378,26 @@ onMounted(() => {
           <div>
             <h4 class="mb-2 text-sm font-semibold">欄位變更差異（Changed Fields）</h4>
             <el-table :data="detail.changedFields" size="small" border empty-text="無欄位差異">
-              <el-table-column prop="field" label="欄位" width="160">
+              <el-table-column label="欄位" width="190">
                 <template #default="{ row }">
-                  <span class="sh-mono-code text-xs">{{ row.field }}</span>
+                  <div class="leading-tight">
+                    <div class="text-xs font-medium">{{ row.label || row.field }}</div>
+                    <div v-if="row.label && row.label !== row.field" class="sh-mono-code sh-muted-text text-[11px]">
+                      {{ row.field }}
+                    </div>
+                  </div>
                 </template>
               </el-table-column>
               <el-table-column label="變更前">
                 <template #default="{ row }">
-                  <span class="break-all text-xs">{{ formatSnapshotValue(row.before) }}</span>
+                  <span class="break-all text-xs text-slate-500">{{ formatSnapshotValue(row.before) }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="變更後">
                 <template #default="{ row }">
-                  <span class="break-all font-medium text-xs">{{ formatSnapshotValue(row.after) }}</span>
+                  <span class="break-all text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                    {{ formatSnapshotValue(row.after) }}
+                  </span>
                 </template>
               </el-table-column>
             </el-table>

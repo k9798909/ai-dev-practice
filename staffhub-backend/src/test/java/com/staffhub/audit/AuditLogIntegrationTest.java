@@ -1,5 +1,6 @@
 package com.staffhub.audit;
 
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -66,6 +67,10 @@ class AuditLogIntegrationTest {
     @AfterEach
     void cleanup() {
         jdbcTemplate.update("DELETE FROM sys_params WHERE group_code = ?", TEST_GROUP);
+        jdbcTemplate.update(
+                "DELETE FROM audit_log_details WHERE audit_log_id IN (SELECT id FROM audit_logs WHERE target_label LIKE ? OR target_id LIKE ?)",
+                TEST_GROUP + "%",
+                "rollback-test-%");
         jdbcTemplate.update("DELETE FROM audit_logs WHERE target_label LIKE ?", TEST_GROUP + "%");
         jdbcTemplate.update("DELETE FROM audit_logs WHERE target_id LIKE ?", "rollback-test-%");
     }
@@ -143,10 +148,11 @@ class AuditLogIntegrationTest {
                 .andReturn();
         ApiEnvelopeAssertions.assertEnvelope(updateResult, 200, ApiStatus.SUCCESS);
 
-        // 依 traceId 查詢列表
+        // 依 traceId + fieldName 查詢列表（驗證 audit_log_details 索引篩選與中文標籤）
         MvcResult listResult = mockMvc.perform(get("/api/admin/audit-logs")
                         .with(user(admin))
-                        .param("traceId", updateTraceId))
+                        .param("traceId", updateTraceId)
+                        .param("fieldName", "paramLabel"))
                 .andReturn();
         JsonNode listRoot = ApiEnvelopeAssertions.assertEnvelope(listResult, 200, ApiStatus.SUCCESS);
         JsonNode listData = listRoot.path("data");
@@ -154,18 +160,46 @@ class AuditLogIntegrationTest {
         JsonNode item = listData.path("items").get(0);
         assertEquals(updateTraceId, item.path("traceId").asString());
         assertEquals("SYS_PARAM", item.path("module").asString());
+        assertEquals("系統參數", item.path("moduleLabel").asString());
         assertEquals("UPDATE", item.path("action").asString());
+        assertEquals("編輯", item.path("actionLabel").asString());
         long auditId = item.path("id").asLong();
 
-        // 查詢詳情並驗證 changedFields
+        // 查詢不存在的異動欄位應回傳 0 筆
+        MvcResult emptyByField = mockMvc.perform(get("/api/admin/audit-logs")
+                        .with(user(admin))
+                        .param("traceId", updateTraceId)
+                        .param("fieldName", "nonExistentField"))
+                .andReturn();
+        JsonNode emptyData = ApiEnvelopeAssertions.assertEnvelope(emptyByField, 200, ApiStatus.SUCCESS)
+                .path("data");
+        assertEquals(0, emptyData.path("total").asInt());
+
+        // 查詢詳情並驗證 audit_log_details 寫入與 changedFields 中文標籤快照
+        Integer detailRowCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM audit_log_details WHERE audit_log_id = ?", Integer.class, auditId);
+        assertNotNull(detailRowCount);
+        assertTrue(detailRowCount >= 2);
+
         MvcResult detailResult = mockMvc.perform(get("/api/admin/audit-logs/" + auditId).with(user(admin)))
                 .andReturn();
         JsonNode detailRoot = ApiEnvelopeAssertions.assertEnvelope(detailResult, 200, ApiStatus.SUCCESS);
         JsonNode detailData = detailRoot.path("data");
+        assertEquals("系統參數", detailData.path("moduleLabel").asString());
+        assertEquals("編輯", detailData.path("actionLabel").asString());
         assertNotNull(detailData.path("beforeData"));
         assertNotNull(detailData.path("afterData"));
         assertTrue(detailData.path("changedFields").isArray());
-        assertTrue(detailData.path("changedFields").size() >= 1);
+        boolean hasParamLabelChange = false;
+        for (JsonNode change : detailData.path("changedFields")) {
+            if ("paramLabel".equals(change.path("field").asString())) {
+                assertEquals("參數顯示名稱", change.path("label").asString());
+                assertEquals("選項甲", change.path("before").asString());
+                assertEquals("選項甲已更新", change.path("after").asString());
+                hasParamLabelChange = true;
+            }
+        }
+        assertTrue(hasParamLabelChange, "Expected paramLabel change with Chinese label snapshot");
     }
 
     @Test
@@ -173,15 +207,15 @@ class AuditLogIntegrationTest {
     void auditLogRollsBackWithBusinessTransaction() {
         String targetId = "rollback-test-001";
         assertThrows(IllegalStateException.class, () -> transactionTemplate.executeWithoutResult(status -> {
-            auditLogService.record(
-                    AuditModule.SYS_PARAM,
-                    AuditAction.CREATE,
-                    "SYS_PARAM",
-                    targetId,
-                    "rollback-label",
-                    null,
-                    Map.of("k", "v"),
-                    1L);
+            auditLogService.record(AuditLogCommand.builder()
+                    .module(AuditModule.SYS_PARAM)
+                    .action(AuditAction.CREATE)
+                    .targetType("SYS_PARAM")
+                    .targetId(targetId)
+                    .targetLabel("rollback-label")
+                    .afterData(Map.of("k", "v"))
+                    .actorUserId(1L)
+                    .build());
             throw new IllegalStateException("Simulated rollback");
         }));
 

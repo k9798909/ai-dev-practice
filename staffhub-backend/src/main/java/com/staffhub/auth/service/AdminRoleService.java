@@ -1,5 +1,7 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.annotation.AuditField;
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -135,15 +137,16 @@ public class AdminRoleService {
             sessionTerminationService.invalidateAllSessions(username);
         }
 
-        auditLogService.record(
-                AuditModule.ADMIN_ROLE,
-                AuditAction.UPDATE_PERMISSIONS,
-                "ROLE",
-                role.getId(),
-                role.getCode(),
-                Map.of("roleCode", role.getCode(), "permissions", previousCodes),
-                Map.of("roleCode", role.getCode(), "permissions", List.copyOf(requestedCodes)),
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.ADMIN_ROLE)
+                .action(AuditAction.UPDATE_PERMISSIONS)
+                .targetType("ROLE")
+                .targetId(role.getId())
+                .targetLabel(role.getCode())
+                .beforeData(new RolePermissionsAuditSnapshot(role.getCode(), previousCodes))
+                .afterData(new RolePermissionsAuditSnapshot(role.getCode(), List.copyOf(requestedCodes)))
+                .actorUserId(operatorUserId)
+                .build());
 
         log.info(
                 "Admin role permissions updated: operatorUserId={}, roleId={}, roleCode={}, permissionCount={}, invalidatedUsers={}",
@@ -162,5 +165,10 @@ public class AdminRoleService {
                 refreshed.getDescription(),
                 latestCodes,
                 refreshed.getUpdatedAt());
+    }
+
+    private record RolePermissionsAuditSnapshot(
+            @AuditField("角色代碼") String roleCode,
+            @AuditField("功能權限碼") List<String> permissions) {
     }
 }

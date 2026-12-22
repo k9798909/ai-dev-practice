@@ -1,5 +1,6 @@
 package com.staffhub.department.entity;
 
+import com.staffhub.audit.annotation.AuditField;
 import com.staffhub.department.enums.DepartmentStatus;
 import com.staffhub.department.enums.DepartmentUnitType;
 import lombok.AllArgsConstructor;
@@ -22,11 +23,22 @@ import java.time.LocalDateTime;
 public class Department {
 
     private Long id;
+
+    @AuditField("組織代碼")
     private String code;
+
+    @AuditField("組織名稱")
     private String name;
+
+    @AuditField("組織層級")
     private DepartmentUnitType unitType;
+
+    @AuditField("上層節點 ID")
     private Long parentId;
+
+    @AuditField("狀態")
     private DepartmentStatus status;
+
     private Long version;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

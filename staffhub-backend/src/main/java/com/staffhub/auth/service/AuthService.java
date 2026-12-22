@@ -1,5 +1,7 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.annotation.AuditField;
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -28,7 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -168,18 +169,15 @@ public class AuthService {
 
         int revokedOthers = sessionTerminationService.invalidateOtherSessions(user.getUsername(), currentSessionId);
 
-        auditLogService.record(
-                AuditModule.AUTH,
-                AuditAction.CHANGE_PASSWORD,
-                "USER",
-                user.getId(),
-                user.getUsername(),
-                null,
-                Map.of(
-                        "passwordChanged", true,
-                        "mustChangePasswordCleared", wasMustChange,
-                        "otherSessionsRevoked", revokedOthers),
-                userId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.AUTH)
+                .action(AuditAction.CHANGE_PASSWORD)
+                .targetType("USER")
+                .targetId(user.getId())
+                .targetLabel(user.getUsername())
+                .afterData(new ChangePasswordAuditSnapshot(true, wasMustChange, revokedOthers))
+                .actorUserId(userId)
+                .build());
 
         // 嚴禁記錄明文密碼或 passwordHash
         log.info("User changed own password: userId={}, otherSessionsRevoked={}", userId, revokedOthers);
@@ -204,17 +202,17 @@ public class AuthService {
         }
         userMapper.findByUsername(normalizedUsername).ifPresent(user -> {
             if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
-                auditLogService.record(
-                        AuditModule.AUTH,
-                        AuditAction.LOGIN_LOCKED,
-                        "USER",
-                        user.getId(),
-                        user.getUsername(),
-                        null,
-                        Map.of(
-                                "failedLoginCount", user.getFailedLoginCount() == null ? maxAttempts : user.getFailedLoginCount(),
-                                "lockDurationMinutes", lockMinutes),
-                        user.getId());
+                auditLogService.record(AuditLogCommand.builder()
+                        .module(AuditModule.AUTH)
+                        .action(AuditAction.LOGIN_LOCKED)
+                        .targetType("USER")
+                        .targetId(user.getId())
+                        .targetLabel(user.getUsername())
+                        .afterData(new LoginLockedAuditSnapshot(
+                                user.getFailedLoginCount() == null ? maxAttempts : user.getFailedLoginCount(),
+                                lockMinutes))
+                        .actorUserId(user.getId())
+                        .build());
                 log.warn(
                         "Account temporarily locked after failed logins: userId={}, lockMinutes={}",
                         user.getId(),
@@ -299,5 +297,16 @@ public class AuthService {
         }
         // 移除換行與控制字元以防止 Log Forging 偽造日誌紀錄
         return CONTROL_CHAR_PATTERN.matcher(value).replaceAll("_");
+    }
+
+    private record ChangePasswordAuditSnapshot(
+            @AuditField("密碼已變更") boolean passwordChanged,
+            @AuditField("已解除首次改密") boolean mustChangePasswordCleared,
+            @AuditField("已撤銷其他裝置工作階段") int otherSessionsRevoked) {
+    }
+
+    private record LoginLockedAuditSnapshot(
+            @AuditField("連續登入失敗次數") int failedLoginCount,
+            @AuditField("鎖定分鐘數") int lockDurationMinutes) {
     }
 }

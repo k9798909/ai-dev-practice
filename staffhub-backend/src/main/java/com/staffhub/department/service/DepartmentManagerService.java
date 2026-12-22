@@ -1,5 +1,7 @@
 package com.staffhub.department.service;
 
+import com.staffhub.audit.annotation.AuditField;
+import com.staffhub.audit.dto.AuditLogCommand;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
@@ -21,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 組織單位多主管指派業務服務，負責主管清單查詢、正／副主管指派防呆與解除指派。
@@ -104,15 +105,15 @@ public class DepartmentManagerService {
                 .filter(m -> m.employeeId().equals(request.employeeId()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("指派主管後無法讀回資料"));
-        auditLogService.record(
-                AuditModule.DEPARTMENT,
-                AuditAction.ASSIGN_MANAGER,
-                "DEPARTMENT_MANAGER",
-                departmentId + ":" + request.employeeId(),
-                department.getName() + " / " + employee.getFullName(),
-                null,
-                assigned,
-                operatorUserId);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.DEPARTMENT)
+                .action(AuditAction.ASSIGN_MANAGER)
+                .targetType("DEPARTMENT_MANAGER")
+                .targetId(departmentId + ":" + request.employeeId())
+                .targetLabel(department.getName() + " / " + employee.getFullName())
+                .afterData(assigned)
+                .actorUserId(operatorUserId)
+                .build());
         return assigned;
     }
 
@@ -131,13 +132,18 @@ public class DepartmentManagerService {
         if (deleted == 0) {
             throw new ResourceNotFoundException("該員工並非此單位的主管");
         }
-        auditLogService.record(
-                AuditModule.DEPARTMENT,
-                AuditAction.REMOVE_MANAGER,
-                "DEPARTMENT_MANAGER",
-                departmentId + ":" + employeeId,
-                department.getName() + " / employeeId=" + employeeId,
-                Map.of("departmentId", departmentId, "employeeId", employeeId),
-                null);
+        auditLogService.record(AuditLogCommand.builder()
+                .module(AuditModule.DEPARTMENT)
+                .action(AuditAction.REMOVE_MANAGER)
+                .targetType("DEPARTMENT_MANAGER")
+                .targetId(departmentId + ":" + employeeId)
+                .targetLabel(department.getName() + " / employeeId=" + employeeId)
+                .beforeData(new RemoveManagerAuditSnapshot(departmentId, employeeId))
+                .build());
+    }
+
+    private record RemoveManagerAuditSnapshot(
+            @AuditField("組織單位 ID") Long departmentId,
+            @AuditField("員工 ID") Long employeeId) {
     }
 }

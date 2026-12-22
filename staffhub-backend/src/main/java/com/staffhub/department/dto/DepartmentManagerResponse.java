@@ -1,5 +1,6 @@
 package com.staffhub.department.dto;
 
+import com.staffhub.audit.annotation.AuditField;
 import com.staffhub.department.enums.ManagerType;
 import com.staffhub.employee.enums.EmploymentStatus;
 
@@ -20,12 +21,12 @@ import java.time.LocalDateTime;
  */
 public record DepartmentManagerResponse(
         Long id,
-        Long departmentId,
-        Long employeeId,
-        String employeeNo,
-        String fullName,
-        String jobTitle,
-        EmploymentStatus employmentStatus,
-        ManagerType managerType,
+        @AuditField("組織單位 ID") Long departmentId,
+        @AuditField("員工 ID") Long employeeId,
+        @AuditField("員工編號") String employeeNo,
+        @AuditField("姓名") String fullName,
+        @AuditField("職稱") String jobTitle,
+        @AuditField("在職狀態") EmploymentStatus employmentStatus,
+        @AuditField("主管性質") ManagerType managerType,
         LocalDateTime createdAt) {
 }
