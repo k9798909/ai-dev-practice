@@ -1,6 +1,6 @@
 # Spec-008：帳號安全基線與統一分頁／URL 篩選規範
 
-- **狀態**：已驗收（PR #19 已通過審閱，分支 `feat/008-account-security-and-pagination`）
+- **狀態**：實作與測試完成（待獨立 Reviewer 審查與 PR）
 - **對應分支**：`feat/008-account-security-and-pagination`
 - **風險分級**：**Tier 2（高風險）**（涉及登入流程、密碼變更、帳號暫時鎖定、強制改密攔截與 `users` 表結構異動；需嚴格把關防帳號枚舉、無明文洩漏、併發計數與前後端一致性）
 - **相關 ADR**：[ADR-002](../docs/project/adr/002-authentication-session-jdbc.md)、[ADR-003](../docs/project/adr/003-api-response-format.md)、[ADR-004](../docs/project/adr/004-db-schema-and-migration.md)、[ADR-005](../docs/project/adr/005-frontend-ui-and-error-handling.md)
