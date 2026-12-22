@@ -76,10 +76,6 @@ const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () =
 function handleUserCommand(command: string): void {
   if (command === 'profile') {
     void router.push({ name: 'profile' })
-    return
-  }
-  if (command === 'logout') {
-    void handleLogout()
   }
 }
 </script>
@@ -140,19 +136,28 @@ function handleUserCommand(command: string): void {
           <ThemeToggleButton />
 
           <el-dropdown trigger="click" @command="handleUserCommand">
-            <el-button data-testid="topbar-user-menu" text :loading="loggingOut">
+            <el-button data-testid="topbar-user-menu" text>
               <span class="mr-1 font-medium">{{ authStore.user?.username ?? '使用者' }}</span>
               <el-icon><ArrowDown /></el-icon>
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="profile" :icon="UserFilled">個人資料</el-dropdown-item>
-                <el-dropdown-item command="logout" :icon="SwitchButton" divided>
-                  登出系統
-                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
+
+          <el-button
+            data-testid="topbar-logout-btn"
+            :icon="SwitchButton"
+            plain
+            size="small"
+            :loading="loggingOut"
+            aria-label="登出系統"
+            @click="handleLogout()"
+          >
+            登出
+          </el-button>
         </div>
       </header>
 
