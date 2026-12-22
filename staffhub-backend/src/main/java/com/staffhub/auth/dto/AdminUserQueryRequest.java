@@ -3,6 +3,7 @@ package com.staffhub.auth.dto;
 import com.staffhub.auth.enums.UserStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 系統管理帳號分頁查詢條件物件（供 {@code GET /api/admin/users} Query String 綁定使用）。
@@ -27,8 +28,8 @@ public record AdminUserQueryRequest(
      * 套用分頁預設值並正規化空白篩選條件。
      */
     public AdminUserQueryRequest {
-        keyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        roleCode = (roleCode == null || roleCode.isBlank()) ? null : roleCode.trim();
+        keyword = StringUtils.trimToNull(keyword);
+        roleCode = StringUtils.trimToNull(roleCode);
         page = (page == null) ? 1 : page;
         size = (size == null) ? 20 : size;
     }

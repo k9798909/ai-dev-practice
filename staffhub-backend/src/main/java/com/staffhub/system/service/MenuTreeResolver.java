@@ -5,6 +5,7 @@ import com.staffhub.system.dto.AdminMenuTreeNodeResponse;
 import com.staffhub.system.dto.MenuTreeNodeResponse;
 import com.staffhub.system.entity.SysMenuRecord;
 import com.staffhub.system.enums.MenuType;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -248,7 +249,7 @@ public final class MenuTreeResolver {
      * @return 整理後之權限碼清單
      */
     public static List<String> parsePermissionCodes(String raw) {
-        if (raw == null || raw.isBlank()) {
+        if (StringUtils.isBlank(raw)) {
             return List.of();
         }
         Set<String> tokens = new LinkedHashSet<>();
@@ -280,10 +281,7 @@ public final class MenuTreeResolver {
      * @return 正規化路徑或 {@code null}
      */
     public static String validateAndNormalizePath(MenuType menuType, String rawPath) {
-        String trimmed = rawPath == null ? null : rawPath.trim();
-        if (trimmed != null && trimmed.isEmpty()) {
-            trimmed = null;
-        }
+        String trimmed = StringUtils.trimToNull(rawPath);
 
         if (menuType == MenuType.DIR) {
             if (trimmed != null) {

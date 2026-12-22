@@ -2,6 +2,7 @@ package com.staffhub.audit.service;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -70,7 +71,7 @@ public final class AuditDataSanitizer {
      * @return 敏感回傳 {@code true}，否則回傳 {@code false}
      */
     public static boolean isSensitiveKey(String key) {
-        if (key == null || key.isBlank()) {
+        if (StringUtils.isBlank(key)) {
             return false;
         }
         String normalized = key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.apache.commons.lang3.StringUtils;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -50,10 +51,10 @@ public record CreateEmployeeRequest(
      * 正規化輸入欄位（去除前後空白、統一編號大寫與信箱小寫）。
      */
     public CreateEmployeeRequest {
-        employeeNo = employeeNo == null ? null : employeeNo.trim().toUpperCase(Locale.ROOT);
-        fullName = fullName == null ? null : fullName.trim();
-        email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
-        phone = (phone == null || phone.isBlank()) ? null : phone.trim();
-        jobTitle = jobTitle == null ? null : jobTitle.trim();
+        employeeNo = employeeNo == null ? null : StringUtils.trim(employeeNo).toUpperCase(Locale.ROOT);
+        fullName = StringUtils.trim(fullName);
+        email = email == null ? null : StringUtils.trim(email).toLowerCase(Locale.ROOT);
+        phone = StringUtils.trimToNull(phone);
+        jobTitle = StringUtils.trim(jobTitle);
     }
 }

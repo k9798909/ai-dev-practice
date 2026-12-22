@@ -2,6 +2,7 @@ package com.staffhub.common.web;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.MDC;
 
 import java.util.UUID;
@@ -72,7 +73,7 @@ public final class TraceIdContext {
      * @param traceId 欲綁定的追蹤碼
      */
     public static void set(String traceId) {
-        if (traceId == null || traceId.isBlank()) {
+        if (StringUtils.isBlank(traceId)) {
             MDC.remove(MDC_KEY);
             return;
         }

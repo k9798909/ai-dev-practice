@@ -2,6 +2,7 @@ package com.staffhub.common.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.staffhub.common.web.TraceIdContext;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 import java.util.Objects;
@@ -42,8 +43,7 @@ public record ApiResponse<T>(String status, String message, T data, List<FieldEr
      * @return 成功回應信封
      */
     public static <T> ApiResponse<T> ok(String message, T data) {
-        String resolvedMessage =
-                (message == null || message.isBlank()) ? ApiStatus.SUCCESS.getDefaultMessage() : message;
+        String resolvedMessage = StringUtils.defaultIfBlank(message, ApiStatus.SUCCESS.getDefaultMessage());
         return new ApiResponse<>(ApiStatus.SUCCESS.getCode(), resolvedMessage, data, null, TraceIdContext.current());
     }
 
@@ -77,7 +77,7 @@ public record ApiResponse<T>(String status, String message, T data, List<FieldEr
         if (status == ApiStatus.VALIDATION_ERROR) {
             throw new IllegalArgumentException("Use validationError(...) for VALIDATION_ERROR status");
         }
-        String resolvedMessage = (message == null || message.isBlank()) ? status.getDefaultMessage() : message;
+        String resolvedMessage = StringUtils.defaultIfBlank(message, status.getDefaultMessage());
         return new ApiResponse<>(status.getCode(), resolvedMessage, null, null, TraceIdContext.current());
     }
 
@@ -99,8 +99,7 @@ public record ApiResponse<T>(String status, String message, T data, List<FieldEr
      * @return 參數驗證錯誤回應信封（{@code data = null}，{@code errors} 必為陣列）
      */
     public static ApiResponse<Void> validationError(String message, List<FieldErrorDetail> errors) {
-        String resolvedMessage =
-                (message == null || message.isBlank()) ? ApiStatus.VALIDATION_ERROR.getDefaultMessage() : message;
+        String resolvedMessage = StringUtils.defaultIfBlank(message, ApiStatus.VALIDATION_ERROR.getDefaultMessage());
         List<FieldErrorDetail> safeErrors = (errors == null) ? List.of() : errors;
         return new ApiResponse<>(
                 ApiStatus.VALIDATION_ERROR.getCode(), resolvedMessage, null, safeErrors, TraceIdContext.current());

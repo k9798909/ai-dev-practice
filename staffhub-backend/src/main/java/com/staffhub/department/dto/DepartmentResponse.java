@@ -1,6 +1,5 @@
 package com.staffhub.department.dto;
 
-import com.staffhub.department.entity.Department;
 import com.staffhub.department.enums.DepartmentStatus;
 import com.staffhub.department.enums.DepartmentUnitType;
 
@@ -31,25 +30,4 @@ public record DepartmentResponse(
         Long version,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
-
-    /**
-     * 由資料庫模型與上層名稱組裝對外詳情 DTO。
-     *
-     * @param department 組織單位實體
-     * @param parentName 上層組織單位名稱（無上層時為 {@code null}）
-     * @return 對外回應 DTO
-     */
-    public static DepartmentResponse from(Department department, String parentName) {
-        return new DepartmentResponse(
-                department.getId(),
-                department.getCode(),
-                department.getName(),
-                department.getUnitType(),
-                department.getParentId(),
-                parentName,
-                department.getStatus(),
-                department.getVersion(),
-                department.getCreatedAt(),
-                department.getUpdatedAt());
-    }
 }

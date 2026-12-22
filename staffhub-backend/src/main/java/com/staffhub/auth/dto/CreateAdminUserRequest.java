@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 
@@ -33,7 +34,7 @@ public record CreateAdminUserRequest(
      * 僅針對 {@code username} 去除前後空白（保留大小寫以利驗證拒絕大寫字元）。
      */
     public CreateAdminUserRequest {
-        username = (username == null) ? null : username.trim();
+        username = StringUtils.trim(username);
     }
 
     /**

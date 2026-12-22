@@ -1,5 +1,6 @@
 package com.staffhub.audit.service;
 
+import com.staffhub.audit.converter.AuditLogConverter;
 import com.staffhub.audit.dto.AuditFieldChange;
 import com.staffhub.audit.dto.AuditLogDetailResponse;
 import com.staffhub.audit.dto.AuditLogListItemResponse;
@@ -15,6 +16,7 @@ import com.staffhub.common.web.TraceIdContext;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -42,6 +44,7 @@ public class AuditLogService {
     private static final String SYSTEM_ACTOR_USERNAME = "system";
 
     private final AuditLogMapper auditLogMapper;
+    private final AuditLogConverter auditLogConverter;
     private final JsonMapper jsonMapper;
 
     /**
@@ -90,10 +93,7 @@ public class AuditLogService {
             Object afterData,
             Long explicitUserId) {
         ActorSnapshot actor = resolveActor(explicitUserId);
-        String traceId = TraceIdContext.current();
-        if (traceId == null || traceId.isBlank()) {
-            traceId = TraceIdContext.generate();
-        }
+        String traceId = StringUtils.defaultIfBlank(TraceIdContext.current(), TraceIdContext.generate());
 
         AuditLogRecord record = AuditLogRecord.builder()
                 .traceId(traceId)
@@ -124,12 +124,12 @@ public class AuditLogService {
         int size = query.resolvedSize();
         int offset = (page - 1) * size;
 
-        String module = normalizeBlank(query.module());
-        String action = normalizeBlank(query.action());
-        String targetType = normalizeBlank(query.targetType());
-        String targetId = normalizeBlank(query.targetId());
-        String actorUsername = normalizeBlank(query.actorUsername());
-        String traceId = normalizeBlank(query.traceId());
+        String module = StringUtils.trimToNull(query.module());
+        String action = StringUtils.trimToNull(query.action());
+        String targetType = StringUtils.trimToNull(query.targetType());
+        String targetId = StringUtils.trimToNull(query.targetId());
+        String actorUsername = StringUtils.trimToNull(query.actorUsername());
+        String traceId = StringUtils.trimToNull(query.traceId());
 
         long total = auditLogMapper.countByFilter(
                 module, action, targetType, targetId, actorUsername, traceId, query.from(), query.to());
@@ -150,7 +150,7 @@ public class AuditLogService {
                         size,
                         offset)
                 .stream()
-                .map(AuditLogService::toListItem)
+                .map(auditLogConverter::toListItem)
                 .toList();
         return PageResponse.of(items, page, size, total);
     }
@@ -203,7 +203,7 @@ public class AuditLogService {
     }
 
     private Object deserializeJson(String json) {
-        if (json == null || json.isBlank()) {
+        if (StringUtils.isBlank(json)) {
             return null;
         }
         try {
@@ -228,32 +228,9 @@ public class AuditLogService {
         if (attributes instanceof ServletRequestAttributes servletAttributes) {
             HttpServletRequest request = servletAttributes.getRequest();
             String remoteAddr = request.getRemoteAddr();
-            return remoteAddr == null || remoteAddr.isBlank() ? null : remoteAddr;
+            return StringUtils.trimToNull(remoteAddr);
         }
         return null;
-    }
-
-    private static AuditLogListItemResponse toListItem(AuditLogRecord record) {
-        return new AuditLogListItemResponse(
-                record.getId(),
-                record.getTraceId(),
-                record.getActorUserId(),
-                record.getActorUsername(),
-                record.getModule(),
-                record.getAction(),
-                record.getTargetType(),
-                record.getTargetId(),
-                record.getTargetLabel(),
-                record.getIpAddress(),
-                record.getCreatedAt());
-    }
-
-    private static String normalizeBlank(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private static String truncateLabel(String label) {

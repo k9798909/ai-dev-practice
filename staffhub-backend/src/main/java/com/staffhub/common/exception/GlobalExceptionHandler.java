@@ -7,6 +7,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -107,7 +108,7 @@ public class GlobalExceptionHandler {
                 }
             } else {
                 String paramName = result.getMethodParameter().getParameterName();
-                String resolvedField = (paramName != null && !paramName.isBlank()) ? paramName : "parameter";
+                String resolvedField = StringUtils.defaultIfBlank(paramName, "parameter");
                 for (MessageSourceResolvable error : result.getResolvableErrors()) {
                     errors.add(
                             new FieldErrorDetail(resolvedField, resolveValidationMessage(error.getDefaultMessage())));
@@ -162,7 +163,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiResponse<Void>> handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        String fieldName = (ex.getName() != null && !ex.getName().isBlank()) ? ex.getName() : "parameter";
+        String fieldName = StringUtils.defaultIfBlank(ex.getName(), "parameter");
         return ResponseEntity.ok(ApiResponse.validationError(List.of(new FieldErrorDetail(fieldName, "參數型別不正確"))));
     }
 
@@ -228,7 +229,7 @@ public class GlobalExceptionHandler {
     private String extractFieldName(ConstraintViolation<?> violation) {
         String leafName = null;
         for (Path.Node node : violation.getPropertyPath()) {
-            if (node.getName() != null && !node.getName().isBlank()) {
+            if (StringUtils.isNotBlank(node.getName())) {
                 leafName = node.getName();
             }
         }
@@ -236,6 +237,6 @@ public class GlobalExceptionHandler {
     }
 
     private String resolveValidationMessage(String message) {
-        return (message == null || message.isBlank()) ? ApiStatus.VALIDATION_ERROR.getDefaultMessage() : message;
+        return StringUtils.defaultIfBlank(message, ApiStatus.VALIDATION_ERROR.getDefaultMessage());
     }
 }

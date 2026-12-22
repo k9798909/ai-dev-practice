@@ -5,6 +5,7 @@ import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.common.exception.BusinessException;
 import com.staffhub.common.exception.ResourceNotFoundException;
+import com.staffhub.department.converter.DepartmentConverter;
 import com.staffhub.department.dto.CreateDepartmentRequest;
 import com.staffhub.department.dto.DepartmentResponse;
 import com.staffhub.department.dto.DepartmentTreeNodeResponse;
@@ -33,6 +34,7 @@ import java.util.Objects;
 public class DepartmentService {
 
     private final DepartmentMapper departmentMapper;
+    private final DepartmentConverter departmentConverter;
     private final DepartmentManagerMapper departmentManagerMapper;
     private final EmployeeMapper employeeMapper;
     private final AuditLogService auditLogService;
@@ -117,7 +119,7 @@ public class DepartmentService {
                 null,
                 created,
                 operatorUserId);
-        return DepartmentResponse.from(created, parent == null ? null : parent.getName());
+        return departmentConverter.toResponse(created, parent == null ? null : parent.getName());
     }
 
     /**
@@ -318,6 +320,6 @@ public class DepartmentService {
                     .map(Department::getName)
                     .orElse(null);
         }
-        return DepartmentResponse.from(department, parentName);
+        return departmentConverter.toResponse(department, parentName);
     }
 }

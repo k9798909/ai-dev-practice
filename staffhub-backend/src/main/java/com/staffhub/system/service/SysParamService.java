@@ -15,6 +15,7 @@ import com.staffhub.system.dto.UpdateSysParamStatusRequest;
 import com.staffhub.system.entity.SysParamRecord;
 import com.staffhub.system.mapper.SysParamMapper;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -101,8 +102,8 @@ public class SysParamService {
         int size = query.resolvedSize();
         int offset = (page - 1) * size;
 
-        String groupCode = normalizeBlankToNull(query.groupCode());
-        String keyword = normalizeBlankToNull(query.keyword());
+        String groupCode = StringUtils.trimToNull(query.groupCode());
+        String keyword = StringUtils.trimToNull(query.keyword());
 
         long total = sysParamMapper.countAdminList(groupCode, keyword, query.enabled());
         if (total == 0L) {
@@ -138,7 +139,7 @@ public class SysParamService {
         String groupCode = request.groupCode().trim();
         String paramKey = request.paramKey().trim();
         String paramLabel = request.paramLabel().trim();
-        String description = normalizeBlankToNull(request.description());
+        String description = StringUtils.trimToNull(request.description());
         int sortOrder = request.sortOrder() == null ? 0 : request.sortOrder();
 
         if (sysParamMapper.findByGroupAndKey(groupCode, paramKey).isPresent()) {
@@ -195,7 +196,7 @@ public class SysParamService {
         String targetGroup = request.groupCode().trim();
         String targetKey = request.paramKey().trim();
         String targetLabel = request.paramLabel().trim();
-        String targetDescription = normalizeBlankToNull(request.description());
+        String targetDescription = StringUtils.trimToNull(request.description());
         int targetSortOrder = request.sortOrder() == null ? 0 : request.sortOrder();
 
         if (Boolean.TRUE.equals(existing.getIsSystem())
@@ -314,13 +315,5 @@ public class SysParamService {
                 existing.getGroupCode() + ":" + existing.getParamKey(),
                 existing,
                 null);
-    }
-
-    private static String normalizeBlankToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

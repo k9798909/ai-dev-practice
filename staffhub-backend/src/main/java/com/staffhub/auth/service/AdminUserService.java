@@ -3,8 +3,8 @@ package com.staffhub.auth.service;
 import com.staffhub.audit.enums.AuditAction;
 import com.staffhub.audit.enums.AuditModule;
 import com.staffhub.audit.service.AuditLogService;
+import com.staffhub.auth.converter.AdminUserConverter;
 import com.staffhub.auth.dto.AdminUserDetailResponse;
-import com.staffhub.auth.dto.AdminUserEmployeeSummary;
 import com.staffhub.auth.dto.AdminUserListItemResponse;
 import com.staffhub.auth.dto.AdminUserQueryRequest;
 import com.staffhub.auth.dto.AvailableEmployeeOptionResponse;
@@ -53,6 +53,7 @@ public class AdminUserService {
     private static final String OPTIMISTIC_LOCK_MESSAGE = "帳號資料已被其他人更新，請重新整理後再試";
 
     private final UserMapper userMapper;
+    private final AdminUserConverter adminUserConverter;
     private final RoleMapper roleMapper;
     private final EmployeeMapper employeeMapper;
     private final PasswordEncoder passwordEncoder;
@@ -91,7 +92,7 @@ public class AdminUserService {
                         row.username(),
                         row.status(),
                         rolesByUserId.getOrDefault(row.id(), List.of()),
-                        toEmployeeSummary(row),
+                        adminUserConverter.toEmployeeSummary(row),
                         row.lastLoginAt(),
                         row.version(),
                         row.createdAt(),
@@ -410,24 +411,6 @@ public class AdminUserService {
     private AdminUserDetailResponse toDetailResponse(AdminUserRow row) {
         List<String> roles = userMapper.findRoleCodesByUserId(row.id());
         List<String> permissions = userMapper.findPermissionCodesByUserId(row.id());
-        return new AdminUserDetailResponse(
-                row.id(),
-                row.username(),
-                row.status(),
-                roles,
-                permissions,
-                toEmployeeSummary(row),
-                row.lastLoginAt(),
-                row.version(),
-                row.createdAt(),
-                row.updatedAt());
-    }
-
-    private AdminUserEmployeeSummary toEmployeeSummary(AdminUserRow row) {
-        if (row.employeeId() == null) {
-            return null;
-        }
-        return new AdminUserEmployeeSummary(
-                row.employeeId(), row.employeeNo(), row.employeeFullName(), row.departmentName());
+        return adminUserConverter.toDetailResponse(row, roles, permissions);
     }
 }

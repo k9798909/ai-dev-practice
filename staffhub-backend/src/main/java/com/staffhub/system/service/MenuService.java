@@ -7,6 +7,7 @@ import com.staffhub.auth.entity.PermissionRecord;
 import com.staffhub.auth.mapper.RoleMapper;
 import com.staffhub.common.exception.BusinessException;
 import com.staffhub.common.exception.ResourceNotFoundException;
+import com.staffhub.system.converter.MenuConverter;
 import com.staffhub.system.dto.AdminMenuTreeNodeResponse;
 import com.staffhub.system.dto.CreateMenuRequest;
 import com.staffhub.system.dto.MenuTreeNodeResponse;
@@ -16,6 +17,7 @@ import com.staffhub.system.entity.SysMenuRecord;
 import com.staffhub.system.enums.MenuType;
 import com.staffhub.system.mapper.MenuMapper;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +49,7 @@ public class MenuService {
     private static final String OPTIMISTIC_LOCK_CONFLICT_MESSAGE = "資料已被其他使用者修改，請重新整理後再試";
 
     private final MenuMapper menuMapper;
+    private final MenuConverter menuConverter;
     private final RoleMapper roleMapper;
     private final AuditLogService auditLogService;
 
@@ -84,7 +87,7 @@ public class MenuService {
     public AdminMenuTreeNodeResponse createMenu(CreateMenuRequest request, Long operatorId) {
         String code = request.code().trim();
         String title = request.title().trim();
-        String iconKey = normalizeBlankToNull(request.iconKey());
+        String iconKey = StringUtils.trimToNull(request.iconKey());
         String path = MenuTreeResolver.validateAndNormalizePath(request.menuType(), request.path());
         String permissions = validateAndNormalizePermissions(request.requiredAnyPermissions());
 
@@ -128,7 +131,7 @@ public class MenuService {
                 null,
                 saved,
                 operatorId);
-        return toAdminNode(saved);
+        return menuConverter.toAdminNode(saved);
     }
 
     /**
@@ -147,7 +150,7 @@ public class MenuService {
 
         String code = request.code().trim();
         String title = request.title().trim();
-        String iconKey = normalizeBlankToNull(request.iconKey());
+        String iconKey = StringUtils.trimToNull(request.iconKey());
         String path = MenuTreeResolver.validateAndNormalizePath(request.menuType(), request.path());
         String permissions = validateAndNormalizePermissions(request.requiredAnyPermissions());
 
@@ -222,7 +225,7 @@ public class MenuService {
                 existing,
                 saved,
                 operatorId);
-        return toAdminNode(saved);
+        return menuConverter.toAdminNode(saved);
     }
 
     /**
@@ -268,7 +271,7 @@ public class MenuService {
                 existing,
                 saved,
                 operatorId);
-        return toAdminNode(saved);
+        return menuConverter.toAdminNode(saved);
     }
 
     /**
@@ -329,32 +332,5 @@ public class MenuService {
             }
         }
         return String.join(",", requested);
-    }
-
-    private static AdminMenuTreeNodeResponse toAdminNode(SysMenuRecord record) {
-        return new AdminMenuTreeNodeResponse(
-                record.getId(),
-                record.getParentId(),
-                record.getCode(),
-                record.getTitle(),
-                record.getMenuType(),
-                record.getPath(),
-                record.getIconKey(),
-                record.getRequiredAnyPermissions(),
-                record.getSortOrder() == null ? 0 : record.getSortOrder(),
-                record.getVisible(),
-                record.getEnabled(),
-                record.getIsSystem(),
-                record.getVersion(),
-                record.getUpdatedAt(),
-                List.of());
-    }
-
-    private static String normalizeBlankToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

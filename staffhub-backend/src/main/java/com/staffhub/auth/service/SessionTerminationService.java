@@ -2,6 +2,7 @@ package com.staffhub.auth.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public class SessionTerminationService {
      * @return 實際清除的 Session 筆數
      */
     public int invalidateAllSessions(String username) {
-        if (username == null || username.isBlank()) {
+        if (StringUtils.isBlank(username)) {
             return 0;
         }
         String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);

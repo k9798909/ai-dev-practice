@@ -12,6 +12,7 @@ import com.staffhub.department.enums.DepartmentStatus;
 import com.staffhub.department.mapper.DepartmentManagerMapper;
 import com.staffhub.department.mapper.DepartmentMapper;
 import com.staffhub.department.service.DepartmentTreeResolver;
+import com.staffhub.employee.converter.EmployeeConverter;
 import com.staffhub.employee.dto.AvailableUserOptionResponse;
 import com.staffhub.employee.dto.CreateEmployeeRequest;
 import com.staffhub.employee.dto.EmployeeListItemResponse;
@@ -47,6 +48,7 @@ public class EmployeeService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final EmployeeMapper employeeMapper;
+    private final EmployeeConverter employeeConverter;
     private final DepartmentMapper departmentMapper;
     private final DepartmentManagerMapper departmentManagerMapper;
     private final UserMapper userMapper;
@@ -186,7 +188,7 @@ public class EmployeeService {
 
         List<ManagedDepartmentSummary> managedDepartments =
                 departmentManagerMapper.findManagedDepartmentsByEmployeeId(id);
-        return toEmployeeResponse(detail, managedDepartments);
+        return employeeConverter.toEmployeeResponse(detail, managedDepartments);
     }
 
     /**
@@ -441,29 +443,6 @@ public class EmployeeService {
                 .orElseThrow(() -> new ResourceNotFoundException("查無此員工資料"));
         List<ManagedDepartmentSummary> managedDepartments =
                 departmentManagerMapper.findManagedDepartmentsByEmployeeId(id);
-        return toEmployeeResponse(detail, managedDepartments);
-    }
-
-    private EmployeeResponse toEmployeeResponse(
-            EmployeeListItemResponse detail, List<ManagedDepartmentSummary> managedDepartments) {
-        return new EmployeeResponse(
-                detail.id(),
-                detail.employeeNo(),
-                detail.userId(),
-                detail.username(),
-                detail.departmentId(),
-                detail.departmentCode(),
-                detail.departmentName(),
-                detail.fullName(),
-                detail.email(),
-                detail.phone(),
-                detail.jobTitle(),
-                detail.employmentStatus(),
-                detail.hireDate(),
-                detail.resignDate(),
-                detail.version(),
-                null,
-                detail.updatedAt(),
-                managedDepartments == null ? List.of() : managedDepartments);
+        return employeeConverter.toEmployeeResponse(detail, managedDepartments);
     }
 }

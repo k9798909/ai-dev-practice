@@ -8,7 +8,7 @@
 
 ## 一、技術棧與專案識別（已定案，詳見 `ADR-001`）
 - **系統名稱**：StaffHub（後端 `com.staffhub` / `staffhub-backend`；前端 `staffhub-frontend`）
-- **後端**：Java 25（JDK 25）＋ Spring Boot 4.1.3 ＋ Maven（`./mvnw`，Maven 3.10.2）＋ Lombok（BOM 託管，與 Java `record` 併用精簡樣板碼）＋ Spotless（對齊 IntelliJ 原生 `.editorconfig`：4 spaces、清未使用 import、import 順序與行尾衛生檢查）
+- **後端**：Java 25（JDK 25）＋ Spring Boot 4.1.3 ＋ Maven（`./mvnw`，Maven 3.10.2）＋ Lombok（BOM 託管，與 Java `record` 併用精簡樣板碼）＋ Apache Commons Lang 3（`3.22.0`，字串／通用工具如 `StringUtils`）＋ MapStruct（`1.6.3`，搭配 `lombok-mapstruct-binding` `0.2.0` 與 `-Amapstruct.defaultComponentModel=spring` 預設產生 Spring Bean 供建構子注入）＋ Spotless（對齊 IntelliJ 原生 `.editorconfig`：4 spaces、清未使用 import、import 順序與行尾衛生檢查）
   - 專案骨架：**強制由 Spring Initializr（`start.spring.io`）官方生成**至 `staffhub-backend/`
 - **資料存取層**：MyBatis（`mybatis-spring-boot-starter` 4.1.0）
 - **資料庫**：PostgreSQL 17 ＋ Flyway Migration（已於 `Spec-002` 導入：`V1` 收編 `SPRING_SESSION` 並關閉 `initialize-schema: never`，`V2` 建立認證與 RBAC 5 表；`application-prod.yml` 預設 `spring.flyway.enabled: false` 交由 DBA／獨立發版執行）
@@ -20,7 +20,7 @@
 - 採單一倉庫（Monorepo：`staffhub-backend/` ＋ `staffhub-frontend/`）。
 - 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
 - **功能模組內部標準分層慣例（全模組統一遵守）**：
-  - `controller/`（REST API 入口）、`service/`（業務邏輯與交易邊界）、`mapper/`（MyBatis 介面）、`dto/`（對外 Request/Response record）、`entity/`（對應資料表模型）、`enums/`（列舉）、`constant/`（常數，如權限碼）、`security/`（安全主體與安全擴充）、`seed/`（開發環境種子資料）。
+  - `controller/`（REST API 入口）、`service/`（業務邏輯與交易邊界）、`converter/`（MapStruct 物件轉換介面，命名 `XxxConverter` 以區隔 MyBatis `@Mapper`）、`mapper/`（MyBatis 介面）、`dto/`（對外 Request/Response record）、`entity/`（對應資料表模型）、`enums/`（列舉）、`constant/`（常數，如權限碼）、`security/`（安全主體與安全擴充）、`seed/`（開發環境種子資料）。
 - **MyBatis Mapper 拆分規範（純原生手寫 XML，採業界混合折衷派；不導入 MyBatis Generator / MyBatis-Plus）**：
   - **核心主檔／交易表（具獨立生命週期）**：嚴格 **一表一 Mapper**（例如 `users` → `UserMapper`、`roles` → `RoleMapper`、`departments` → `DepartmentMapper`、`employees` → `EmployeeMapper`）。
   - **純多對多關聯表（無獨立生命週期）**：掛載於「擁有該關聯之主表 Mapper」，不單獨開 Mapper（例如 `user_roles` 掛 `UserMapper`、`role_permissions` 掛 `RoleMapper`、`department_managers` 掛 `DepartmentMapper`）。

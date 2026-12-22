@@ -3,6 +3,7 @@ package com.staffhub.employee.dto;
 import com.staffhub.employee.enums.EmploymentStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 員工分頁查詢條件物件（供 {@code GET /api/employees} Query String 綁定使用）。
@@ -29,7 +30,7 @@ public record EmployeeQueryRequest(
      * 套用查詢預設值並正規化關鍵字。
      */
     public EmployeeQueryRequest {
-        keyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        keyword = StringUtils.trimToNull(keyword);
         includeSubDepartments = (includeSubDepartments == null) ? Boolean.TRUE : includeSubDepartments;
         page = (page == null) ? 1 : page;
         size = (size == null) ? 20 : size;
