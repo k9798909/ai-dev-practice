@@ -35,4 +35,4 @@
 - **AI 省 Token 分層驗證（零影響人類本機 Debug，不動測試設定檔）**：
   - 開發迭代期定向跑單一測試：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -BackendTest 目標類別Test` 或 `-FrontendTest 目標.spec.ts`
   - 交件／開 PR 前按異動端跑 1 次靜音全量回歸：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -Scope auto`
-- **跨模組腳本**（`sync:api`）：待後續補齊
+- **跨模組腳本（`staffhub-frontend/`）**：`npm run sync:api`（讀取本機 `dev` 後端 `http://localhost:8080/v3/api-docs`，自動生成 `src/types/api.generated.ts`）

@@ -1,5 +1,8 @@
 package com.staffhub.department.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.common.exception.BusinessException;
 import com.staffhub.common.exception.ResourceNotFoundException;
 import com.staffhub.department.dto.CreateDepartmentRequest;
@@ -18,7 +21,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -32,6 +37,7 @@ public class DepartmentService {
     private final DepartmentMapper departmentMapper;
     private final DepartmentManagerMapper departmentManagerMapper;
     private final EmployeeMapper employeeMapper;
+    private final AuditLogService auditLogService;
     private final DepartmentTreeResolver treeResolver = new DepartmentTreeResolver();
 
     /**
@@ -104,6 +110,15 @@ public class DepartmentService {
         Department created = departmentMapper
                 .findById(toInsert.getId())
                 .orElseThrow(() -> new IllegalStateException("建立組織單位後無法讀回資料：" + request.code()));
+        auditLogService.record(
+                AuditModule.DEPARTMENT,
+                AuditAction.CREATE,
+                "DEPARTMENT",
+                created.getId(),
+                created.getName(),
+                null,
+                snapshotDepartment(created),
+                operatorUserId);
         return DepartmentResponse.from(created, parent == null ? null : parent.getName());
     }
 
@@ -152,6 +167,15 @@ public class DepartmentService {
         Department updated = departmentMapper
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此組織單位"));
+        auditLogService.record(
+                AuditModule.DEPARTMENT,
+                AuditAction.UPDATE,
+                "DEPARTMENT",
+                updated.getId(),
+                updated.getName(),
+                snapshotDepartment(existing),
+                snapshotDepartment(updated),
+                operatorUserId);
         return toResponse(updated);
     }
 
@@ -211,6 +235,15 @@ public class DepartmentService {
         Department updated = departmentMapper
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此組織單位"));
+        auditLogService.record(
+                AuditModule.DEPARTMENT,
+                AuditAction.STATUS_CHANGE,
+                "DEPARTMENT",
+                updated.getId(),
+                updated.getName(),
+                snapshotDepartment(existing),
+                snapshotDepartment(updated),
+                operatorUserId);
         return toResponse(updated);
     }
 
@@ -288,5 +321,16 @@ public class DepartmentService {
                     .orElse(null);
         }
         return DepartmentResponse.from(department, parentName);
+    }
+
+    private static Map<String, Object> snapshotDepartment(Department department) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("id", department.getId());
+        snapshot.put("code", department.getCode());
+        snapshot.put("name", department.getName());
+        snapshot.put("unitType", department.getUnitType() == null ? null : department.getUnitType().name());
+        snapshot.put("parentId", department.getParentId());
+        snapshot.put("status", department.getStatus() == null ? null : department.getStatus().name());
+        return snapshot;
     }
 }

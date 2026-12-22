@@ -7,6 +7,7 @@ import com.staffhub.auth.dto.UpdateRolePermissionsRequest;
 import com.staffhub.auth.security.StaffHubUserPrincipal;
 import com.staffhub.auth.service.AdminRoleService;
 import com.staffhub.common.api.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +26,7 @@ import java.util.List;
  *
  * <p>所有端點強制要求 {@code system:admin} 功能權限碼（引用 {@link PermissionCodes#SYSTEM_ADMIN}）。
  */
+@Tag(name = "角色與權限管理", description = "系統角色與功能權限碼矩陣查詢與更新")
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor

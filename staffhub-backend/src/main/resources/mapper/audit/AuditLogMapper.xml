@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.audit.mapper.AuditLogMapper">
+
+    <sql id="AuditLogFilterWhere">
+        <where>
+            <if test="module != null and module != ''">
+                AND module = #{module}
+            </if>
+            <if test="action != null and action != ''">
+                AND action = #{action}
+            </if>
+            <if test="targetType != null and targetType != ''">
+                AND target_type = #{targetType}
+            </if>
+            <if test="targetId != null and targetId != ''">
+                AND target_id = #{targetId}
+            </if>
+            <if test="actorUsername != null and actorUsername != ''">
+                AND actor_username ILIKE '%' || #{actorUsername} || '%'
+            </if>
+            <if test="traceId != null and traceId != ''">
+                AND trace_id = #{traceId}
+            </if>
+            <if test="from != null">
+                AND created_at &gt;= #{from}
+            </if>
+            <if test="to != null">
+                AND created_at &lt;= #{to}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.staffhub.audit.entity.AuditLogRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO audit_logs (
+            trace_id,
+            actor_user_id,
+            actor_username,
+            module,
+            action,
+            target_type,
+            target_id,
+            target_label,
+            before_data,
+            after_data,
+            ip_address
+        ) VALUES (
+            #{traceId},
+            #{actorUserId},
+            #{actorUsername},
+            #{module},
+            #{action},
+            #{targetType},
+            #{targetId},
+            #{targetLabel},
+            CAST(#{beforeData} AS jsonb),
+            CAST(#{afterData} AS jsonb),
+            #{ipAddress}
+        )
+    </insert>
+
+    <select id="findById" resultType="com.staffhub.audit.entity.AuditLogRecord">
+        SELECT
+            id,
+            trace_id,
+            actor_user_id,
+            actor_username,
+            module,
+            action,
+            target_type,
+            target_id,
+            target_label,
+            before_data::text AS before_data,
+            after_data::text AS after_data,
+            ip_address,
+            created_at
+        FROM audit_logs
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByFilter" resultType="long">
+        SELECT COUNT(*)
+        FROM audit_logs
+        <include refid="AuditLogFilterWhere"/>
+    </select>
+
+    <select id="findPageByFilter" resultType="com.staffhub.audit.entity.AuditLogRecord">
+        SELECT
+            id,
+            trace_id,
+            actor_user_id,
+            actor_username,
+            module,
+            action,
+            target_type,
+            target_id,
+            target_label,
+            ip_address,
+            created_at
+        FROM audit_logs
+        <include refid="AuditLogFilterWhere"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>

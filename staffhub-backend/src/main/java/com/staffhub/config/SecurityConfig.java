@@ -1,6 +1,7 @@
 package com.staffhub.config;
 
 import com.staffhub.auth.constant.PermissionCodes;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -121,7 +122,8 @@ public class SecurityConfig {
             HttpSecurity http,
             ApiAuthenticationEntryPoint authenticationEntryPoint,
             ApiAccessDeniedHandler accessDeniedHandler,
-            SecurityContextRepository securityContextRepository)
+            SecurityContextRepository securityContextRepository,
+            @Value("${springdoc.api-docs.enabled:false}") boolean openApiEnabled)
             throws Exception {
         // SPA 前端須讀取 XSRF-TOKEN Cookie 並於變更類請求帶入 X-XSRF-TOKEN Header，同時顯式鎖定 SameSite=Lax
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
@@ -139,14 +141,29 @@ public class SecurityConfig {
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository))
                 .sessionManagement(session ->
                         session.sessionFixation(SessionManagementConfigurer.SessionFixationConfigurer::changeSessionId))
-                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET, "/api/auth/csrf")
-                        .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login")
-                        .permitAll()
-                        .requestMatchers("/api/admin/**")
-                        .hasAuthority(PermissionCodes.SYSTEM_ADMIN)
-                        .anyRequest()
-                        .authenticated())
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.GET, "/api/auth/csrf")
+                            .permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/auth/login")
+                            .permitAll();
+                    // 僅於 dev / test（springdoc.api-docs.enabled=true）暴露 OpenAPI 與 Swagger UI；prod 嚴格關閉
+                    if (openApiEnabled) {
+                        auth.requestMatchers(
+                                        HttpMethod.GET,
+                                        "/v3/api-docs",
+                                        "/v3/api-docs/**",
+                                        "/swagger-ui.html",
+                                        "/swagger-ui/**")
+                                .permitAll();
+                    }
+                    // 稽核日誌查詢改以獨立權限碼 audit:read 把關（必須置於 /api/admin/** 之前）
+                    auth.requestMatchers(HttpMethod.GET, "/api/admin/audit-logs", "/api/admin/audit-logs/**")
+                            .hasAuthority(PermissionCodes.AUDIT_READ)
+                            .requestMatchers("/api/admin/**")
+                            .hasAuthority(PermissionCodes.SYSTEM_ADMIN)
+                            .anyRequest()
+                            .authenticated();
+                })
                 .exceptionHandling(ex ->
                         ex.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler))
                 .build();

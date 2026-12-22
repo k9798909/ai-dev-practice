@@ -13,6 +13,7 @@ import ProfileView from '@/views/employees/ProfileView.vue'
 import RolePermissionView from '@/views/admin/RolePermissionView.vue'
 import ParamListView from '@/views/admin/ParamListView.vue'
 import MenuListView from '@/views/admin/MenuListView.vue'
+import AuditLogsView from '@/views/admin/AuditLogsView.vue'
 import UserListView from '@/views/admin/UserListView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
@@ -125,6 +126,16 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           requiredAnyPermissions: [PERMISSION_CODES.SYSTEM_ADMIN],
           title: '選單管理 - StaffHub',
+        },
+      },
+      {
+        path: 'admin/audit-logs',
+        name: 'admin-audit-logs',
+        component: AuditLogsView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.AUDIT_READ],
+          title: '操作稽核日誌 - StaffHub',
         },
       },
     ],

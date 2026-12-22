@@ -13,6 +13,7 @@ import com.staffhub.employee.dto.EmployeeResponse;
 import com.staffhub.employee.dto.UpdateEmployeeRequest;
 import com.staffhub.employee.dto.UpdateEmployeeStatusRequest;
 import com.staffhub.employee.service.EmployeeService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,6 +36,7 @@ import java.util.List;
  * <p>所有權限檢查一律引用 {@link PermissionCodes} 常數，操作者身分強制取自後端 {@link Authentication}，
  * 防止前端偽造 {@code userId} 或 {@code employeeId} 越權查詢（IDOR）。
  */
+@Tag(name = "員工管理", description = "員工主檔查詢、新增、編輯與在職狀態變更")
 @RestController
 @RequestMapping("/api/employees")
 @RequiredArgsConstructor

@@ -1,5 +1,8 @@
 package com.staffhub.auth.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.auth.dto.AdminUserDetailResponse;
 import com.staffhub.auth.dto.AdminUserEmployeeSummary;
 import com.staffhub.auth.dto.AdminUserListItemResponse;
@@ -54,6 +57,7 @@ public class AdminUserService {
     private final EmployeeMapper employeeMapper;
     private final PasswordEncoder passwordEncoder;
     private final SessionTerminationService sessionTerminationService;
+    private final AuditLogService auditLogService;
 
     /**
      * 依條件分頁查詢系統帳號清單（批次載入角色以避免 N+1，嚴格不含密碼雜湊）。
@@ -170,7 +174,23 @@ public class AdminUserService {
                 username,
                 request.employeeId());
 
-        return getUserById(newUser.getId());
+        AdminUserDetailResponse created = getUserById(newUser.getId());
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("id", created.id());
+        after.put("username", created.username());
+        after.put("status", created.status() == null ? null : created.status().name());
+        after.put("roles", created.roles());
+        after.put("employeeId", request.employeeId());
+        auditLogService.record(
+                AuditModule.ADMIN_USER,
+                AuditAction.CREATE,
+                "USER",
+                created.id(),
+                created.username(),
+                null,
+                after,
+                operatorUserId);
+        return created;
     }
 
     /**
@@ -223,6 +243,16 @@ public class AdminUserService {
         if (disablingOrLocking) {
             sessionTerminationService.invalidateAllSessions(target.getUsername());
         }
+
+        auditLogService.record(
+                AuditModule.ADMIN_USER,
+                AuditAction.STATUS_CHANGE,
+                "USER",
+                target.getId(),
+                target.getUsername(),
+                Map.of("status", target.getStatus().name()),
+                Map.of("status", nextStatus.name()),
+                operatorUserId);
 
         log.info(
                 "Admin user status updated: operatorUserId={}, targetUserId={}, fromStatus={}, toStatus={}",
@@ -281,6 +311,16 @@ public class AdminUserService {
 
         sessionTerminationService.invalidateAllSessions(target.getUsername());
 
+        auditLogService.record(
+                AuditModule.ADMIN_USER,
+                AuditAction.UPDATE_ROLES,
+                "USER",
+                target.getId(),
+                target.getUsername(),
+                Map.of("roles", currentRoles),
+                Map.of("roles", List.copyOf(normalizedCodes)),
+                operatorUserId);
+
         log.info(
                 "Admin user roles updated: operatorUserId={}, targetUserId={}, roleCodes={}",
                 operatorUserId,
@@ -316,7 +356,17 @@ public class AdminUserService {
             throw new BusinessException(OPTIMISTIC_LOCK_MESSAGE);
         }
 
-        sessionTerminationService.invalidateAllSessions(target.getUsername());
+        int sessionsRevoked = sessionTerminationService.invalidateAllSessions(target.getUsername());
+
+        auditLogService.record(
+                AuditModule.ADMIN_USER,
+                AuditAction.RESET_PASSWORD,
+                "USER",
+                target.getId(),
+                target.getUsername(),
+                null,
+                Map.of("passwordReset", true, "sessionsRevoked", sessionsRevoked),
+                operatorUserId);
 
         // 嚴禁記錄明文密碼或 passwordHash
         log.info("Admin user password reset: operatorUserId={}, targetUserId={}", operatorUserId, target.getId());

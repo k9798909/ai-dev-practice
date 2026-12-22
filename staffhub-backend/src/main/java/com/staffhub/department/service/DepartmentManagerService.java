@@ -1,5 +1,8 @@
 package com.staffhub.department.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.common.exception.BusinessException;
 import com.staffhub.common.exception.ResourceNotFoundException;
 import com.staffhub.department.dto.AssignDepartmentManagerRequest;
@@ -17,7 +20,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 組織單位多主管指派業務服務，負責主管清單查詢、正／副主管指派防呆與解除指派。
@@ -29,6 +34,7 @@ public class DepartmentManagerService {
     private final DepartmentMapper departmentMapper;
     private final DepartmentManagerMapper departmentManagerMapper;
     private final EmployeeMapper employeeMapper;
+    private final AuditLogService auditLogService;
 
     /**
      * 查詢指定組織單位的主管清單。
@@ -95,10 +101,25 @@ public class DepartmentManagerService {
             throw new BusinessException("該員工已是此單位的主管");
         }
 
-        return departmentManagerMapper.findManagersByDepartmentId(departmentId).stream()
+        DepartmentManagerResponse assigned = departmentManagerMapper.findManagersByDepartmentId(departmentId).stream()
                 .filter(m -> m.employeeId().equals(request.employeeId()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("指派主管後無法讀回資料"));
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("departmentId", departmentId);
+        after.put("employeeId", request.employeeId());
+        after.put("employeeName", employee.getFullName());
+        after.put("managerType", request.managerType() == null ? null : request.managerType().name());
+        auditLogService.record(
+                AuditModule.DEPARTMENT,
+                AuditAction.ASSIGN_MANAGER,
+                "DEPARTMENT_MANAGER",
+                departmentId + ":" + request.employeeId(),
+                department.getName() + " / " + employee.getFullName(),
+                null,
+                after,
+                operatorUserId);
+        return assigned;
     }
 
     /**
@@ -109,12 +130,20 @@ public class DepartmentManagerService {
      */
     @Transactional
     public void removeManager(Long departmentId, Long employeeId) {
-        departmentMapper
+        Department department = departmentMapper
                 .findById(departmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此組織單位"));
         int deleted = departmentManagerMapper.deleteByDepartmentIdAndEmployeeId(departmentId, employeeId);
         if (deleted == 0) {
             throw new ResourceNotFoundException("該員工並非此單位的主管");
         }
+        auditLogService.record(
+                AuditModule.DEPARTMENT,
+                AuditAction.REMOVE_MANAGER,
+                "DEPARTMENT_MANAGER",
+                departmentId + ":" + employeeId,
+                department.getName() + " / employeeId=" + employeeId,
+                Map.of("departmentId", departmentId, "employeeId", employeeId),
+                null);
     }
 }

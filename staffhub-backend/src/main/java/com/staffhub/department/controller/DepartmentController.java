@@ -10,6 +10,7 @@ import com.staffhub.department.dto.UpdateDepartmentRequest;
 import com.staffhub.department.dto.UpdateDepartmentStatusRequest;
 import com.staffhub.department.enums.DepartmentStatus;
 import com.staffhub.department.service.DepartmentService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,6 +34,7 @@ import java.util.List;
  * <p>所有寫入與狀態變更端點皆強制以 {@link PermissionCodes#DEPARTMENT_MANAGE} 進行後端授權控管，
  * 操作者身分一律從後端 {@link Authentication} 取得，絕不信任前端傳入的使用者識別碼。
  */
+@Tag(name = "組織架構", description = "公司→處→組階層樹查詢、新增、編輯與啟停")
 @RestController
 @RequestMapping("/api/departments")
 @RequiredArgsConstructor

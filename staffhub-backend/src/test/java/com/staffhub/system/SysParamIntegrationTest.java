@@ -75,13 +75,13 @@ class SysParamIntegrationTest {
         // 未登入呼叫 /api/auth/metadata 回 401
         mockMvc.perform(get("/api/auth/metadata")).andExpect(status().isUnauthorized());
 
-        // 一般已登入者可取得 5 角色與 7 權限碼
+        // 一般已登入者可取得 5 角色與 8 權限碼（含 V8 新增之 audit:read）
         MvcResult result = mockMvc
                 .perform(get("/api/auth/metadata").with(user(principalOf(100L, "employee", List.of(PermissionCodes.EMPLOYEE_SELF)))))
                 .andReturn();
         JsonNode root = assertSuccess(result);
         assertEquals(5, root.path("data").path("roles").size());
-        assertEquals(7, root.path("data").path("permissions").size());
+        assertEquals(8, root.path("data").path("permissions").size());
 
         // V6 核心字典應包含 4 個系統群組
         Integer sysCount = jdbcTemplate.queryForObject(

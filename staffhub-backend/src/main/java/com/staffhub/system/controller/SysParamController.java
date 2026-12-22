@@ -3,6 +3,7 @@ package com.staffhub.system.controller;
 import com.staffhub.common.api.ApiResponse;
 import com.staffhub.system.dto.ParamOptionResponse;
 import com.staffhub.system.service.SysParamService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,6 +18,7 @@ import java.util.Map;
  *
  * <p>所有已登入員工皆可呼叫，僅回傳 {@code enabled = true} 的非機密下拉字典項目；未登入回傳 {@code HTTP 401}。
  */
+@Tag(name = "系統參數字典", description = "已登入通用下拉字典查詢")
 @RestController
 @RequestMapping("/api/params")
 @RequiredArgsConstructor

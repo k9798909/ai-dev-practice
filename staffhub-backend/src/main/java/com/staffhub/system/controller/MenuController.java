@@ -4,6 +4,7 @@ import com.staffhub.auth.security.StaffHubUserPrincipal;
 import com.staffhub.common.api.ApiResponse;
 import com.staffhub.system.dto.MenuTreeNodeResponse;
 import com.staffhub.system.service.MenuService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ import java.util.List;
  * <p>本端點須登入（未登入由 Spring Security 回傳 {@code HTTP 401}），並依後端
  * {@code SecurityContext} 內之即時權限碼過濾並自動裁剪空目錄。
  */
+@Tag(name = "動態選單", description = "已登入使用者側邊欄動態選單查詢")
 @RestController
 @RequestMapping("/api/auth/menus")
 @RequiredArgsConstructor

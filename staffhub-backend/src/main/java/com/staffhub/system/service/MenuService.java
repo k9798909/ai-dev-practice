@@ -1,5 +1,8 @@
 package com.staffhub.system.service;
 
+import com.staffhub.audit.enums.AuditAction;
+import com.staffhub.audit.enums.AuditModule;
+import com.staffhub.audit.service.AuditLogService;
 import com.staffhub.auth.entity.PermissionRecord;
 import com.staffhub.auth.mapper.RoleMapper;
 import com.staffhub.common.exception.BusinessException;
@@ -19,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,6 +50,7 @@ public class MenuService {
 
     private final MenuMapper menuMapper;
     private final RoleMapper roleMapper;
+    private final AuditLogService auditLogService;
 
     /**
      * 依登入者權限碼查詢並組裝動態選單樹（僅含啟用且可見節點，並裁剪空目錄）。
@@ -115,6 +121,15 @@ public class MenuService {
         SysMenuRecord saved = menuMapper
                 .findById(record.getId())
                 .orElseThrow(() -> new BusinessException("新增選單後讀取失敗"));
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.CREATE,
+                "MENU",
+                saved.getId(),
+                saved.getCode(),
+                null,
+                snapshotMenu(saved),
+                operatorId);
         return toAdminNode(saved);
     }
 
@@ -197,10 +212,19 @@ public class MenuService {
             throw new BusinessException(OPTIMISTIC_LOCK_CONFLICT_MESSAGE);
         }
 
-        return menuMapper
+        SysMenuRecord saved = menuMapper
                 .findById(id)
-                .map(MenuService::toAdminNode)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此選單節點"));
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.UPDATE,
+                "MENU",
+                saved.getId(),
+                saved.getCode(),
+                snapshotMenu(existing),
+                snapshotMenu(saved),
+                operatorId);
+        return toAdminNode(saved);
     }
 
     /**
@@ -234,10 +258,19 @@ public class MenuService {
             throw new BusinessException(OPTIMISTIC_LOCK_CONFLICT_MESSAGE);
         }
 
-        return menuMapper
+        SysMenuRecord saved = menuMapper
                 .findById(id)
-                .map(MenuService::toAdminNode)
                 .orElseThrow(() -> new ResourceNotFoundException("查無此選單節點"));
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.STATUS_CHANGE,
+                "MENU",
+                saved.getId(),
+                saved.getCode(),
+                snapshotMenu(existing),
+                snapshotMenu(saved),
+                operatorId);
+        return toAdminNode(saved);
     }
 
     /**
@@ -262,6 +295,30 @@ public class MenuService {
         if (deleted == 0) {
             throw new BusinessException("無法刪除此選單節點，請重新整理後再試");
         }
+        auditLogService.record(
+                AuditModule.MENU,
+                AuditAction.DELETE,
+                "MENU",
+                existing.getId(),
+                existing.getCode(),
+                snapshotMenu(existing),
+                null);
+    }
+
+    private static Map<String, Object> snapshotMenu(SysMenuRecord record) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("parentId", record.getParentId());
+        map.put("code", record.getCode());
+        map.put("title", record.getTitle());
+        map.put("menuType", record.getMenuType());
+        map.put("path", record.getPath());
+        map.put("iconKey", record.getIconKey());
+        map.put("requiredAnyPermissions", record.getRequiredAnyPermissions());
+        map.put("sortOrder", record.getSortOrder());
+        map.put("visible", record.getVisible());
+        map.put("enabled", record.getEnabled());
+        map.put("isSystem", record.getIsSystem());
+        return map;
     }
 
     private void validateParentExistsAndIsDir(Long parentId) {
