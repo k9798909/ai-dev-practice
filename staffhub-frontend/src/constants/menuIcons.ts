@@ -1,4 +1,6 @@
 import {
+  Calendar,
+  Checked,
   Document,
   Folder,
   HomeFilled,
@@ -28,6 +30,8 @@ export const MENU_ICON_MAP: Readonly<Record<string, Component>> = {
   List,
   Folder,
   Document,
+  Calendar,
+  Checked,
 }
 
 /**
@@ -45,6 +49,8 @@ export const MENU_ICON_OPTIONS: readonly { key: string; label: string }[] = [
   { key: 'List', label: '列表 (List)' },
   { key: 'Folder', label: '資料夾 (Folder)' },
   { key: 'Document', label: '文件 (Document)' },
+  { key: 'Calendar', label: '行事曆 (Calendar)' },
+  { key: 'Checked', label: '簽核 (Checked)' },
 ]
 
 /**

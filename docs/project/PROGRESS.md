@@ -7,7 +7,8 @@
 ## 目前所處階段
 - **Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 已合併 `master`，PR #19／#20、`b78f0e8`）**：
   - 既有核心：`Spec-002` 認證／帳號與 RBAC、`Spec-003` 組織部門樹、`Spec-004` 員工主檔與多主管指派、`Spec-005` 系統參數字典與 Metadata 同步、`Spec-006` 動態選單樹、`Spec-007` 操作稽核日誌與 OpenAPI / `sync:api`、`Spec-008` 帳號安全基線與統一分頁／URL 篩選規範。
-  - 進行中分支（`feat/009-audit-log-details`，PR #21 待合併）：完成稽核日誌欄位中文與 `audit_log_details` 明細表（完整版 `V10`、`@AuditField` 白名單反射、移除 `FALLBACK_LABELS`、`AuditLogCommand` Builder 重構、欄位索引篩選與前端中文 Diff 顯示）。
+  - `feat/009-audit-log-details`（PR #21 已合併 `master`，`3a67a04`）：完成稽核日誌欄位中文與 `audit_log_details` 明細表（完整版 `V10`、`@AuditField` 白名單反射、移除 `FALLBACK_LABELS`、`AuditLogCommand` Builder 重構、欄位索引篩選與前端中文 Diff 顯示）。
+  - 進行中分支（`feat/010-leave-requests`）：已完成 `Spec-010` 請假單申請與主管簽核流程實作（`V11`、`pg_advisory_xact_lock`、半日 0.5 天粒度排除週末、主管子樹防 IDOR／禁自簽、人資唯讀、3 張前端頁面與測試），Reviewer 複審已 `APPROVE`。
 
 ## 最近 5 筆重要里程碑
 > 依 `AGENTS.md` 省 Token 原則僅保留最近 5 筆；早期基礎設施與 `Spec-001`／`Spec-002`／設計系統皆已合併 `master`，詳見 `git log` 與各規格／ADR。
@@ -19,10 +20,11 @@
 - [x] **`Spec-005` 系統參數維護與 Metadata 同步（PR #16 已合併 `master`，`3a5aea6`）**：Flyway `V6`（`sys_params` 與 11 筆系統核心字典）、`GET /api/auth/metadata`、`/api/params`、`/api/admin/params/**`、`metadata` store、`/admin/params` 與 `StatusTag`／列表接上字典快取。
 
 ## 接下來待辦（Next Steps）
-1. [ ] **啟動首張真實表單模組（如請假單）與後續前端表單底層收斂**：於表單開發時按需導入附件服務抽象與站內通知介面；待第一版跑順後，依實戰痛點整理並收斂前端表單底層元件與驗證規則。
-2. [ ] （配套待補）根目錄統一 `verify` 指令與 GitHub Actions CI
-3. [ ] （可選微調）`ResetUserPasswordRequest` 補齊英數 `@Pattern`（對齊 `ChangePasswordRequest`）
-4. [ ] （提醒）待本機啟動 `dev` 後端後，可執行一次 `npm run sync:api` 重新自動生成 `src/types/api.generated.ts`（本次已手動補齊 3 個 Schema 欄位保持型別一致）。
+1. [ ] **實作 `Spec-010` 請假單申請與主管簽核流程**：已完成 Gate 1 拍板（`DATE`＋`FULL/AM/PM` 0.5 天粒度、自動排除週末、暫不建通知層），下一步切出 `feat/010-leave-requests` 實作並於跑順後視痛點收斂前端表單底層元件與驗證規則。
+2. [ ] **站內通知層（尚未實作）**：`Spec-010` 決議本階段暫不建通知層（`LeaveNotificationService` 等），待後續獨立通知模組 Spec 再統一規劃與接入。
+3. [ ] （配套待補）根目錄統一 `verify` 指令與 GitHub Actions CI
+4. [ ] （可選微調）`ResetUserPasswordRequest` 補齊英數 `@Pattern`（對齊 `ChangePasswordRequest`）
+5. [ ] （提醒）待本機啟動 `dev` 後端後，可執行一次 `npm run sync:api` 重新自動生成 `src/types/api.generated.ts`。
 
 ## 待決事項 / 備忘
 - 本機環境皆已就緒：Temurin JDK `25.0.5.1 LTS`、Node.js `v26.15.0`、Docker `29.10.2`（Compose `v5.8.1`）、GitHub CLI `2.106.1`。

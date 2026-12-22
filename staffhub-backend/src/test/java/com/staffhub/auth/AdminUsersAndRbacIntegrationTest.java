@@ -474,20 +474,32 @@ class AdminUsersAndRbacIntegrationTest {
         }
         jdbcTemplate.update("DELETE FROM role_permissions WHERE role_id = ?", roleId);
         List<String> defaults = switch (roleCode) {
-            case "EMPLOYEE" -> List.of(PermissionCodes.EMPLOYEE_SELF);
-            case "MANAGER" -> List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_DEPT);
+            case "EMPLOYEE" -> List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.LEAVE_SELF);
+            case "MANAGER" -> List.of(
+                    PermissionCodes.EMPLOYEE_SELF,
+                    PermissionCodes.EMPLOYEE_DEPT,
+                    PermissionCodes.LEAVE_SELF,
+                    PermissionCodes.LEAVE_APPROVE);
             case "HR_STAFF" -> List.of(
                     PermissionCodes.EMPLOYEE_SELF,
                     PermissionCodes.EMPLOYEE_READ,
                     PermissionCodes.EMPLOYEE_WRITE,
-                    PermissionCodes.DEPARTMENT_READ);
+                    PermissionCodes.DEPARTMENT_READ,
+                    PermissionCodes.LEAVE_SELF,
+                    PermissionCodes.LEAVE_READ);
             case "HR_MANAGER" -> List.of(
                     PermissionCodes.EMPLOYEE_SELF,
                     PermissionCodes.EMPLOYEE_READ,
                     PermissionCodes.EMPLOYEE_WRITE,
                     PermissionCodes.DEPARTMENT_READ,
-                    PermissionCodes.DEPARTMENT_MANAGE);
-            case "IT_ADMIN" -> List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN);
+                    PermissionCodes.DEPARTMENT_MANAGE,
+                    PermissionCodes.LEAVE_SELF,
+                    PermissionCodes.LEAVE_READ);
+            case "IT_ADMIN" -> List.of(
+                    PermissionCodes.EMPLOYEE_SELF,
+                    PermissionCodes.SYSTEM_ADMIN,
+                    PermissionCodes.AUDIT_READ,
+                    PermissionCodes.LEAVE_SELF);
             default -> List.of();
         };
         for (String permCode : defaults) {

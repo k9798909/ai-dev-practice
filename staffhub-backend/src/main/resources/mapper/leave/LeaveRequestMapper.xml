@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.staffhub.leave.mapper.LeaveRequestMapper">
+
+    <resultMap id="LeaveRequestEntityMap" type="com.staffhub.leave.entity.LeaveRequest">
+        <id column="id" property="id"/>
+        <result column="request_no" property="requestNo"/>
+        <result column="employee_id" property="employeeId"/>
+        <result column="department_id" property="departmentId"/>
+        <result column="leave_type" property="leaveType"/>
+        <result column="start_date" property="startDate"/>
+        <result column="start_period" property="startPeriod"/>
+        <result column="end_date" property="endDate"/>
+        <result column="end_period" property="endPeriod"/>
+        <result column="total_days" property="totalDays"/>
+        <result column="reason" property="reason"/>
+        <result column="status" property="status"/>
+        <result column="reviewer_employee_id" property="reviewerEmployeeId"/>
+        <result column="reviewed_at" property="reviewedAt"/>
+        <result column="review_comment" property="reviewComment"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+    </resultMap>
+
+    <resultMap id="LeaveRequestResponseMap" type="com.staffhub.leave.dto.LeaveRequestResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="request_no" javaType="java.lang.String"/>
+            <arg column="employee_id" javaType="java.lang.Long"/>
+            <arg column="employee_no" javaType="java.lang.String"/>
+            <arg column="employee_name" javaType="java.lang.String"/>
+            <arg column="department_id" javaType="java.lang.Long"/>
+            <arg column="department_name" javaType="java.lang.String"/>
+            <arg column="leave_type" javaType="java.lang.String"/>
+            <arg column="start_date" javaType="java.time.LocalDate"/>
+            <arg column="start_period" javaType="com.staffhub.leave.enums.LeavePeriod"/>
+            <arg column="end_date" javaType="java.time.LocalDate"/>
+            <arg column="end_period" javaType="com.staffhub.leave.enums.LeavePeriod"/>
+            <arg column="total_days" javaType="java.math.BigDecimal"/>
+            <arg column="reason" javaType="java.lang.String"/>
+            <arg column="status" javaType="com.staffhub.leave.enums.LeaveStatus"/>
+            <arg column="reviewer_employee_id" javaType="java.lang.Long"/>
+            <arg column="reviewer_name" javaType="java.lang.String"/>
+            <arg column="reviewed_at" javaType="java.time.LocalDateTime"/>
+            <arg column="review_comment" javaType="java.lang.String"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="responseColumns">
+        lr.id,
+        lr.request_no,
+        lr.employee_id,
+        e.employee_no,
+        e.full_name AS employee_name,
+        lr.department_id,
+        d.name AS department_name,
+        lr.leave_type,
+        lr.start_date,
+        lr.start_period,
+        lr.end_date,
+        lr.end_period,
+        lr.total_days,
+        lr.reason,
+        lr.status,
+        lr.reviewer_employee_id,
+        rev.full_name AS reviewer_name,
+        lr.reviewed_at,
+        lr.review_comment,
+        lr.version,
+        lr.created_at,
+        lr.updated_at
+    </sql>
+
+    <sql id="listWhereClause">
+        <where>
+            <if test="employeeId != null">
+                AND lr.employee_id = #{employeeId}
+            </if>
+            <if test="departmentIds != null and !departmentIds.isEmpty()">
+                AND lr.department_id IN
+                <foreach collection="departmentIds" item="deptId" open="(" separator="," close=")">
+                    #{deptId}
+                </foreach>
+            </if>
+            <if test="excludeEmployeeId != null">
+                AND lr.employee_id &lt;&gt; #{excludeEmployeeId}
+            </if>
+            <if test="status != null">
+                AND lr.status = #{status}
+            </if>
+            <if test="leaveType != null and leaveType != ''">
+                AND lr.leave_type = #{leaveType}
+            </if>
+            <if test="startDateFrom != null">
+                AND lr.end_date &gt;= #{startDateFrom}
+            </if>
+            <if test="endDateTo != null">
+                AND lr.start_date &lt;= #{endDateTo}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    LOWER(lr.request_no) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                    OR LOWER(e.employee_no) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                    OR LOWER(e.full_name) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                    OR LOWER(lr.reason) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                )
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.staffhub.leave.entity.LeaveRequest"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO leave_requests (
+            request_no,
+            employee_id,
+            department_id,
+            leave_type,
+            start_date,
+            start_period,
+            end_date,
+            end_period,
+            total_days,
+            reason,
+            status,
+            version,
+            created_at,
+            updated_at,
+            created_by,
+            updated_by
+        ) VALUES (
+            #{requestNo},
+            #{employeeId},
+            #{departmentId},
+            #{leaveType},
+            #{startDate},
+            #{startPeriod},
+            #{endDate},
+            #{endPeriod},
+            #{totalDays},
+            #{reason},
+            #{status},
+            0,
+            CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP,
+            #{createdBy},
+            #{updatedBy}
+        )
+    </insert>
+
+    <select id="findById" resultMap="LeaveRequestEntityMap">
+        SELECT id,
+               request_no,
+               employee_id,
+               department_id,
+               leave_type,
+               start_date,
+               start_period,
+               end_date,
+               end_period,
+               total_days,
+               reason,
+               status,
+               reviewer_employee_id,
+               reviewed_at,
+               review_comment,
+               version,
+               created_at,
+               updated_at,
+               created_by,
+               updated_by
+        FROM leave_requests
+        WHERE id = #{id}
+    </select>
+
+    <select id="findResponseById" resultMap="LeaveRequestResponseMap">
+        SELECT <include refid="responseColumns"/>
+        FROM leave_requests lr
+        INNER JOIN employees e ON e.id = lr.employee_id
+        INNER JOIN departments d ON d.id = lr.department_id
+        LEFT JOIN employees rev ON rev.id = lr.reviewer_employee_id
+        WHERE lr.id = #{id}
+    </select>
+
+    <select id="findActiveByEmployeeAndDateRange" resultMap="LeaveRequestEntityMap">
+        SELECT id,
+               request_no,
+               employee_id,
+               department_id,
+               leave_type,
+               start_date,
+               start_period,
+               end_date,
+               end_period,
+               total_days,
+               reason,
+               status,
+               reviewer_employee_id,
+               reviewed_at,
+               review_comment,
+               version,
+               created_at,
+               updated_at,
+               created_by,
+               updated_by
+        FROM leave_requests
+        WHERE employee_id = #{employeeId}
+          AND status IN ('PENDING', 'APPROVED')
+          AND start_date &lt;= #{endDate}
+          AND end_date &gt;= #{startDate}
+    </select>
+
+    <select id="acquireTransactionLock" resultType="java.lang.Integer">
+        SELECT 1 FROM pg_advisory_xact_lock(hashtext(#{lockKey}))
+    </select>
+
+    <select id="findMaxRequestNoByPrefix" resultType="java.lang.String">
+        SELECT MAX(request_no)
+        FROM leave_requests
+        WHERE request_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <update id="updateStatusWithOptimisticLock">
+        UPDATE leave_requests
+        SET status = #{targetStatus},
+            reviewer_employee_id = #{reviewerEmployeeId},
+            reviewed_at = #{reviewedAt},
+            review_comment = #{reviewComment},
+            version = version + 1,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+          AND version = #{expectedVersion}
+    </update>
+
+    <select id="findList" resultMap="LeaveRequestResponseMap">
+        SELECT <include refid="responseColumns"/>
+        FROM leave_requests lr
+        INNER JOIN employees e ON e.id = lr.employee_id
+        INNER JOIN departments d ON d.id = lr.department_id
+        LEFT JOIN employees rev ON rev.id = lr.reviewer_employee_id
+        <include refid="listWhereClause"/>
+        ORDER BY lr.created_at DESC, lr.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        FROM leave_requests lr
+        INNER JOIN employees e ON e.id = lr.employee_id
+        <include refid="listWhereClause"/>
+    </select>
+
+</mapper>
