@@ -122,7 +122,9 @@ class UserAndRoleMapperIntegrationTest {
                         PermissionCodes.DEPARTMENT_READ,
                         PermissionCodes.EMPLOYEE_READ,
                         PermissionCodes.EMPLOYEE_SELF,
-                        PermissionCodes.EMPLOYEE_WRITE),
+                        PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.LEAVE_READ,
+                        PermissionCodes.LEAVE_SELF),
                 userMapper.findPermissionCodesByUserId(hrUser.getId()));
 
         UserRecord multiRoleUser = createUserWithRoles("mapper-multi", List.of("EMPLOYEE", "MANAGER", "IT_ADMIN"));
@@ -133,6 +135,8 @@ class UserAndRoleMapperIntegrationTest {
                         PermissionCodes.AUDIT_READ,
                         PermissionCodes.EMPLOYEE_DEPT,
                         PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.LEAVE_APPROVE,
+                        PermissionCodes.LEAVE_SELF,
                         PermissionCodes.SYSTEM_ADMIN),
                 userMapper.findPermissionCodesByUserId(multiRoleUser.getId()));
 

@@ -5,6 +5,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { auditLogsApi, type AuditLogDetail, type AuditLogPageResponse } from '@/api/auditLogs'
 import AuditLogsView from '@/views/admin/AuditLogsView.vue'
 
+const pushMock = vi.fn<(to: unknown) => Promise<void>>()
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-router')>()
+  return {
+    ...actual,
+    useRoute: () => ({ query: {}, fullPath: '/admin/audit-logs' }),
+    useRouter: () => ({ push: pushMock, replace: vi.fn<() => Promise<void>>() }),
+  }
+})
+
 vi.mock('@/api/auditLogs', () => ({
   auditLogsApi: {
     listAuditLogs: vi.fn<() => Promise<AuditLogPageResponse>>().mockResolvedValue({
@@ -52,7 +62,8 @@ vi.mock('@/api/auditLogs', () => ({
 }))
 
 describe('AuditLogsView', () => {
-  it('loads audit logs with Chinese labels and opens detail diff drawer', async () => {
+  it('loads audit logs with Chinese labels and navigates to full detail page', async () => {
+    pushMock.mockClear()
     const wrapper = mount(AuditLogsView, {
       global: {
         plugins: [ElementPlus],
@@ -70,6 +81,9 @@ describe('AuditLogsView', () => {
     await wrapper.get('[data-testid="view-audit-1"]').trigger('click')
     await flushPromises()
 
-    expect(auditLogsApi.getAuditLogById).toHaveBeenCalledWith(1)
+    expect(pushMock).toHaveBeenCalledWith({
+      path: '/admin/audit-logs/1',
+      query: { returnTo: '/admin/audit-logs' },
+    })
   })
 })

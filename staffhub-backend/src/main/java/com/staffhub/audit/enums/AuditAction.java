@@ -20,6 +20,9 @@ public enum AuditAction {
     UNLOCK("解除鎖定"),
     ASSIGN_MANAGER("指派主管"),
     REMOVE_MANAGER("解除主管"),
+    APPROVE("核准"),
+    REJECT("退回"),
+    CANCEL("撤回"),
     DELETE("刪除");
 
     private final String label;

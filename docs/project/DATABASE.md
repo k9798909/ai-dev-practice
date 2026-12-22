@@ -175,3 +175,29 @@
 | `after_value` | `TEXT` | Y | `NULL` | 變更後脫敏字串化值 |
 
 - **索引**：`idx_audit_log_details_audit_log_id (audit_log_id, id)`、`idx_audit_log_details_field_name (field_name, audit_log_id DESC)`。
+
+---
+
+## `V11`（`Spec-010`）— 請假單主表（`leave_requests`）
+無物理外鍵、＋標準 4 稽核欄、`version` 樂觀鎖；採 `DATE + FULL/AM/PM`（最小 0.5 天，自動排除週末），單號產生與同員工重疊檢核採 PostgreSQL `pg_advisory_xact_lock` 序列化。
+
+| 欄位 | 型別 | Null | 約束 / 預設 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | N | `PK`, IDENTITY | 請假單技術主鍵 |
+| `request_no` | `VARCHAR(32)` | N | `UK` | 業務單號（如 `LV-YYYYMMDD-0001`） |
+| `employee_id` | `BIGINT` | N | `IDX` | 邏輯關聯 `employees.id` |
+| `department_id` | `BIGINT` | N | `IDX` | 送出當下部門快照（邏輯關聯 `departments.id`） |
+| `leave_type` | `VARCHAR(32)` | N | — | 假別代碼（對應 `sys_params.leave_type`） |
+| `start_date` / `end_date` | `DATE` | N | `CHECK(end >= start)` | 請假起訖日期 |
+| `start_period` / `end_period` | `VARCHAR(8)` | N | `DEFAULT 'FULL'`, `CHECK(FULL/AM/PM)` | 請假起訖時段 |
+| `total_days` | `DECIMAL(5,1)` | N | `CHECK(> 0)` | 請假總天數（排除週六／週日） |
+| `reason` | `VARCHAR(500)` | N | — | 請假事由 |
+| `status` | `VARCHAR(32)` | N | `DEFAULT 'PENDING'`, `CHECK(PENDING/APPROVED/REJECTED/CANCELLED)` | 簽核狀態 |
+| `reviewer_employee_id` | `BIGINT` | Y | — | 簽核主管員工 ID（邏輯關聯 `employees.id`） |
+| `reviewed_at` | `TIMESTAMP` | Y | `NULL` | 簽核完成時間（`Asia/Taipei`） |
+| `review_comment` | `VARCHAR(500)` | Y | `NULL` | 簽核意見（退回時必填） |
+| `version` | `INTEGER` | N | `0` | 樂觀鎖版本號 |
+
+- **索引**：`idx_leave_requests_employee_status_date (employee_id, status, start_date, end_date)`、`idx_leave_requests_dept_status_created (department_id, status, created_at DESC)`、`idx_leave_requests_status_created (status, created_at DESC)`。
+- **權限碼（新增 3 碼，全系統共 11 碼 / 23 筆 `role_permissions`）**：`leave:self`（全員）、`leave:approve`（`MANAGER`）、`leave:read`（`HR_STAFF`、`HR_MANAGER`）。
+- **字典與選單種子**：`sys_params` 新增 `leave_type`（5 筆）與 `leave_status`（4 筆，`is_system=TRUE`）；`sys_menus` 新增 `leave-group`（→ `my-leaves` `/leaves`、`leave-approvals` `/leaves/approvals`、`hr-leaves` `/hr/leaves`）。

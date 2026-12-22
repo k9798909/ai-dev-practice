@@ -47,6 +47,21 @@ public final class PermissionCodes {
      */
     public static final String AUDIT_READ = "audit:read";
 
+    /**
+     * 請假自助：送出、查詢本人與撤回待審請假單。
+     */
+    public static final String LEAVE_SELF = "leave:self";
+
+    /**
+     * 請假簽核：查詢管轄組織子樹假單並核准或退回下屬請假單。
+     */
+    public static final String LEAVE_APPROVE = "leave:approve";
+
+    /**
+     * 請假查詢：人資唯讀查詢全公司請假單紀錄。
+     */
+    public static final String LEAVE_READ = "leave:read";
+
     private PermissionCodes() {
     }
 }

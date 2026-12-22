@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { Refresh, Search, View } from '@element-plus/icons-vue'
 import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-import {
-  auditLogsApi,
-  type AuditLogDetail,
-  type AuditLogListItem,
-} from '@/api/auditLogs'
+import { auditLogsApi, type AuditLogListItem } from '@/api/auditLogs'
 import PageContainer from '@/components/common/PageContainer.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
 import { useUrlListQuery } from '@/composables/useUrlListQuery'
@@ -20,6 +17,7 @@ const MODULE_OPTIONS = [
   { label: '員工主檔 (EMPLOYEE)', value: 'EMPLOYEE' },
   { label: '系統參數 (SYS_PARAM)', value: 'SYS_PARAM' },
   { label: '選單管理 (MENU)', value: 'MENU' },
+  { label: '請假管理 (LEAVE)', value: 'LEAVE' },
 ]
 
 const ACTION_OPTIONS = [
@@ -34,6 +32,9 @@ const ACTION_OPTIONS = [
   { label: '解除鎖定 (UNLOCK)', value: 'UNLOCK' },
   { label: '指派主管 (ASSIGN_MANAGER)', value: 'ASSIGN_MANAGER' },
   { label: '解除主管 (REMOVE_MANAGER)', value: 'REMOVE_MANAGER' },
+  { label: '核准 (APPROVE)', value: 'APPROVE' },
+  { label: '退回 (REJECT)', value: 'REJECT' },
+  { label: '撤回 (CANCEL)', value: 'CANCEL' },
   { label: '刪除 (DELETE)', value: 'DELETE' },
 ]
 
@@ -76,12 +77,11 @@ const dateRange = ref<[string, string] | null>(
   filters.from && filters.to ? [filters.from, filters.to] : null,
 )
 
+const route = useRoute()
+const router = useRouter()
+
 const total = ref(0)
 const rows = ref<AuditLogListItem[]>([])
-
-const drawerVisible = ref(false)
-const detail = ref<AuditLogDetail | null>(null)
-const detailLoading = ref(false)
 
 const { loading, execute: loadLogs } = useAsyncAction(async () => {
   filters.from = dateRange.value?.[0] || undefined
@@ -129,39 +129,12 @@ function handleSizeChange(nextSize: number): void {
   void loadLogs()
 }
 
-async function openDetail(row: AuditLogListItem): Promise<void> {
+function openDetail(row: AuditLogListItem): void {
   if (row.id === undefined) return
-  drawerVisible.value = true
-  detailLoading.value = true
-  detail.value = null
-  try {
-    detail.value = await auditLogsApi.getAuditLogById(row.id)
-  } finally {
-    detailLoading.value = false
-  }
-}
-
-function formatSnapshotValue(value: unknown): string {
-  if (value === null || value === undefined || value === '') {
-    return '-'
-  }
-  if (value === true || value === 'true') {
-    return '是'
-  }
-  if (value === false || value === 'false') {
-    return '否'
-  }
-  if (typeof value === 'object') {
-    return JSON.stringify(value)
-  }
-  return String(value)
-}
-
-function formatJson(value: unknown): string {
-  if (value === null || value === undefined) {
-    return 'null'
-  }
-  return JSON.stringify(value, null, 2)
+  void router.push({
+    path: `/admin/audit-logs/${row.id}`,
+    query: { returnTo: route.fullPath },
+  })
 }
 
 function actionTagType(action: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' {
@@ -350,71 +323,5 @@ onMounted(() => {
         />
       </div>
     </el-card>
-
-    <el-drawer v-model="drawerVisible" title="稽核日誌詳情" size="640px" destroy-on-close>
-      <div v-loading="detailLoading" class="min-h-40 space-y-4">
-        <template v-if="detail">
-          <el-descriptions :column="2" border size="small">
-            <el-descriptions-item label="紀錄 ID">{{ detail.id }}</el-descriptions-item>
-            <el-descriptions-item label="時間">{{ formatDateTime(detail.createdAt) }}</el-descriptions-item>
-            <el-descriptions-item label="操作者">{{ detail.actorUsername }}</el-descriptions-item>
-            <el-descriptions-item label="來源 IP">{{ detail.ipAddress || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="模組">
-              <span>{{ detail.moduleLabel || detail.module }}</span>
-              <span class="sh-mono-code sh-muted-text ml-1 text-xs">({{ detail.module }})</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="動作">
-              <span>{{ detail.actionLabel || detail.action }}</span>
-              <span class="sh-mono-code sh-muted-text ml-1 text-xs">({{ detail.action }})</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="目標" :span="2">
-              {{ detail.targetLabel || detail.targetId }}（{{ detail.targetType }} #{{ detail.targetId }}）
-            </el-descriptions-item>
-            <el-descriptions-item label="Trace ID" :span="2">
-              <span class="sh-mono-code text-xs">{{ detail.traceId }}</span>
-            </el-descriptions-item>
-          </el-descriptions>
-
-          <div>
-            <h4 class="mb-2 text-sm font-semibold">欄位變更差異（Changed Fields）</h4>
-            <el-table :data="detail.changedFields" size="small" border empty-text="無欄位差異">
-              <el-table-column label="欄位" width="190">
-                <template #default="{ row }">
-                  <div class="leading-tight">
-                    <div class="text-xs font-medium">{{ row.label || row.field }}</div>
-                    <div v-if="row.label && row.label !== row.field" class="sh-mono-code sh-muted-text text-[11px]">
-                      {{ row.field }}
-                    </div>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column label="變更前">
-                <template #default="{ row }">
-                  <span class="break-all text-xs text-slate-500">{{ formatSnapshotValue(row.before) }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="變更後">
-                <template #default="{ row }">
-                  <span class="break-all text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                    {{ formatSnapshotValue(row.after) }}
-                  </span>
-                </template>
-              </el-table-column>
-            </el-table>
-          </div>
-
-          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
-              <h4 class="mb-1 text-sm font-semibold">變更前快照（beforeData）</h4>
-              <pre class="bg-black/5 overflow-auto rounded p-2 text-xs dark:bg-white/5">{{ formatJson(detail.beforeData) }}</pre>
-            </div>
-            <div>
-              <h4 class="mb-1 text-sm font-semibold">變更後快照（afterData）</h4>
-              <pre class="bg-black/5 overflow-auto rounded p-2 text-xs dark:bg-white/5">{{ formatJson(detail.afterData) }}</pre>
-            </div>
-          </div>
-        </template>
-      </div>
-    </el-drawer>
   </PageContainer>
 </template>

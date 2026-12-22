@@ -15,7 +15,8 @@ public enum AuditModule {
     DEPARTMENT("組織架構"),
     EMPLOYEE("員工主檔"),
     SYS_PARAM("系統參數"),
-    MENU("選單管理");
+    MENU("選單管理"),
+    LEAVE("請假管理");
 
     private final String label;
 

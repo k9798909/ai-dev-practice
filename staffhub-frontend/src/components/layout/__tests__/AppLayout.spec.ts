@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import ElementPlus, { ElDropdown } from 'element-plus'
+import ElementPlus from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -181,7 +181,7 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     wrapper.unmount()
   })
 
-  it('頂部使用者選單正常登出時應清空登入態與選單快取並導回 /login', async () => {
+  it('頂欄登出按鈕正常登出時應清空登入態與選單快取並導回 /login', async () => {
     const logoutSpy = vi.spyOn(authApi, 'logout').mockResolvedValueOnce(null)
     const { wrapper, authStore, menuStore, router } = await mountLayout(
       mockAdminUser,
@@ -189,7 +189,7 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     )
 
     expect(menuStore.loaded).toBe(true)
-    wrapper.findComponent(ElDropdown).vm.$emit('command', 'logout')
+    await wrapper.get('[data-testid="topbar-logout-btn"]').trigger('click')
     await flushPromises()
 
     expect(logoutSpy).toHaveBeenCalledTimes(1)
@@ -201,7 +201,7 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     wrapper.unmount()
   })
 
-  it('頂部使用者選單登出遇後端 500 異常時仍應清空登入態並導回 /login', async () => {
+  it('頂欄登出按鈕登出遇後端 500 異常時仍應清空登入態並導回 /login', async () => {
     const logoutSpy = vi.spyOn(authApi, 'logout').mockRejectedValueOnce(
       new ApiClientError({
         httpStatus: 500,
@@ -212,7 +212,7 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
     )
     const { wrapper, authStore, router } = await mountLayout(mockAdminUser, mockAdminMenuTree)
 
-    wrapper.findComponent(ElDropdown).vm.$emit('command', 'logout')
+    await wrapper.get('[data-testid="topbar-logout-btn"]').trigger('click')
     await flushPromises()
 
     expect(logoutSpy).toHaveBeenCalledTimes(1)

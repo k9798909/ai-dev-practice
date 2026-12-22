@@ -15,7 +15,13 @@ import RolePermissionView from '@/views/admin/RolePermissionView.vue'
 import ParamListView from '@/views/admin/ParamListView.vue'
 import MenuListView from '@/views/admin/MenuListView.vue'
 import AuditLogsView from '@/views/admin/AuditLogsView.vue'
+import AuditLogDetailView from '@/views/admin/AuditLogDetailView.vue'
 import UserListView from '@/views/admin/UserListView.vue'
+import MyLeavesView from '@/views/leaves/MyLeavesView.vue'
+import LeaveCreateView from '@/views/leaves/LeaveCreateView.vue'
+import LeaveDetailView from '@/views/leaves/LeaveDetailView.vue'
+import LeaveApprovalsView from '@/views/leaves/LeaveApprovalsView.vue'
+import HrLeavesView from '@/views/leaves/HrLeavesView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
 declare module 'vue-router' {
@@ -146,6 +152,70 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           requiredAnyPermissions: [PERMISSION_CODES.AUDIT_READ],
           title: '操作稽核日誌 - StaffHub',
+        },
+      },
+      {
+        path: 'admin/audit-logs/:id',
+        name: 'admin-audit-log-detail',
+        component: AuditLogDetailView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.AUDIT_READ],
+          title: '稽核日誌詳情 - StaffHub',
+        },
+      },
+      {
+        path: 'leaves',
+        name: 'my-leaves',
+        component: MyLeavesView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.LEAVE_SELF],
+          title: '我的請假單 - StaffHub',
+        },
+      },
+      {
+        path: 'leaves/new',
+        name: 'leave-create',
+        component: LeaveCreateView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.LEAVE_SELF],
+          title: '新增請假單 - StaffHub',
+        },
+      },
+      {
+        path: 'leaves/approvals',
+        name: 'leave-approvals',
+        component: LeaveApprovalsView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.LEAVE_APPROVE],
+          title: '請假簽核 - StaffHub',
+        },
+      },
+      {
+        path: 'leaves/:id',
+        name: 'leave-detail',
+        component: LeaveDetailView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [
+            PERMISSION_CODES.LEAVE_SELF,
+            PERMISSION_CODES.LEAVE_APPROVE,
+            PERMISSION_CODES.LEAVE_READ,
+          ],
+          title: '請假單明細 - StaffHub',
+        },
+      },
+      {
+        path: 'hr/leaves',
+        name: 'hr-leaves',
+        component: HrLeavesView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.LEAVE_READ],
+          title: '假單查詢 - StaffHub',
         },
       },
     ],

@@ -153,12 +153,15 @@ class AuthAndRbacIntegrationTest {
                         PermissionCodes.EMPLOYEE_READ,
                         PermissionCodes.EMPLOYEE_SELF,
                         PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.LEAVE_APPROVE,
+                        PermissionCodes.LEAVE_READ,
+                        PermissionCodes.LEAVE_SELF,
                         PermissionCodes.SYSTEM_ADMIN),
                 permissionCodes);
 
         Integer rolePermissionCount =
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM role_permissions", Integer.class);
-        assertEquals(15, rolePermissionCount, "V5+V8 seed must map exact 15 role_permissions entries");
+        assertEquals(23, rolePermissionCount, "V5+V8+V11 seed must map exact 23 role_permissions entries");
     }
 
     /**
@@ -402,7 +405,11 @@ class AuthAndRbacIntegrationTest {
         assertEquals("ACTIVE", data.get("status").asString());
         assertEquals(List.of("IT_ADMIN"), readStringArray(data.get("roles")));
         assertEquals(
-                List.of(PermissionCodes.AUDIT_READ, PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN),
+                List.of(
+                        PermissionCodes.AUDIT_READ,
+                        PermissionCodes.EMPLOYEE_SELF,
+                        PermissionCodes.LEAVE_SELF,
+                        PermissionCodes.SYSTEM_ADMIN),
                 readStringArray(data.get("permissions")));
 
         // 4. 驗證 STAFFHUB_SESSION Cookie 安全屬性與 Session Fixation ID 輪換
@@ -486,7 +493,9 @@ class AuthAndRbacIntegrationTest {
         assertEquals("ac6-me-active-001", meRoot1.get("traceId").asString());
         assertFalse(meResponse1.body().contains("passwordHash"));
         assertEquals(List.of("EMPLOYEE"), readStringArray(meRoot1.get("data").get("roles")));
-        assertEquals(List.of(PermissionCodes.EMPLOYEE_SELF), readStringArray(meRoot1.get("data").get("permissions")));
+        assertEquals(
+                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.LEAVE_SELF),
+                readStringArray(meRoot1.get("data").get("permissions")));
 
         // 3. 在資料庫動態補發 HR_MANAGER 角色 → /api/auth/me 立即反映最新角色與權限碼（不依賴舊 Session 快取）
         Long hrRoleId = roleMapper.findIdByCode("HR_MANAGER").orElseThrow();
@@ -501,7 +510,9 @@ class AuthAndRbacIntegrationTest {
                         PermissionCodes.DEPARTMENT_READ,
                         PermissionCodes.EMPLOYEE_READ,
                         PermissionCodes.EMPLOYEE_SELF,
-                        PermissionCodes.EMPLOYEE_WRITE),
+                        PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.LEAVE_READ,
+                        PermissionCodes.LEAVE_SELF),
                 readStringArray(meRoot2.get("data").get("permissions")));
 
         // 4. 在資料庫將帳號改為 DISABLED → 再次呼叫 /api/auth/me 立即回 401 並刪除該筆 SPRING_SESSION

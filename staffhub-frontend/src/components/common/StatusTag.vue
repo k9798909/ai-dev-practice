@@ -14,6 +14,10 @@ export type DomainStatus =
   | 'ON_LEAVE'
   | 'RESIGNED'
   | 'INACTIVE'
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CANCELLED'
 
 const STATUS_META: Record<
   DomainStatus,
@@ -25,6 +29,10 @@ const STATUS_META: Record<
   ON_LEAVE: { label: '留職停薪', type: 'warning' },
   RESIGNED: { label: '已離職', type: 'info' },
   INACTIVE: { label: '已停用', type: 'info' },
+  PENDING: { label: '待審核', type: 'warning' },
+  APPROVED: { label: '已核准', type: 'success' },
+  REJECTED: { label: '已退回', type: 'danger' },
+  CANCELLED: { label: '已撤回', type: 'info' },
 }
 
 const props = withDefaults(
