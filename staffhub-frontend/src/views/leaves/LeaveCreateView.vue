@@ -76,94 +76,102 @@ onMounted(async () => {
       <el-button :icon="ArrowLeft" @click="goBack">返回我的請假單</el-button>
     </template>
 
-    <el-card shadow="never" class="max-w-4xl">
-      <el-alert
-        type="info"
-        :closable="false"
-        class="mb-6"
-        title="天數由後端自動計算並排除週六與週日（未含國定假日），最小單位為 0.5 天。"
-      />
-      <el-alert
-        v-if="createAction.errorMessage.value"
-        type="error"
-        :closable="false"
-        class="mb-6"
-        :title="createAction.errorMessage.value"
-      />
+    <div class="space-y-6">
+      <el-card shadow="never">
+        <template #header>
+          <span class="font-medium">申請資訊</span>
+        </template>
 
-      <el-form label-position="top" @submit.prevent="createAction.execute()">
-        <div class="grid grid-cols-1 gap-x-6 md:grid-cols-2">
-          <el-form-item label="假別" :error="createAction.fieldErrors.value.leaveType" required>
-            <el-select v-model="form.leaveType" class="w-full" placeholder="請選擇假別">
-              <el-option
-                v-for="opt in leaveTypeOptions"
-                :key="opt.key"
-                :label="opt.label"
-                :value="opt.key"
+        <el-alert
+          type="info"
+          :closable="false"
+          class="mb-6"
+          title="天數由後端自動計算並排除週六與週日（未含國定假日），最小單位為 0.5 天。"
+        />
+        <el-alert
+          v-if="createAction.errorMessage.value"
+          type="error"
+          :closable="false"
+          class="mb-6"
+          :title="createAction.errorMessage.value"
+        />
+
+        <el-form label-position="top" @submit.prevent="createAction.execute()">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <el-form-item label="假別" :error="createAction.fieldErrors.value.leaveType" required>
+              <el-select v-model="form.leaveType" class="w-full" placeholder="請選擇假別">
+                <el-option
+                  v-for="opt in leaveTypeOptions"
+                  :key="opt.key"
+                  :label="opt.label"
+                  :value="opt.key"
+                />
+              </el-select>
+            </el-form-item>
+            <div class="hidden md:block" />
+
+            <el-form-item label="起始日期" :error="createAction.fieldErrors.value.startDate" required>
+              <el-date-picker
+                v-model="form.startDate"
+                type="date"
+                value-format="YYYY-MM-DD"
+                class="w-full"
+                placeholder="選擇起始日期"
               />
-            </el-select>
-          </el-form-item>
-          <div class="hidden md:block" />
+            </el-form-item>
+            <el-form-item label="起始時段" :error="createAction.fieldErrors.value.startPeriod" required>
+              <el-select v-model="form.startPeriod" class="w-full" @change="handleStartPeriodChange">
+                <el-option
+                  v-for="opt in periodOptions"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
+              </el-select>
+            </el-form-item>
 
-          <el-form-item label="起始日期" :error="createAction.fieldErrors.value.startDate" required>
-            <el-date-picker
-              v-model="form.startDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              class="w-full"
-              placeholder="選擇起始日期"
+            <el-form-item label="結束日期" :error="createAction.fieldErrors.value.endDate" required>
+              <el-date-picker
+                v-model="form.endDate"
+                type="date"
+                value-format="YYYY-MM-DD"
+                class="w-full"
+                placeholder="選擇結束日期"
+              />
+            </el-form-item>
+            <el-form-item label="結束時段" :error="createAction.fieldErrors.value.endPeriod" required>
+              <el-select v-model="form.endPeriod" :disabled="isSingleDay" class="w-full">
+                <el-option
+                  v-for="opt in periodOptions"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
+              </el-select>
+            </el-form-item>
+          </div>
+
+          <el-divider />
+
+          <el-form-item label="請假事由" :error="createAction.fieldErrors.value.reason" required>
+            <el-input
+              v-model="form.reason"
+              type="textarea"
+              :rows="5"
+              maxlength="500"
+              show-word-limit
+              placeholder="請簡述請假原因"
             />
           </el-form-item>
-          <el-form-item label="起始時段" :error="createAction.fieldErrors.value.startPeriod" required>
-            <el-select v-model="form.startPeriod" class="w-full" @change="handleStartPeriodChange">
-              <el-option
-                v-for="opt in periodOptions"
-                :key="opt.value"
-                :label="opt.label"
-                :value="opt.value"
-              />
-            </el-select>
-          </el-form-item>
 
-          <el-form-item label="結束日期" :error="createAction.fieldErrors.value.endDate" required>
-            <el-date-picker
-              v-model="form.endDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              class="w-full"
-              placeholder="選擇結束日期"
-            />
-          </el-form-item>
-          <el-form-item label="結束時段" :error="createAction.fieldErrors.value.endPeriod" required>
-            <el-select v-model="form.endPeriod" :disabled="isSingleDay" class="w-full">
-              <el-option
-                v-for="opt in periodOptions"
-                :key="opt.value"
-                :label="opt.label"
-                :value="opt.value"
-              />
-            </el-select>
-          </el-form-item>
-        </div>
-
-        <el-form-item label="請假事由" :error="createAction.fieldErrors.value.reason" required>
-          <el-input
-            v-model="form.reason"
-            type="textarea"
-            :rows="5"
-            maxlength="500"
-            show-word-limit
-            placeholder="請簡述請假原因"
-          />
-        </el-form-item>
-
-        <div class="mt-6 flex flex-wrap justify-end gap-3">
-          <el-button @click="goBack">取消</el-button>
-          <el-button type="primary" native-type="submit" :loading="createAction.loading.value">
-            送出申請
-          </el-button>
-        </div>
-      </el-form>
-    </el-card>
+          <div class="mt-6 flex flex-wrap justify-end gap-3">
+            <el-button @click="goBack">取消</el-button>
+            <el-button type="primary" native-type="submit" :loading="createAction.loading.value">
+              送出申請
+            </el-button>
+          </div>
+        </el-form>
+      </el-card>
+    </div>
   </PageContainer>
 </template>
