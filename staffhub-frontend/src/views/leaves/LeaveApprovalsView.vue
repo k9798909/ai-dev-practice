@@ -1,20 +1,17 @@
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-import {
-  formatLeaveRange,
-  leavesApi,
-  type LeaveRequestItem,
-  type LeaveStatus,
-} from '@/api/leaves'
+import { formatLeaveRange, leavesApi, type LeaveRequestItem, type LeaveStatus } from '@/api/leaves'
 import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useFormAction } from '@/composables/useFormAction'
 import { useUrlListQuery } from '@/composables/useUrlListQuery'
 import { useMetadataStore } from '@/stores/metadata'
-import { formatDateTime } from '@/utils/date'
 
+const route = useRoute()
+const router = useRouter()
 const metadataStore = useMetadataStore()
 
 const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
@@ -31,7 +28,6 @@ const loading = ref(false)
 const items = ref<LeaveRequestItem[]>([])
 const total = ref(0)
 
-const detailVisible = ref(false)
 const reviewDialogVisible = ref(false)
 const reviewMode = ref<'approve' | 'reject'>('approve')
 const reviewComment = ref('')
@@ -94,8 +90,10 @@ function openReview(item: LeaveRequestItem, mode: 'approve' | 'reject'): void {
 }
 
 function openDetail(item: LeaveRequestItem): void {
-  selectedItem.value = item
-  detailVisible.value = true
+  void router.push({
+    path: `/leaves/${item.id}`,
+    query: { returnTo: route.fullPath },
+  })
 }
 
 const reviewAction = useFormAction(async () => {
@@ -236,35 +234,5 @@ onMounted(async () => {
         </div>
       </el-form>
     </el-dialog>
-
-    <el-drawer v-model="detailVisible" title="請假單明細" size="480px">
-      <el-descriptions v-if="selectedItem" :column="1" border>
-        <el-descriptions-item label="單號">{{ selectedItem.requestNo }}</el-descriptions-item>
-        <el-descriptions-item label="申請人">
-          {{ selectedItem.employeeName }}（{{ selectedItem.employeeNo }}）
-        </el-descriptions-item>
-        <el-descriptions-item label="部門">{{ selectedItem.departmentName }}</el-descriptions-item>
-        <el-descriptions-item label="假別">
-          {{ getLeaveTypeLabel(selectedItem.leaveType) }}
-        </el-descriptions-item>
-        <el-descriptions-item label="請假區間">
-          {{ formatLeaveRange(selectedItem) }}
-        </el-descriptions-item>
-        <el-descriptions-item label="總天數">{{ selectedItem.totalDays }} 天</el-descriptions-item>
-        <el-descriptions-item label="狀態">
-          <StatusTag :status="selectedItem.status" group="leave_status" />
-        </el-descriptions-item>
-        <el-descriptions-item label="請假事由">{{ selectedItem.reason }}</el-descriptions-item>
-        <el-descriptions-item label="送出時間">
-          {{ formatDateTime(selectedItem.createdAt) }}
-        </el-descriptions-item>
-        <el-descriptions-item label="簽核主管">
-          {{ selectedItem.reviewerName || '—' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="簽核意見">
-          {{ selectedItem.reviewComment || '—' }}
-        </el-descriptions-item>
-      </el-descriptions>
-    </el-drawer>
   </PageContainer>
 </template>

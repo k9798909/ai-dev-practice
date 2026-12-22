@@ -1,24 +1,22 @@
 <script setup lang="ts">
-import { ElMessage } from 'element-plus'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import {
-  LEAVE_PERIOD_LABELS,
   formatLeaveRange,
   leavesApi,
-  type CreateLeavePayload,
-  type LeavePeriod,
   type LeaveRequestItem,
   type LeaveStatus,
 } from '@/api/leaves'
 import PageContainer from '@/components/common/PageContainer.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import { useConfirmAction } from '@/composables/useConfirmAction'
-import { useFormAction } from '@/composables/useFormAction'
 import { useUrlListQuery } from '@/composables/useUrlListQuery'
 import { useMetadataStore } from '@/stores/metadata'
 import { formatDateTime } from '@/utils/date'
 
+const route = useRoute()
+const router = useRouter()
 const metadataStore = useMetadataStore()
 
 const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
@@ -35,28 +33,8 @@ const loading = ref(false)
 const items = ref<LeaveRequestItem[]>([])
 const total = ref(0)
 
-const createVisible = ref(false)
-const detailVisible = ref(false)
-const selectedItem = ref<LeaveRequestItem | null>(null)
-
-const form = reactive<CreateLeavePayload>({
-  leaveType: 'ANNUAL',
-  startDate: '',
-  startPeriod: 'FULL',
-  endDate: '',
-  endPeriod: 'FULL',
-  reason: '',
-})
-
 const leaveTypeOptions = computed(() => metadataStore.getOptions('leave_type'))
 const leaveStatusOptions = computed(() => metadataStore.getOptions('leave_status'))
-const isSingleDay = computed(() => Boolean(form.startDate && form.endDate && form.startDate === form.endDate))
-
-const periodOptions: { value: LeavePeriod; label: string }[] = [
-  { value: 'FULL', label: LEAVE_PERIOD_LABELS.FULL },
-  { value: 'AM', label: LEAVE_PERIOD_LABELS.AM },
-  { value: 'PM', label: LEAVE_PERIOD_LABELS.PM },
-]
 
 function getLeaveTypeLabel(code: string): string {
   return metadataStore.getParamLabel('leave_type', code)
@@ -103,38 +81,16 @@ async function handleSizeChange(nextSize: number): Promise<void> {
   await load()
 }
 
-function openCreate(): void {
-  const firstType = leaveTypeOptions.value[0]?.key ?? 'ANNUAL'
-  form.leaveType = firstType
-  form.startDate = ''
-  form.startPeriod = 'FULL'
-  form.endDate = ''
-  form.endPeriod = 'FULL'
-  form.reason = ''
-  createAction.reset()
-  createVisible.value = true
+function goCreate(): void {
+  void router.push('/leaves/new')
 }
 
-function handleStartPeriodChange(val: LeavePeriod): void {
-  if (isSingleDay.value) {
-    form.endPeriod = val
-  }
+function openDetail(item: LeaveRequestItem): void {
+  void router.push({
+    path: `/leaves/${item.id}`,
+    query: { returnTo: route.fullPath },
+  })
 }
-
-const createAction = useFormAction(async () => {
-  const payload: CreateLeavePayload = {
-    leaveType: form.leaveType,
-    startDate: form.startDate,
-    startPeriod: form.startPeriod,
-    endDate: form.endDate,
-    endPeriod: isSingleDay.value ? form.startPeriod : form.endPeriod,
-    reason: form.reason.trim(),
-  }
-  await leavesApi.createLeave(payload)
-  ElMessage.success('已送出請假單')
-  createVisible.value = false
-  await load()
-})
 
 const cancelAction = useConfirmAction(
   {
@@ -156,11 +112,6 @@ async function handleCancel(item: LeaveRequestItem): Promise<void> {
   await cancelAction.execute(item)
 }
 
-function openDetail(item: LeaveRequestItem): void {
-  selectedItem.value = item
-  detailVisible.value = true
-}
-
 onMounted(async () => {
   await metadataStore.fetchParamGroups(['leave_type', 'leave_status'])
   await load()
@@ -170,7 +121,7 @@ onMounted(async () => {
 <template>
   <PageContainer title="我的請假單" description="送出請假申請、檢視簽核進度或撤回待審核假單">
     <template #actions>
-      <el-button type="primary" data-test="open-create-leave" @click="openCreate">
+      <el-button type="primary" data-test="open-create-leave" @click="goCreate">
         新增請假單
       </el-button>
     </template>
@@ -249,116 +200,5 @@ onMounted(async () => {
         @size-change="handleSizeChange"
       />
     </div>
-
-    <el-drawer v-model="createVisible" title="新增請假單" size="480px">
-      <el-alert
-        type="info"
-        :closable="false"
-        class="mb-4"
-        title="天數自動排除週六與週日（未含國定假日），最小單位為 0.5 天。"
-      />
-      <el-alert
-        v-if="createAction.errorMessage.value"
-        type="error"
-        :closable="false"
-        class="mb-4"
-        :title="createAction.errorMessage.value"
-      />
-      <el-form label-position="top" @submit.prevent="createAction.execute()">
-        <el-form-item label="假別" :error="createAction.fieldErrors.value.leaveType" required>
-          <el-select v-model="form.leaveType" class="w-full">
-            <el-option
-              v-for="opt in leaveTypeOptions"
-              :key="opt.key"
-              :label="opt.label"
-              :value="opt.key"
-            />
-          </el-select>
-        </el-form-item>
-        <div class="grid grid-cols-2 gap-3">
-          <el-form-item label="起始日期" :error="createAction.fieldErrors.value.startDate" required>
-            <el-date-picker
-              v-model="form.startDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              class="w-full"
-            />
-          </el-form-item>
-          <el-form-item label="起始時段" :error="createAction.fieldErrors.value.startPeriod" required>
-            <el-select v-model="form.startPeriod" class="w-full" @change="handleStartPeriodChange">
-              <el-option
-                v-for="opt in periodOptions"
-                :key="opt.value"
-                :label="opt.label"
-                :value="opt.value"
-              />
-            </el-select>
-          </el-form-item>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <el-form-item label="結束日期" :error="createAction.fieldErrors.value.endDate" required>
-            <el-date-picker
-              v-model="form.endDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              class="w-full"
-            />
-          </el-form-item>
-          <el-form-item label="結束時段" :error="createAction.fieldErrors.value.endPeriod" required>
-            <el-select v-model="form.endPeriod" :disabled="isSingleDay" class="w-full">
-              <el-option
-                v-for="opt in periodOptions"
-                :key="opt.value"
-                :label="opt.label"
-                :value="opt.value"
-              />
-            </el-select>
-          </el-form-item>
-        </div>
-        <el-form-item label="請假事由" :error="createAction.fieldErrors.value.reason" required>
-          <el-input
-            v-model="form.reason"
-            type="textarea"
-            :rows="4"
-            maxlength="500"
-            show-word-limit
-            placeholder="請簡述請假原因"
-          />
-        </el-form-item>
-        <div class="flex justify-end gap-2">
-          <el-button @click="createVisible = false">取消</el-button>
-          <el-button type="primary" native-type="submit" :loading="createAction.loading.value">
-            送出申請
-          </el-button>
-        </div>
-      </el-form>
-    </el-drawer>
-
-    <el-drawer v-model="detailVisible" title="請假單明細" size="480px">
-      <el-descriptions v-if="selectedItem" :column="1" border>
-        <el-descriptions-item label="單號">{{ selectedItem.requestNo }}</el-descriptions-item>
-        <el-descriptions-item label="部門">{{ selectedItem.departmentName }}</el-descriptions-item>
-        <el-descriptions-item label="假別">
-          {{ getLeaveTypeLabel(selectedItem.leaveType) }}
-        </el-descriptions-item>
-        <el-descriptions-item label="請假區間">
-          {{ formatLeaveRange(selectedItem) }}
-        </el-descriptions-item>
-        <el-descriptions-item label="總天數">{{ selectedItem.totalDays }} 天</el-descriptions-item>
-        <el-descriptions-item label="狀態">
-          <StatusTag :status="selectedItem.status" group="leave_status" />
-        </el-descriptions-item>
-        <el-descriptions-item label="請假事由">{{ selectedItem.reason }}</el-descriptions-item>
-        <el-descriptions-item label="簽核主管">
-          {{ selectedItem.reviewerName || '—' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="簽核時間">
-          {{ selectedItem.reviewedAt ? formatDateTime(selectedItem.reviewedAt) : '—' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="簽核意見">
-          {{ selectedItem.reviewComment || '—' }}
-        </el-descriptions-item>
-      </el-descriptions>
-    </el-drawer>
   </PageContainer>
 </template>
