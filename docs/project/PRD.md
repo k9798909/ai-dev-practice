@@ -49,6 +49,9 @@
 - [x] `Spec-004` 員工主檔管理 ＋ 階層資料範圍防越權查詢（`V4` 員工主檔表，整合員工／主管／HR 權限驗收）
 - [x] `Spec-005` 系統參數字典與 Metadata 同步（`V6` `sys_params`、`/api/auth/metadata`、`/admin/params`）
 - [x] `Spec-006` 動態選單樹（`V7` `sys_menus`、權限碼驅動側邊欄與 `/admin/menus`）
+- [x] `Spec-007` 操作稽核日誌與 OpenAPI / `sync:api`（`V8` `audit_logs`、`/admin/audit-logs`）
+- [x] `Spec-008` 帳號安全基線與統一分頁／URL 篩選規範（`V9` 強制改密與登入暫鎖、`useUrlListQuery`）
+- [x] 稽核日誌欄位中文明細表（`V10` `audit_log_details`、`@AuditField` 白名單反射與中文 Diff）
 
 ---
 

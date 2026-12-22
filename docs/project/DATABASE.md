@@ -1,7 +1,7 @@
 # DATABASE：StaffHub 資料庫字典（L1）
 
 > **真相來源**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）。新增 Migration 必於同 PR 同步本檔；禁改已合併舊檔。規範見 [ADR-004](./adr/004-db-schema-and-migration.md)。
-> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`
+> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`
 
 ## 共用慣例
 - **標準 4 稽核欄**（標註「＋4稽核」者預設含）：`created_at` / `updated_at`（`TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP`，`Asia/Taipei`）、`created_by` / `updated_by`（`BIGINT NULL`，邏輯關聯 `users.id`）。
@@ -149,6 +149,28 @@
 | `version` | `INTEGER` | N | `0` | 樂觀鎖 |
 
 - **預置種子（10 筆）**：`home`、`departments`、`hr-group`（→ `employees`、`profile`）、`system-group`（→ `admin-users`、`admin-roles`、`admin-params`、`admin-menus`）。
+
+---
+
+## `V8`（`Spec-007`）— 操作稽核日誌主表（`audit_logs`）
+> 嚴格 Append-only、無物理外鍵；僅記錄關鍵異動操作，不記錄純讀取請求。同步新增權限碼 `audit:read`（授予 `IT_ADMIN`）與選單種子 `admin-audit-logs`。
+> 索引：`idx_audit_logs_created_at (created_at DESC, id DESC)`、`idx_audit_logs_trace_id`、`idx_audit_logs_module_target (module, target_type, target_id)`、`idx_audit_logs_actor_user_id`。
+
+| 欄位 | 型別 | Null | 預設／約束 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | N | `PK`, IDENTITY | 稽核日誌技術主鍵 |
+| `trace_id` | `VARCHAR(64)` | N | `IDX` | 請求追蹤碼（對齊 `X-Trace-Id` / MDC） |
+| `actor_user_id` | `BIGINT` | Y | `IDX` | 操作者帳號 ID（邏輯關聯 `users.id`，匿名情境可 NULL） |
+| `actor_username` | `VARCHAR(64)` | N | — | 操作者帳號快照名稱 |
+| `module` | `VARCHAR(32)` | N | `IDX` | 業務模組代碼（`ADMIN_USER`、`EMPLOYEE` 等） |
+| `action` | `VARCHAR(32)` | N | — | 操作動作代碼（`CREATE`、`UPDATE` 等） |
+| `target_type` | `VARCHAR(64)` | N | `IDX` | 目標實體類型 |
+| `target_id` | `VARCHAR(64)` | N | `IDX` | 目標實體識別碼 |
+| `target_label` | `VARCHAR(160)` | Y | `NULL` | 目標顯示名稱快照 |
+| `before_data` | `JSONB` | Y | `NULL` | 變更前脫敏快照 |
+| `after_data` | `JSONB` | Y | `NULL` | 變更後脫敏快照 |
+| `ip_address` | `VARCHAR(64)` | Y | `NULL` | 請求來源 IP |
+| `created_at` | `TIMESTAMP` | N | `CURRENT_TIMESTAMP` | 建立時間（`Asia/Taipei`） |
 
 ---
 
