@@ -1,6 +1,6 @@
 # Spec-010：請假單申請與主管簽核流程（Phase 2 首張真實表單模組）
 
-- **狀態**：實作與審查完成（Reviewer `APPROVE`，待驗證綠燈後提交開 PR）
+- **狀態**：已驗收並完成 Gate 3 審閱（PR #22 待人類手動合併 `master`）
 - **對應分支**：`feat/010-leave-requests`
 - **風險分級**：**Tier 2（高風險）**（涉及新增業務資料表 `V11`、權限碼擴充、階層主管簽核資料範圍防 IDOR、禁止自簽、狀態機併發樂觀鎖與稽核日誌連動）
 - **相關 ADR**：[ADR-002](../docs/project/adr/002-authentication-session-jdbc.md)、[ADR-003](../docs/project/adr/003-api-response-format.md)、[ADR-004](../docs/project/adr/004-db-schema-and-migration.md)、[ADR-005](../docs/project/adr/005-frontend-ui-and-error-handling.md)
