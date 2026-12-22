@@ -18,7 +18,7 @@
 
 ## 二、系統分層與模組邊界
 - 採單一倉庫（Monorepo：`staffhub-backend/` ＋ `staffhub-frontend/`）。
-- 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`system/`、`audit/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
+- 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`system/`、`audit/`、`leave/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
 - **功能模組內部標準分層慣例（全模組統一遵守）**：
   - `controller/`（REST API 入口）、`service/`（業務邏輯與交易邊界）、`converter/`（MapStruct 物件轉換介面，命名 `XxxConverter` 以區隔 MyBatis `@Mapper`）、`mapper/`（MyBatis 介面）、`dto/`（對外 Request/Response record）、`entity/`（對應資料表模型）、`enums/`（列舉）、`constant/`（常數，如權限碼）、`security/`（安全主體與安全擴充）、`seed/`（開發環境種子資料）。
 - **MyBatis Mapper 拆分規範（純原生手寫 XML，採業界混合折衷派；不導入 MyBatis Generator / MyBatis-Plus）**：
@@ -30,7 +30,7 @@
 - **核心設計規則**：小寫 `snake_case`（表名複數）、`BIGINT GENERATED ALWAYS AS IDENTITY` 自增主鍵（對外業務編號另欄 `UNIQUE`）、語意英文狀態 `VARCHAR(32)`、`DECIMAL(10,2)`、`DATE` / `TIMESTAMP`（全系統統一台灣時間 `Asia/Taipei`，對應 Java `LocalDateTime`）、業務狀態優先不盲加 `deleted_at`、統一 4 稽核欄位（`created_at` / `updated_at` / `created_by` / `updated_by`）與必要之 `version` 樂觀鎖。
 - **無物理外鍵（No Physical FK）護欄**：不建立 DB 物理外鍵；所有邏輯關聯欄位統一命名 `*_id`、強制建索引、於 Migration 註解與本節 ER 圖標明關聯，並由 Service `@Transactional` 檢核父紀錄存在與整合測試把關。
 - **組織樹查詢與快取擴充策略**：`departments` 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`/`level`），查詢時單次載入輕量部門清單交由純 Java `DepartmentTreeResolver` 展開子樹並以 `visited` 防環（杜絕 N+1 查詢）；讀取入口獨立封裝，保留後續導入共享快取（Spring Cache ＋ Redis）之零重構彈性。
-- **邏輯 ER 圖（對應 `V1` ～ `V10`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
+- **邏輯 ER 圖（對應 `V1` ～ `V11`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
 
 ```mermaid
 erDiagram
@@ -46,6 +46,8 @@ erDiagram
     sys_menus ||..o{ sys_menus : "邏輯關聯 parent_id (樹狀)"
     users ||..o{ audit_logs : "邏輯關聯 actor_user_id"
     audit_logs ||..o{ audit_log_details : "邏輯關聯 audit_log_id"
+    employees ||..o{ leave_requests : "邏輯關聯 employee_id"
+    departments ||..o{ leave_requests : "邏輯關聯 department_id"
 
     users {
         bigint id PK
@@ -156,6 +158,22 @@ erDiagram
         text before_value
         text after_value
     }
+
+    leave_requests {
+        bigint id PK
+        varchar leave_no UK
+        bigint employee_id "IDX"
+        bigint department_id "IDX"
+        varchar leave_type
+        date start_date
+        varchar start_period "FULL/AM/PM"
+        date end_date
+        varchar end_period "FULL/AM/PM"
+        decimal total_days
+        varchar status "PENDING/APPROVED/REJECTED/CANCELLED"
+        bigint reviewer_employee_id
+        int version
+    }
 ```
 
 ## 四、認證、API 回傳與錯誤規範
@@ -172,7 +190,7 @@ erDiagram
 | `com.staffhub.common.exception.BusinessException`、`ResourceNotFoundException` | 業務規則拒絕（`"03"`）與查無資料（`"01"`）標準例外 | Service 層業務防呆，由 `GlobalExceptionHandler` 統一轉成 `HTTP 200` 信封 |
 | `com.staffhub.common.exception.GlobalExceptionHandler` | 全域例外攔截與 500 脫敏輸出 | 自動攔截業務例外、`@Valid` 參數錯誤、403、404 與未預期例外 |
 | `com.staffhub.common.web.TraceIdContext`、`TraceIdFilter` | 請求追蹤碼（`X-Trace-Id`）白名單驗證、SLF4J MDC 綁定與清理 | 全請求追蹤、日誌關聯與 `ApiResponse` 自動帶入 `traceId` |
-| `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 7 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
+| `com.staffhub.auth.constant.PermissionCodes` | 集中定義精簡功能權限碼常數（`employee:self` 等 11 碼） | Controller `@PreAuthorize("hasAuthority(...)")` 授權檢查（禁硬寫魔法字串） |
 | `com.staffhub.auth.service.SessionTerminationService` | 透過 Spring Session `FindByIndexNameSessionRepository` 依帳號強制清除所有活躍 Session | 員工離職、停權或強制踢除跨裝置／多機 Session（禁手寫 SQL 刪 `SPRING_SESSION`） |
 | `staffhub-frontend/src/api/client.ts`（`apiClient`、`httpClient`、`ApiClientError`、`registerErrorNotifier`、`registerUnauthorizedHandler`） | 共用 Axios 實例：自動帶 Cookie 憑證、SPA CSRF 自動讀取／握手、五欄位信封解包、401 攔截與全域錯誤 Toast 通知（支援 `silentError`） | 全前端所有 API 呼叫（禁止元件或 Store 直接使用裸 `axios`／`fetch`） |
 | `staffhub-frontend/src/composables/useFormAction.ts`（`useFormAction`、`useAsyncAction`） | 統一管理非同步 `loading`、後端 `"02"` 欄位驗證錯誤自動映射至 `fieldErrors` 與錯誤摘要狀態 | 所有前端表單提交與非同步按鈕操作（禁止每頁重複手寫 `try/catch` 與欄位錯誤迴圈） |
