@@ -64,12 +64,16 @@ class AuditSanitizerAndDiffTest {
         before.put("name", "舊部門");
         before.put("status", "ACTIVE");
         before.put("code", "DEPT-01");
+        before.put("version", 1);
+        before.put("updatedAt", "2026-12-21T10:00:00");
 
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("name", "新部門");
         after.put("status", "ACTIVE");
         after.put("code", "DEPT-01");
         after.put("note", "備註");
+        after.put("version", 2);
+        after.put("updatedAt", "2026-12-22T10:00:00");
 
         List<AuditFieldChange> changes = AuditDiffResolver.resolveChangedFields(before, after);
 

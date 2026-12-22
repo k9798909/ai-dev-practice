@@ -173,7 +173,7 @@ public class SysParamService {
                 saved.getId(),
                 saved.getGroupCode() + ":" + saved.getParamKey(),
                 null,
-                snapshotParam(saved),
+                saved,
                 operatorId);
         return SysParamResponse.from(saved);
     }
@@ -242,8 +242,8 @@ public class SysParamService {
                 "SYS_PARAM",
                 saved.getId(),
                 saved.getGroupCode() + ":" + saved.getParamKey(),
-                snapshotParam(existing),
-                snapshotParam(saved),
+                existing,
+                saved,
                 operatorId);
         return SysParamResponse.from(saved);
     }
@@ -281,8 +281,8 @@ public class SysParamService {
                 "SYS_PARAM",
                 saved.getId(),
                 saved.getGroupCode() + ":" + saved.getParamKey(),
-                snapshotParam(existing),
-                snapshotParam(saved),
+                existing,
+                saved,
                 operatorId);
         return SysParamResponse.from(saved);
     }
@@ -312,20 +312,8 @@ public class SysParamService {
                 "SYS_PARAM",
                 existing.getId(),
                 existing.getGroupCode() + ":" + existing.getParamKey(),
-                snapshotParam(existing),
+                existing,
                 null);
-    }
-
-    private static Map<String, Object> snapshotParam(SysParamRecord record) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("groupCode", record.getGroupCode());
-        map.put("paramKey", record.getParamKey());
-        map.put("paramLabel", record.getParamLabel());
-        map.put("sortOrder", record.getSortOrder());
-        map.put("enabled", record.getEnabled());
-        map.put("isSystem", record.getIsSystem());
-        map.put("description", record.getDescription());
-        return map;
     }
 
     private static String normalizeBlankToNull(String value) {

@@ -175,12 +175,6 @@ public class AdminUserService {
                 request.employeeId());
 
         AdminUserDetailResponse created = getUserById(newUser.getId());
-        Map<String, Object> after = new LinkedHashMap<>();
-        after.put("id", created.id());
-        after.put("username", created.username());
-        after.put("status", created.status() == null ? null : created.status().name());
-        after.put("roles", created.roles());
-        after.put("employeeId", request.employeeId());
         auditLogService.record(
                 AuditModule.ADMIN_USER,
                 AuditAction.CREATE,
@@ -188,7 +182,7 @@ public class AdminUserService {
                 created.id(),
                 created.username(),
                 null,
-                after,
+                created,
                 operatorUserId);
         return created;
     }

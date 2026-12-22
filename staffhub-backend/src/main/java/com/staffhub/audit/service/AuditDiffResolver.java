@@ -19,6 +19,12 @@ import java.util.Set;
 public final class AuditDiffResolver {
 
     /**
+     * 比對欄位差異時忽略的技術稽核欄位，避免版本號與時間戳每次更新都產生噪音 Diff。
+     */
+    private static final Set<String> IGNORED_DIFF_FIELDS = Set.of(
+            "version", "createdAt", "updatedAt", "createdBy", "updatedBy");
+
+    /**
      * 比對變更前後快照（預期為 {@link Map}），回傳值有變動的欄位清單。
      *
      * @param beforeData 變更前快照物件（可為 {@code null}）
@@ -35,6 +41,9 @@ public final class AuditDiffResolver {
 
         List<AuditFieldChange> changes = new ArrayList<>();
         for (String key : allKeys) {
+            if (IGNORED_DIFF_FIELDS.contains(key)) {
+                continue;
+            }
             Object beforeVal = beforeMap.get(key);
             Object afterVal = afterMap.get(key);
             if (!Objects.equals(beforeVal, afterVal)) {

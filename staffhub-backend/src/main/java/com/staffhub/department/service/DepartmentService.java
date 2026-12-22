@@ -21,9 +21,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -117,7 +115,7 @@ public class DepartmentService {
                 created.getId(),
                 created.getName(),
                 null,
-                snapshotDepartment(created),
+                created,
                 operatorUserId);
         return DepartmentResponse.from(created, parent == null ? null : parent.getName());
     }
@@ -173,8 +171,8 @@ public class DepartmentService {
                 "DEPARTMENT",
                 updated.getId(),
                 updated.getName(),
-                snapshotDepartment(existing),
-                snapshotDepartment(updated),
+                existing,
+                updated,
                 operatorUserId);
         return toResponse(updated);
     }
@@ -241,8 +239,8 @@ public class DepartmentService {
                 "DEPARTMENT",
                 updated.getId(),
                 updated.getName(),
-                snapshotDepartment(existing),
-                snapshotDepartment(updated),
+                existing,
+                updated,
                 operatorUserId);
         return toResponse(updated);
     }
@@ -321,16 +319,5 @@ public class DepartmentService {
                     .orElse(null);
         }
         return DepartmentResponse.from(department, parentName);
-    }
-
-    private static Map<String, Object> snapshotDepartment(Department department) {
-        Map<String, Object> snapshot = new LinkedHashMap<>();
-        snapshot.put("id", department.getId());
-        snapshot.put("code", department.getCode());
-        snapshot.put("name", department.getName());
-        snapshot.put("unitType", department.getUnitType() == null ? null : department.getUnitType().name());
-        snapshot.put("parentId", department.getParentId());
-        snapshot.put("status", department.getStatus() == null ? null : department.getStatus().name());
-        return snapshot;
     }
 }

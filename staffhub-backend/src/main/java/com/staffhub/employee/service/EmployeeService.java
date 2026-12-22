@@ -32,9 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -242,7 +240,7 @@ public class EmployeeService {
                 created.id(),
                 created.fullName(),
                 null,
-                snapshotEmployee(created),
+                created,
                 operatorUserId);
         return created;
     }
@@ -292,6 +290,7 @@ public class EmployeeService {
         if (updatedRows == 0) {
             throw new BusinessException("資料已被其他人修改，請重新整理後再試");
         }
+        Employee updatedEntity = employeeMapper.findById(id).orElse(null);
         EmployeeResponse updated = buildEmployeeResponse(id);
         auditLogService.record(
                 AuditModule.EMPLOYEE,
@@ -299,8 +298,8 @@ public class EmployeeService {
                 "EMPLOYEE",
                 updated.id(),
                 updated.fullName(),
-                snapshotEmployeeEntity(existing),
-                snapshotEmployee(updated),
+                existing,
+                updatedEntity,
                 operatorUserId);
         return updated;
     }
@@ -369,6 +368,7 @@ public class EmployeeService {
             departmentManagerMapper.deleteByEmployeeId(id);
         }
 
+        Employee updatedEntity = employeeMapper.findById(id).orElse(null);
         EmployeeResponse updated = buildEmployeeResponse(id);
         auditLogService.record(
                 AuditModule.EMPLOYEE,
@@ -376,8 +376,8 @@ public class EmployeeService {
                 "EMPLOYEE",
                 updated.id(),
                 updated.fullName(),
-                snapshotEmployeeEntity(existing),
-                snapshotEmployee(updated),
+                existing,
+                updatedEntity,
                 operatorUserId);
         return updated;
     }
@@ -465,35 +465,5 @@ public class EmployeeService {
                 null,
                 detail.updatedAt(),
                 managedDepartments == null ? List.of() : managedDepartments);
-    }
-
-    private static Map<String, Object> snapshotEmployeeEntity(Employee e) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("employeeNo", e.getEmployeeNo());
-        map.put("userId", e.getUserId());
-        map.put("departmentId", e.getDepartmentId());
-        map.put("fullName", e.getFullName());
-        map.put("email", e.getEmail());
-        map.put("phone", e.getPhone());
-        map.put("jobTitle", e.getJobTitle());
-        map.put("employmentStatus", e.getEmploymentStatus() == null ? null : e.getEmploymentStatus().name());
-        map.put("hireDate", e.getHireDate() == null ? null : e.getHireDate().toString());
-        map.put("resignDate", e.getResignDate() == null ? null : e.getResignDate().toString());
-        return map;
-    }
-
-    private static Map<String, Object> snapshotEmployee(EmployeeResponse r) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("employeeNo", r.employeeNo());
-        map.put("userId", r.userId());
-        map.put("departmentId", r.departmentId());
-        map.put("fullName", r.fullName());
-        map.put("email", r.email());
-        map.put("phone", r.phone());
-        map.put("jobTitle", r.jobTitle());
-        map.put("employmentStatus", r.employmentStatus() == null ? null : r.employmentStatus().name());
-        map.put("hireDate", r.hireDate() == null ? null : r.hireDate().toString());
-        map.put("resignDate", r.resignDate() == null ? null : r.resignDate().toString());
-        return map;
     }
 }

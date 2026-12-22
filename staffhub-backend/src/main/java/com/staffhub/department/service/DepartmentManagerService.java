@@ -20,7 +20,6 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -105,11 +104,6 @@ public class DepartmentManagerService {
                 .filter(m -> m.employeeId().equals(request.employeeId()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("指派主管後無法讀回資料"));
-        Map<String, Object> after = new LinkedHashMap<>();
-        after.put("departmentId", departmentId);
-        after.put("employeeId", request.employeeId());
-        after.put("employeeName", employee.getFullName());
-        after.put("managerType", request.managerType() == null ? null : request.managerType().name());
         auditLogService.record(
                 AuditModule.DEPARTMENT,
                 AuditAction.ASSIGN_MANAGER,
@@ -117,7 +111,7 @@ public class DepartmentManagerService {
                 departmentId + ":" + request.employeeId(),
                 department.getName() + " / " + employee.getFullName(),
                 null,
-                after,
+                assigned,
                 operatorUserId);
         return assigned;
     }

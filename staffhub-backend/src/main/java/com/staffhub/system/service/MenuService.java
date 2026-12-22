@@ -22,9 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -128,7 +126,7 @@ public class MenuService {
                 saved.getId(),
                 saved.getCode(),
                 null,
-                snapshotMenu(saved),
+                saved,
                 operatorId);
         return toAdminNode(saved);
     }
@@ -221,8 +219,8 @@ public class MenuService {
                 "MENU",
                 saved.getId(),
                 saved.getCode(),
-                snapshotMenu(existing),
-                snapshotMenu(saved),
+                existing,
+                saved,
                 operatorId);
         return toAdminNode(saved);
     }
@@ -267,8 +265,8 @@ public class MenuService {
                 "MENU",
                 saved.getId(),
                 saved.getCode(),
-                snapshotMenu(existing),
-                snapshotMenu(saved),
+                existing,
+                saved,
                 operatorId);
         return toAdminNode(saved);
     }
@@ -301,24 +299,8 @@ public class MenuService {
                 "MENU",
                 existing.getId(),
                 existing.getCode(),
-                snapshotMenu(existing),
+                existing,
                 null);
-    }
-
-    private static Map<String, Object> snapshotMenu(SysMenuRecord record) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("parentId", record.getParentId());
-        map.put("code", record.getCode());
-        map.put("title", record.getTitle());
-        map.put("menuType", record.getMenuType());
-        map.put("path", record.getPath());
-        map.put("iconKey", record.getIconKey());
-        map.put("requiredAnyPermissions", record.getRequiredAnyPermissions());
-        map.put("sortOrder", record.getSortOrder());
-        map.put("visible", record.getVisible());
-        map.put("enabled", record.getEnabled());
-        map.put("isSystem", record.getIsSystem());
-        return map;
     }
 
     private void validateParentExistsAndIsDir(Long parentId) {
