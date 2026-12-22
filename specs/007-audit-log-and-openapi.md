@@ -1,6 +1,6 @@
 # Spec-007：操作稽核日誌（Audit Log）與 OpenAPI / `sync:api`
 
-- **狀態**：已實作完成並通過 Reviewer（`APPROVE`）（分支 `feat/007-audit-log-and-openapi`，待開 PR／合併）
+- **狀態**：已完成（PR #18 已通過審閱，分支 `feat/007-audit-log-and-openapi`）
 - **對應分支**：`feat/007-audit-log-and-openapi`（單一 PR 完成 Audit Log ＋ OpenAPI / `sync:api`）
 - **風險分級**：**Tier 1（標準）**（涉及新增 `audit:read` 權限碼、寫入稽核資料與後台敏感操作記錄，需嚴格把關脫敏與權限隔離；不變更登入驗證與 Session 機制）
 - **相關 ADR**：[ADR-002](../docs/project/adr/002-authentication-session-jdbc.md)、[ADR-003](../docs/project/adr/003-api-response-format.md)、[ADR-004](../docs/project/adr/004-db-schema-and-migration.md)、[ADR-005](../docs/project/adr/005-frontend-ui-and-error-handling.md)
