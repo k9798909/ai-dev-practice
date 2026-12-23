@@ -189,11 +189,11 @@ onMounted(() => {
 
     <div v-loading="loading" class="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
       <!-- 左側角色清單 -->
-      <el-card shadow="never" body-class="p-3" data-testid="role-list-panel">
+      <el-card shadow="never" class="sh-surface-card" body-class="p-3" data-testid="role-list-panel">
         <template #header>
           <div class="flex items-center justify-between">
             <span class="font-semibold">系統角色</span>
-            <span class="sh-muted-text text-xs">共 {{ roles.length }} 個</span>
+            <span class="sh-section-label">共 {{ roles.length }} 個</span>
           </div>
         </template>
 
@@ -203,12 +203,8 @@ onMounted(() => {
             :key="role.id"
             type="button"
             :data-testid="`role-item-${role.code}`"
-            class="flex w-full cursor-pointer flex-col gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors"
-            :class="
-              selectedRoleId === role.id
-                ? 'border-[var(--el-color-primary)] bg-[var(--el-color-primary-light-9)]'
-                : 'border-[var(--el-border-color-lighter)] hover:border-[var(--el-border-color)]'
-            "
+            class="sh-select-card"
+            :class="{ 'sh-select-card--active': selectedRoleId === role.id }"
             @click="selectedRoleId = role.id"
           >
             <div class="flex items-center justify-between gap-2">
@@ -222,13 +218,13 @@ onMounted(() => {
                 </el-tag>
               </div>
             </div>
-            <span class="sh-muted-text sh-mono-code text-xs">{{ role.code }}</span>
+            <span class="sh-muted-text sh-mono-code">{{ role.code }}</span>
           </button>
         </div>
       </el-card>
 
       <!-- 右側依模組分組之權限勾選區 -->
-      <el-card shadow="never" data-testid="role-permission-detail">
+      <el-card shadow="never" class="sh-surface-card" data-testid="role-permission-detail">
         <template v-if="activeRole" #header>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -238,10 +234,10 @@ onMounted(() => {
                   {{ activeRole.code }}
                 </el-tag>
               </div>
-              <p v-if="activeRole.description" class="sh-muted-text mt-1 text-xs">
+              <p v-if="activeRole.description" class="sh-muted-text mt-1">
                 {{ activeRole.description }}
               </p>
-              <p class="sh-muted-text mt-1 text-xs">
+              <p class="sh-muted-text mt-1">
                 最後更新：<span class="sh-mono-code">{{ formatDateTime(activeRole.updatedAt) }}</span>
               </p>
             </div>
@@ -282,7 +278,7 @@ onMounted(() => {
               </template>
             </el-input>
 
-            <span class="sh-muted-text text-xs">
+            <span class="sh-section-label">
               已勾選 {{ (draftByRoleId[activeRole.id] ?? []).length }} / {{ permissions.length }} 項權限
             </span>
           </div>
@@ -297,11 +293,9 @@ onMounted(() => {
               v-for="group in filteredModuleGroups"
               :key="group.module"
               :data-testid="`perm-module-${group.module}`"
-              class="rounded-lg border border-[var(--el-border-color-lighter)] p-4"
+              class="sh-perm-group"
             >
-              <div
-                class="mb-3 flex items-center justify-between border-b border-[var(--el-border-color-lighter)] pb-2.5"
-              >
+              <div class="sh-perm-group-header">
                 <el-checkbox
                   :model-value="isGroupAllChecked(activeRole.id, group)"
                   :indeterminate="isGroupIndeterminate(activeRole.id, group)"
@@ -312,10 +306,10 @@ onMounted(() => {
                   "
                 >
                   <span class="font-semibold">{{ group.label }}</span>
-                  <span class="sh-muted-text sh-mono-code ml-1.5 text-xs">({{ group.module }})</span>
+                  <span class="sh-muted-text sh-mono-code ml-1.5">({{ group.module }})</span>
                 </el-checkbox>
 
-                <span class="sh-muted-text text-xs">
+                <span class="sh-section-label">
                   {{ countCheckedInGroup(activeRole.id, group) }} / {{ group.items.length }}
                 </span>
               </div>
@@ -324,7 +318,7 @@ onMounted(() => {
                 <div
                   v-for="perm in group.items"
                   :key="perm.code"
-                  class="flex items-start justify-between rounded-md border border-[var(--el-border-color-extra-light)] px-3 py-2"
+                  class="sh-perm-item"
                 >
                   <el-tooltip
                     v-if="isLockedPermission(activeRole.code, perm.code)"
@@ -338,7 +332,7 @@ onMounted(() => {
                     >
                       <div class="leading-tight">
                         <div class="font-medium">{{ perm.name }}</div>
-                        <div class="sh-muted-text sh-mono-code text-xs">{{ perm.code }}</div>
+                        <div class="sh-muted-text sh-mono-code">{{ perm.code }}</div>
                       </div>
                     </el-checkbox>
                   </el-tooltip>
@@ -354,7 +348,7 @@ onMounted(() => {
                   >
                     <div class="leading-tight">
                       <div class="font-medium">{{ perm.name }}</div>
-                      <div class="sh-muted-text sh-mono-code text-xs">{{ perm.code }}</div>
+                      <div class="sh-muted-text sh-mono-code">{{ perm.code }}</div>
                     </div>
                   </el-checkbox>
 

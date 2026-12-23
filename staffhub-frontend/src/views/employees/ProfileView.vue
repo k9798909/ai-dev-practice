@@ -55,7 +55,7 @@ onMounted(() => {
         <el-empty
           description="目前登入帳號尚未綁定員工主檔，請聯繫人資或系統管理員完成綁定。"
         >
-          <p class="sh-muted-text text-sm">
+          <p class="sh-muted-text">
             登入帳號：<span class="sh-mono-code">{{ authStore.user?.username ?? '-' }}</span>
           </p>
         </el-empty>
@@ -69,7 +69,7 @@ onMounted(() => {
                 <h2 class="text-lg font-semibold">{{ profile.fullName }}</h2>
                 <StatusTag :status="profile.employmentStatus" :label="statusLabel" show-code />
               </div>
-              <span class="sh-muted-text sh-mono-code text-sm">{{ profile.employeeNo }}</span>
+              <span class="sh-muted-text sh-mono-code">{{ profile.employeeNo }}</span>
             </div>
           </template>
 
@@ -84,7 +84,7 @@ onMounted(() => {
 
             <el-descriptions-item label="所屬組織">
               {{ profile.departmentName }}
-              <span class="sh-muted-text sh-mono-code ml-1 text-xs">({{ profile.departmentCode }})</span>
+              <span class="sh-muted-text sh-mono-code ml-1">({{ profile.departmentCode }})</span>
             </el-descriptions-item>
 
             <el-descriptions-item label="職稱">
@@ -131,7 +131,7 @@ onMounted(() => {
               </template>
             </el-table-column>
             <el-table-column prop="departmentName" label="組織名稱" min-width="180" />
-            <el-table-column label="層級" width="120">
+            <el-table-column label="層級" width="120" align="center">
               <template #default="{ row }">
                 <el-tag
                   size="small"
@@ -141,7 +141,7 @@ onMounted(() => {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="主管性質" width="120">
+            <el-table-column label="主管性質" width="120" align="center">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.managerType === 'PRIMARY' ? 'primary' : 'info'">
                   {{ row.managerType === 'PRIMARY' ? '正主管' : '副主管' }}

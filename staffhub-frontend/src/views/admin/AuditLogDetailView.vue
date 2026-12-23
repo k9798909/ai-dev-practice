@@ -117,7 +117,7 @@ onMounted(() => {
               <div class="font-medium">{{ row.label || row.field }}</div>
               <div
                 v-if="row.label && row.label !== row.field"
-                class="sh-mono-code sh-muted-text text-xs"
+                class="sh-mono-code sh-muted-text"
               >
                 {{ row.field }}
               </div>
@@ -142,12 +142,12 @@ onMounted(() => {
         </template>
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
-            <div class="sh-muted-text mb-2 text-xs font-medium">變更前 JSON</div>
-            <pre class="bg-black/5 max-h-[520px] overflow-auto rounded p-4 text-xs dark:bg-white/5">{{ formatJson(detail.beforeData) }}</pre>
+            <div class="sh-section-label mb-2">變更前 JSON</div>
+            <pre class="sh-code-block">{{ formatJson(detail.beforeData) }}</pre>
           </div>
           <div>
-            <div class="sh-muted-text mb-2 text-xs font-medium">變更後 JSON</div>
-            <pre class="bg-black/5 max-h-[520px] overflow-auto rounded p-4 text-xs dark:bg-white/5">{{ formatJson(detail.afterData) }}</pre>
+            <div class="sh-section-label mb-2">變更後 JSON</div>
+            <pre class="sh-code-block">{{ formatJson(detail.afterData) }}</pre>
           </div>
         </div>
       </el-card>

@@ -6,7 +6,7 @@ withDefaults(
     width?: string
     loading?: boolean
     confirmText?: string
-    confirmType?: 'primary' | 'success' | 'warning' | 'danger'
+    confirmType?: 'primary' | 'danger'
     cancelText?: string
     confirmDisabled?: boolean
     confirmTestId?: string

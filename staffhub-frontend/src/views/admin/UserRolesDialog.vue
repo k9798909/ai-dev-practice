@@ -105,7 +105,7 @@ function handleSubmit(): void {
               <span class="font-medium">{{
                 role.name || ROLE_DISPLAY_NAMES[role.code] || role.code
               }}</span>
-              <span class="sh-muted-text sh-mono-code ml-1 text-xs">({{ role.code }})</span>
+              <span class="sh-muted-text sh-mono-code ml-1">({{ role.code }})</span>
             </el-checkbox>
           </div>
         </el-checkbox-group>

@@ -102,7 +102,7 @@ function handleSubmit(): void {
     <el-form v-if="employee" label-width="96px" @submit.prevent="handleSubmit">
       <el-form-item label="員工">
         <span class="font-medium">{{ employee.fullName }}</span>
-        <span class="sh-muted-text sh-mono-code ml-2 text-xs">{{ employee.employeeNo }}</span>
+        <span class="sh-muted-text sh-mono-code ml-2">{{ employee.employeeNo }}</span>
       </el-form-item>
 
       <el-form-item label="目標狀態" :error="fieldErrors.employmentStatus" required>

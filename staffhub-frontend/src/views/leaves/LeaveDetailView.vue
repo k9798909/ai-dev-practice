@@ -179,8 +179,7 @@ onMounted(async () => {
         </el-descriptions>
 
         <template v-if="item.status === 'PENDING' && canCancel && !isFromApprovals">
-          <el-divider />
-          <div class="flex justify-end gap-3">
+          <div class="sh-card-footer">
             <el-button
               type="danger"
               :loading="cancelAction.loading.value"
@@ -210,8 +209,7 @@ onMounted(async () => {
         </el-descriptions>
 
         <template v-if="item.status === 'PENDING' && canApprove && isFromApprovals">
-          <el-divider />
-          <div class="flex justify-end gap-3">
+          <div class="sh-card-footer">
             <el-button type="danger" @click="openReview('reject')">退回</el-button>
             <el-button type="primary" @click="openReview('approve')">核准</el-button>
           </div>
