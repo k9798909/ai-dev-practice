@@ -14,6 +14,7 @@ import com.staffhub.department.service.DepartmentTreeResolver;
 import com.staffhub.employee.entity.Employee;
 import com.staffhub.employee.enums.EmploymentStatus;
 import com.staffhub.employee.mapper.EmployeeMapper;
+import com.staffhub.leave.constant.LeaveNotificationTemplates;
 import com.staffhub.leave.dto.ApproveLeaveRequest;
 import com.staffhub.leave.dto.CancelLeaveRequest;
 import com.staffhub.leave.dto.CreateLeaveRequest;
@@ -25,9 +26,6 @@ import com.staffhub.leave.dto.RejectLeaveRequest;
 import com.staffhub.leave.entity.LeaveRequest;
 import com.staffhub.leave.enums.LeaveStatus;
 import com.staffhub.leave.mapper.LeaveRequestMapper;
-import com.staffhub.notification.dto.SendNotificationCommand;
-import com.staffhub.notification.enums.NotificationCategory;
-import com.staffhub.notification.enums.NotificationLevel;
 import com.staffhub.notification.service.NotificationService;
 import com.staffhub.notification.service.NotificationTargetResolver;
 import com.staffhub.system.entity.SysParamRecord;
@@ -124,20 +122,8 @@ public class LeaveRequestService {
             String daysText = totalDays.stripTrailingZeros().toPlainString();
             notificationService.sendToRecipients(
                     approverUserIds,
-                    SendNotificationCommand.builder()
-                            .category(NotificationCategory.LEAVE)
-                            .level(NotificationLevel.ACTION)
-                            .title("新的請假單待審核")
-                            .content(self.getFullName()
-                                    + " 申請 "
-                                    + leaveTypeParam.getParamLabel()
-                                    + "（"
-                                    + daysText
-                                    + " 天）")
-                            .targetRoute("/leaves/approvals")
-                            .sourceType(AUDIT_TARGET_TYPE)
-                            .sourceId(entity.getId())
-                            .build());
+                    LeaveNotificationTemplates.pendingApproval(
+                            entity.getId(), self.getFullName(), leaveTypeParam.getParamLabel(), daysText));
         }
 
         return requireResponseById(entity.getId());
@@ -286,7 +272,7 @@ public class LeaveRequestService {
                 .afterData(toAuditSnapshot(afterEntity))
                 .build());
 
-        notificationService.resolveBySource(AUDIT_TARGET_TYPE, id);
+        notificationService.resolveBySource(LeaveNotificationTemplates.SOURCE_TYPE, id);
 
         return requireResponseById(id);
     }
@@ -380,24 +366,14 @@ public class LeaveRequestService {
                 .afterData(toAuditSnapshot(afterEntity))
                 .build());
 
-        notificationService.resolveBySource(AUDIT_TARGET_TYPE, id);
+        notificationService.resolveBySource(LeaveNotificationTemplates.SOURCE_TYPE, id);
         employeeMapper.findById(entity.getEmployeeId()).map(Employee::getUserId).ifPresent(applicantUserId -> {
             boolean approved = targetStatus == LeaveStatus.APPROVED;
-            String title = approved ? "請假單已核准" : "請假單已駁回";
-            String content = "您的請假單（" + entity.getRequestNo() + "）已" + (approved ? "核准" : "駁回");
-            if (!approved && reviewComment != null && !reviewComment.isBlank()) {
-                content = truncate(content + "：" + reviewComment, 500);
-            }
-            notificationService.send(SendNotificationCommand.builder()
-                    .recipientUserId(applicantUserId)
-                    .category(NotificationCategory.LEAVE)
-                    .level(NotificationLevel.INFO)
-                    .title(title)
-                    .content(content)
-                    .targetRoute("/leaves/" + id)
-                    .sourceType(AUDIT_TARGET_TYPE)
-                    .sourceId(id)
-                    .build());
+            notificationService.send(
+                    approved
+                            ? LeaveNotificationTemplates.approved(applicantUserId, id, entity.getRequestNo())
+                            : LeaveNotificationTemplates.rejected(
+                                    applicantUserId, id, entity.getRequestNo(), reviewComment));
         });
 
         return requireResponseById(id);
@@ -465,13 +441,6 @@ public class LeaveRequestService {
             throw new BusinessException("此假別目前已停用：" + param.getParamLabel());
         }
         return param;
-    }
-
-    private static String truncate(String text, int maxLen) {
-        if (text == null || text.length() <= maxLen) {
-            return text;
-        }
-        return text.substring(0, maxLen);
     }
 
     private void ensureNoOverlap(Long employeeId, CreateLeaveRequest request) {

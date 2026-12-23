@@ -7,10 +7,11 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 
 import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
-import { isSafeInternalRoute, useNotificationStream } from '@/composables/useNotificationStream'
+import { useNotificationStream } from '@/composables/useNotificationStream'
 import { useAuthStore } from '@/stores/auth'
 import { useMenuStore } from '@/stores/menu'
 import { useNotificationStore } from '@/stores/notification'
+import { resolveNotificationRoute } from '@/utils/notificationRoute'
 import NotificationBell from './NotificationBell.vue'
 import SidebarMenuItem from './SidebarMenuItem.vue'
 
@@ -106,8 +107,9 @@ function showLoginSummaryPopup(): void {
       onClick: () => {
         notice.close()
         void notificationStore.markRead(latest.id).catch(() => undefined)
-        if (isSafeInternalRoute(latest.targetRoute)) {
-          void router.push(latest.targetRoute)
+        const target = resolveNotificationRoute(latest)
+        if (target) {
+          void router.push(target)
         }
       },
     })

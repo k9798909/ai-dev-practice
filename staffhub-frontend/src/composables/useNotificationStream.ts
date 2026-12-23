@@ -5,18 +5,7 @@ import type { Router } from 'vue-router'
 
 import type { NotificationItem } from '@/api/notifications'
 import { useNotificationStore } from '@/stores/notification'
-
-/**
- * 判斷通知跳轉路由是否為安全的同源站內路徑，防止 Open Redirect。
- */
-export function isSafeInternalRoute(route: string | null | undefined): route is string {
-  return (
-    typeof route === 'string' &&
-    route.startsWith('/') &&
-    !route.startsWith('//') &&
-    !route.startsWith('/\\')
-  )
-}
+import { resolveNotificationRoute } from '@/utils/notificationRoute'
 
 /**
  * 訂閱後端 SSE 通知串流（/api/notifications/stream）。
@@ -67,8 +56,9 @@ export function useNotificationStream(router: Router) {
             if (!item.read) {
               void notificationStore.markRead(item.id).catch(() => undefined)
             }
-            if (isSafeInternalRoute(item.targetRoute)) {
-              void router.push(item.targetRoute)
+            const target = resolveNotificationRoute(item)
+            if (target) {
+              void router.push(target)
             }
           },
         })

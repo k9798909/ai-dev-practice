@@ -12,9 +12,9 @@ import {
 import DataTableCard from '@/components/common/DataTableCard.vue'
 import FilterBar from '@/components/common/FilterBar.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
-import { isSafeInternalRoute } from '@/composables/useNotificationStream'
 import { useNotificationStore } from '@/stores/notification'
 import { formatDateTime } from '@/utils/date'
+import { resolveNotificationRoute } from '@/utils/notificationRoute'
 
 const router = useRouter()
 const notificationStore = useNotificationStore()
@@ -85,8 +85,9 @@ async function handleOpenItem(item: NotificationItem): Promise<void> {
       // 錯誤已由 Axios 全域攔截器提示
     }
   }
-  if (isSafeInternalRoute(item.targetRoute)) {
-    void router.push(item.targetRoute)
+  const target = resolveNotificationRoute(item)
+  if (target) {
+    void router.push(target)
   }
 }
 
@@ -202,7 +203,7 @@ onMounted(() => {
             標記已讀
           </el-button>
           <el-button
-            v-if="isSafeInternalRoute(row.targetRoute)"
+            v-if="resolveNotificationRoute(row)"
             type="primary"
             link
             size="small"

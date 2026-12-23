@@ -4,9 +4,9 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { NotificationItem } from '@/api/notifications'
-import { isSafeInternalRoute } from '@/composables/useNotificationStream'
 import { useNotificationStore } from '@/stores/notification'
 import { formatDateTime } from '@/utils/date'
+import { resolveNotificationRoute } from '@/utils/notificationRoute'
 
 const router = useRouter()
 const notificationStore = useNotificationStore()
@@ -22,8 +22,9 @@ async function handleItemClick(item: NotificationItem): Promise<void> {
       // 錯誤已由 Axios 全域攔截器提示
     }
   }
-  if (isSafeInternalRoute(item.targetRoute)) {
-    void router.push(item.targetRoute)
+  const target = resolveNotificationRoute(item)
+  if (target) {
+    void router.push(target)
   }
 }
 
