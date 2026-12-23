@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 首張表單模組 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`）亦已合併 `master`（`V11`、`pg_advisory_xact_lock`、0.5 天粒度排除週末、主管子樹防 IDOR／禁自簽、HR 唯讀、`/leaves/new` 與 `/leaves/:id` 與 `/admin/audit-logs/:id` 獨立整頁化與頂欄一鍵登出；後端 104 項＋前端 80 項測試全綠）。
+- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 已合併 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`、`V11`）與 `Spec-011` 站內通知層與 SSE 推播（PR #24、`V12` `notifications`、`V13` `sys_menus` 選單種子、`com.staffhub.notification.*`、`LeaveNotificationTemplates`、前端 `resolveNotificationRoute`／頂欄鈴鐺／登入右下角聚合彈窗／`/notifications` 整頁列表；後端 113 項＋前端 88 項測試全綠）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 

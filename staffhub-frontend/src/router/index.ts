@@ -22,6 +22,7 @@ import LeaveCreateView from '@/views/leaves/LeaveCreateView.vue'
 import LeaveDetailView from '@/views/leaves/LeaveDetailView.vue'
 import LeaveApprovalsView from '@/views/leaves/LeaveApprovalsView.vue'
 import HrLeavesView from '@/views/leaves/HrLeavesView.vue'
+import NotificationListView from '@/views/notifications/NotificationListView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
 declare module 'vue-router' {
@@ -216,6 +217,15 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           requiredAnyPermissions: [PERMISSION_CODES.LEAVE_READ],
           title: '假單查詢 - StaffHub',
+        },
+      },
+      {
+        path: 'notifications',
+        name: 'notifications',
+        component: NotificationListView,
+        meta: {
+          requiresAuth: true,
+          title: '站內通知 - StaffHub',
         },
       },
     ],

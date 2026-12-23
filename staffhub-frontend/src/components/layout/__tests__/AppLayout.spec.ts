@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { authApi } from '@/api/auth'
 import { ApiClientError } from '@/api/client'
 import { menusApi, type MenuTreeNode } from '@/api/menus'
+import { notificationsApi } from '@/api/notifications'
 import { API_STATUS, type CurrentUser } from '@/api/types'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
@@ -133,7 +134,14 @@ describe('企業後台主框架（src/components/layout/AppLayout.vue）', () =>
   beforeEach(() => {
     vi.restoreAllMocks()
     localStorage.clear()
+    sessionStorage.clear()
     document.documentElement.classList.remove('dark')
+    vi.spyOn(notificationsApi, 'getSummary').mockResolvedValue({
+      unreadCount: 0,
+      pendingActionCount: 0,
+      unreadInfoCount: 0,
+      recentItems: [],
+    })
   })
 
   it('應依後端動態選單樹渲染多層側邊欄選單與目錄', async () => {

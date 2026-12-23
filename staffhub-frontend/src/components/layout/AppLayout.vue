@@ -1,19 +1,27 @@
 <script setup lang="ts">
 import { ArrowDown, Expand, Fold, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 import { useStorage } from '@vueuse/core'
-import { computed, onMounted, watch } from 'vue'
+import { ElNotification } from 'element-plus'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
 import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue'
 import { useAsyncAction } from '@/composables/useFormAction'
+import { useNotificationStream } from '@/composables/useNotificationStream'
 import { useAuthStore } from '@/stores/auth'
 import { useMenuStore } from '@/stores/menu'
+import { useNotificationStore } from '@/stores/notification'
+import { resolveNotificationRoute } from '@/utils/notificationRoute'
+import NotificationBell from './NotificationBell.vue'
 import SidebarMenuItem from './SidebarMenuItem.vue'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const menuStore = useMenuStore()
+const notificationStore = useNotificationStore()
+
+let closeNotificationStream: (() => void) | null = null
 
 // 記憶側邊欄展開／收合狀態（@vueuse/core useStorage）
 const sidebarCollapsed = useStorage('staffhub-sidebar-collapsed', false)
@@ -52,8 +60,76 @@ async function ensureMenusLoaded(): Promise<void> {
   }
 }
 
+async function initNotifications(): Promise<void> {
+  if (!authStore.isAuthenticated || authStore.mustChangePassword) {
+    return
+  }
+  await notificationStore.fetchSummary()
+  showLoginSummaryPopup()
+  if (!closeNotificationStream) {
+    const stream = useNotificationStream(router)
+    closeNotificationStream = stream.close
+  }
+}
+
+function showLoginSummaryPopup(): void {
+  if (notificationStore.hasShownLoginPopup()) {
+    return
+  }
+  if (notificationStore.pendingActionCount > 0) {
+    notificationStore.markLoginPopupShown()
+    const count = notificationStore.pendingActionCount
+    const notice = ElNotification({
+      title: '待處理提醒',
+      message: `您有 ${count} 筆待審核事項，點擊前往處理。`,
+      type: 'warning',
+      position: 'bottom-right',
+      duration: 6000,
+      onClick: () => {
+        notice.close()
+        void router.push('/leaves/approvals')
+      },
+    })
+    return
+  }
+  if (notificationStore.unreadInfoCount > 0) {
+    const latest = notificationStore.recentItems.find((item) => !item.read && item.level === 'INFO')
+    if (!latest) {
+      return
+    }
+    notificationStore.markLoginPopupShown()
+    const notice = ElNotification({
+      title: latest.title,
+      message: latest.content,
+      type: 'info',
+      position: 'bottom-right',
+      duration: 5000,
+      onClick: () => {
+        notice.close()
+        void notificationStore.markRead(latest.id).catch(() => undefined)
+        const target = resolveNotificationRoute(latest)
+        if (target) {
+          void router.push(target)
+        }
+      },
+    })
+  }
+}
+
+function teardownNotifications(): void {
+  if (closeNotificationStream) {
+    closeNotificationStream()
+    closeNotificationStream = null
+  }
+}
+
 onMounted(() => {
   void ensureMenusLoaded()
+  void initNotifications()
+})
+
+onBeforeUnmount(() => {
+  teardownNotifications()
 })
 
 watch(
@@ -61,11 +137,17 @@ watch(
   (authenticated) => {
     if (authenticated) {
       void ensureMenusLoaded()
+      void initNotifications()
+    } else {
+      teardownNotifications()
+      notificationStore.reset()
     }
   },
 )
 
 const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () => {
+  teardownNotifications()
+  notificationStore.reset()
   try {
     await authStore.logout()
   } finally {
@@ -134,6 +216,8 @@ function handleUserCommand(command: string): void {
 
         <div class="flex items-center gap-3">
           <ThemeToggleButton />
+
+          <NotificationBell />
 
           <el-dropdown trigger="click" @command="handleUserCommand">
             <el-button data-testid="topbar-user-menu" text>

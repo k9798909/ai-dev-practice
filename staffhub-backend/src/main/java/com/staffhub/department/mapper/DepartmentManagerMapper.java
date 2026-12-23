@@ -40,6 +40,14 @@ public interface DepartmentManagerMapper {
     List<Long> findManagedDepartmentIdsByEmployeeId(@Param("employeeId") Long employeeId);
 
     /**
+     * 查詢指定組織單位目前有效主管之登入帳號 ID（需在職且帳號啟用，供站內通知接收者解析）。
+     *
+     * @param departmentId 組織單位主鍵 ID
+     * @return 有效主管之 {@code users.id} 清單
+     */
+    List<Long> findActiveManagerUserIdsByDepartmentId(@Param("departmentId") Long departmentId);
+
+    /**
      * 查詢單一組織單位與員工的主管指派關聯。
      *
      * @param departmentId 組織單位主鍵 ID

@@ -1,6 +1,6 @@
 # ARCHITECTURE：StaffHub 系統架構藍圖（L1）
 
-> **狀態**：核心技術棧（[ADR-001](./adr/001-tech-stack.md)）、認證機制（[ADR-002](./adr/002-authentication-session-jdbc.md)）、API 回傳規範（[ADR-003](./adr/003-api-response-format.md)）、資料庫 Schema／Migration 規範（[ADR-004](./adr/004-db-schema-and-migration.md)）與前端 UI／工具鏈／分層錯誤處理規範（[ADR-005](./adr/005-frontend-ui-and-error-handling.md)）皆已拍板。
+> **狀態**：核心技術棧（[ADR-001](./adr/001-tech-stack.md)）、認證機制（[ADR-002](./adr/002-authentication-session-jdbc.md)）、API 回傳規範（[ADR-003](./adr/003-api-response-format.md)）、資料庫 Schema／Migration 規範（[ADR-004](./adr/004-db-schema-and-migration.md)）、前端 UI／工具鏈／分層錯誤處理規範（[ADR-005](./adr/005-frontend-ui-and-error-handling.md)）與站內通知／SSE 推播規範（[ADR-006](./adr/006-in-app-notification-sse.md)）皆已拍板。
 
 > **快速索引（省 Token 按需精讀）**：一、技術棧與專案識別｜二、系統分層與模組邊界（Package-by-Feature、Mapper 拆分）｜三、資料模型與邏輯關聯（ER 圖）｜四、認證、API 回傳與錯誤規範｜五、共用工具索引（Shared Utilities）
 
@@ -18,7 +18,7 @@
 
 ## 二、系統分層與模組邊界
 - 採單一倉庫（Monorepo：`staffhub-backend/` ＋ `staffhub-frontend/`）。
-- 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`system/`、`audit/`、`leave/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
+- 後端採按業務功能分包（Package-by-Feature：`auth/`、`department/`、`employee/`、`system/`、`audit/`、`leave/`、`notification/`、`common/`、`config/`、`infra/`），業務邏輯放 `service/`（複雜純計算規則抽純計算類別以便毫秒級 JUnit 單測）。
 - **功能模組內部標準分層慣例（全模組統一遵守）**：
   - `controller/`（REST API 入口）、`service/`（業務邏輯與交易邊界）、`converter/`（MapStruct 物件轉換介面，命名 `XxxConverter` 以區隔 MyBatis `@Mapper`）、`mapper/`（MyBatis 介面）、`dto/`（對外 Request/Response record）、`entity/`（對應資料表模型）、`enums/`（列舉）、`constant/`（常數，如權限碼）、`security/`（安全主體與安全擴充）、`seed/`（開發環境種子資料）。
 - **MyBatis Mapper 拆分規範（純原生手寫 XML，採業界混合折衷派；不導入 MyBatis Generator / MyBatis-Plus）**：
@@ -30,7 +30,7 @@
 - **核心設計規則**：小寫 `snake_case`（表名複數）、`BIGINT GENERATED ALWAYS AS IDENTITY` 自增主鍵（對外業務編號另欄 `UNIQUE`）、語意英文狀態 `VARCHAR(32)`、`DECIMAL(10,2)`、`DATE` / `TIMESTAMP`（全系統統一台灣時間 `Asia/Taipei`，對應 Java `LocalDateTime`）、業務狀態優先不盲加 `deleted_at`、統一 4 稽核欄位（`created_at` / `updated_at` / `created_by` / `updated_by`）與必要之 `version` 樂觀鎖。
 - **無物理外鍵（No Physical FK）護欄**：不建立 DB 物理外鍵；所有邏輯關聯欄位統一命名 `*_id`、強制建索引、於 Migration 註解與本節 ER 圖標明關聯，並由 Service `@Transactional` 檢核父紀錄存在與整合測試把關。
 - **組織樹查詢與快取擴充策略**：`departments` 僅以 `parent_id` 作為唯一階層真相（不存冗餘 `path`/`level`），查詢時單次載入輕量部門清單交由純 Java `DepartmentTreeResolver` 展開子樹並以 `visited` 防環（杜絕 N+1 查詢）；讀取入口獨立封裝，保留後續導入共享快取（Spring Cache ＋ Redis）之零重構彈性。
-- **邏輯 ER 圖（對應 `V1` ～ `V11`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
+- **邏輯 ER 圖（對應 `V1` ～ `V12`，虛線代表無物理 FK 之邏輯關聯；完整逐欄說明、型別、約束與索引詳見 [DATABASE.md](./DATABASE.md)）**：
 
 ```mermaid
 erDiagram
@@ -48,6 +48,7 @@ erDiagram
     audit_logs ||..o{ audit_log_details : "邏輯關聯 audit_log_id"
     employees ||..o{ leave_requests : "邏輯關聯 employee_id"
     departments ||..o{ leave_requests : "邏輯關聯 department_id"
+    users ||..o{ notifications : "邏輯關聯 recipient_user_id"
 
     users {
         bigint id PK
@@ -174,6 +175,18 @@ erDiagram
         bigint reviewer_employee_id
         int version
     }
+
+    notifications {
+        bigint id PK
+        bigint recipient_user_id "IDX"
+        varchar category "LEAVE/SYSTEM"
+        varchar level "ACTION/INFO"
+        varchar title
+        varchar source_type
+        bigint source_id
+        timestamp read_at
+        timestamp resolved_at
+    }
 ```
 
 ## 四、認證、API 回傳與錯誤規範
@@ -204,6 +217,7 @@ erDiagram
 | `com.staffhub.common.dto.PageResponse<T>`、`staffhub-frontend/src/composables/useUrlListQuery.ts` | 後端統一分頁回應 DTO（`items`/`page`/`size`/`total`/`totalPages`，`page>=1`、`size` 1～100）；前端列表篩選條件與分頁 URL query 同步 composable（`router.replace`、省略空值與預設值） | 所有分頁列表 API 與前端列表頁（`/admin/users`、`/employees`、`/admin/params`、`/admin/audit-logs` 等） |
 | `com.staffhub.config.MustChangePasswordFilter`、`com.staffhub.auth.config.LoginSecurityProperties` | 強制改密後端護欄（`mustChangePassword=true` 時除白名單外一律回 `403`）與登入失敗暫時鎖定組態（`staffhub.security.login.*`） | 認證安全基線（`Spec-008`） |
 | `com.staffhub.audit.*`（`AuditLogService`、`AuditLogCommand`、`@AuditField`、`AuditFieldLabelResolver`） | 嚴格 Append-only 操作稽核紀錄（集中脫敏、`Propagation.REQUIRED` 強一致寫入、白名單反射產出欄位中文 Diff 並寫入 `audit_log_details`） | 所有關鍵異動業務 Service（`Spec-007`、`V10`） |
+| `com.staffhub.notification.*`（`NotificationService`、`NotificationTargetResolver`、`NotificationPushPort`、`SseNotificationPushAdapter`）、`src/stores/notification.ts`、`src/composables/useNotificationStream.ts` | 跨模組站內通知門面（`REQUIRED` 強一致寫入＋`AFTER_COMMIT` SSE 即時推播、`ACTION` 自動結案同步、直屬優先向上遞補解析）；前端鈴鐺紅點、登入聚合彈窗（`sessionStorage` 防 F5 重複）、`/notifications` 整頁列表 | 所有表單／簽核模組通知接入（`Spec-011`、`ADR-006`、`V12`） |
 
 ### 系統參數與 Metadata 使用規則（`Spec-005`）
 1. **單一資料來源**：角色與權限中文說明一律透過 `GET /api/auth/metadata` 同步自 `roles`／`permissions` 表，**嚴禁**在 `sys_params` 複製一份，也禁止在前端頁面新寫硬編碼 `ROLE_LABELS`。

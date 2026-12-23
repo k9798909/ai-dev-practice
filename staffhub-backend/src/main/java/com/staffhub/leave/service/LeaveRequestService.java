@@ -14,6 +14,7 @@ import com.staffhub.department.service.DepartmentTreeResolver;
 import com.staffhub.employee.entity.Employee;
 import com.staffhub.employee.enums.EmploymentStatus;
 import com.staffhub.employee.mapper.EmployeeMapper;
+import com.staffhub.leave.constant.LeaveNotificationTemplates;
 import com.staffhub.leave.dto.ApproveLeaveRequest;
 import com.staffhub.leave.dto.CancelLeaveRequest;
 import com.staffhub.leave.dto.CreateLeaveRequest;
@@ -25,6 +26,8 @@ import com.staffhub.leave.dto.RejectLeaveRequest;
 import com.staffhub.leave.entity.LeaveRequest;
 import com.staffhub.leave.enums.LeaveStatus;
 import com.staffhub.leave.mapper.LeaveRequestMapper;
+import com.staffhub.notification.service.NotificationService;
+import com.staffhub.notification.service.NotificationTargetResolver;
 import com.staffhub.system.entity.SysParamRecord;
 import com.staffhub.system.mapper.SysParamMapper;
 import lombok.RequiredArgsConstructor;
@@ -67,6 +70,8 @@ public class LeaveRequestService {
     private final DepartmentManagerMapper departmentManagerMapper;
     private final SysParamMapper sysParamMapper;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
+    private final NotificationTargetResolver notificationTargetResolver;
     private final LeaveDurationCalculator durationCalculator = new LeaveDurationCalculator();
     private final DepartmentTreeResolver treeResolver = new DepartmentTreeResolver();
 
@@ -76,7 +81,8 @@ public class LeaveRequestService {
     @Transactional
     public LeaveRequestResponse createLeave(CreateLeaveRequest request, LeaveOperatorContext operator) {
         Employee self = requireBoundActiveEmployee(operator.userId());
-        String leaveType = validateEnabledLeaveType(request.leaveType());
+        SysParamRecord leaveTypeParam = requireEnabledLeaveTypeParam(request.leaveType());
+        String leaveType = leaveTypeParam.getParamKey();
         BigDecimal totalDays = durationCalculator.calculate(
                 request.startDate(), request.startPeriod(), request.endDate(), request.endPeriod());
         // 交易級別鎖序列化同一員工送單，避免併發雙送造成區間重疊競態
@@ -109,6 +115,16 @@ public class LeaveRequestService {
                 .targetLabel(entity.getRequestNo())
                 .afterData(toAuditSnapshot(entity))
                 .build());
+
+        List<Long> approverUserIds = notificationTargetResolver.resolveDepartmentApproverUserIds(
+                self.getDepartmentId(), operator.userId());
+        if (!approverUserIds.isEmpty()) {
+            String daysText = totalDays.stripTrailingZeros().toPlainString();
+            notificationService.sendToRecipients(
+                    approverUserIds,
+                    LeaveNotificationTemplates.pendingApproval(
+                            entity.getId(), self.getFullName(), leaveTypeParam.getParamLabel(), daysText));
+        }
 
         return requireResponseById(entity.getId());
     }
@@ -256,6 +272,8 @@ public class LeaveRequestService {
                 .afterData(toAuditSnapshot(afterEntity))
                 .build());
 
+        notificationService.resolveBySource(LeaveNotificationTemplates.SOURCE_TYPE, id);
+
         return requireResponseById(id);
     }
 
@@ -348,6 +366,16 @@ public class LeaveRequestService {
                 .afterData(toAuditSnapshot(afterEntity))
                 .build());
 
+        notificationService.resolveBySource(LeaveNotificationTemplates.SOURCE_TYPE, id);
+        employeeMapper.findById(entity.getEmployeeId()).map(Employee::getUserId).ifPresent(applicantUserId -> {
+            boolean approved = targetStatus == LeaveStatus.APPROVED;
+            notificationService.send(
+                    approved
+                            ? LeaveNotificationTemplates.approved(applicantUserId, id, entity.getRequestNo())
+                            : LeaveNotificationTemplates.rejected(
+                                    applicantUserId, id, entity.getRequestNo(), reviewComment));
+        });
+
         return requireResponseById(id);
     }
 
@@ -404,7 +432,7 @@ public class LeaveRequestService {
         return employee;
     }
 
-    private String validateEnabledLeaveType(String rawLeaveType) {
+    private SysParamRecord requireEnabledLeaveTypeParam(String rawLeaveType) {
         String leaveType = rawLeaveType == null ? "" : rawLeaveType.trim();
         SysParamRecord param = sysParamMapper
                 .findByGroupAndKey(LEAVE_TYPE_GROUP, leaveType)
@@ -412,7 +440,7 @@ public class LeaveRequestService {
         if (!Boolean.TRUE.equals(param.getEnabled())) {
             throw new BusinessException("此假別目前已停用：" + param.getParamLabel());
         }
-        return param.getParamKey();
+        return param;
     }
 
     private void ensureNoOverlap(Long employeeId, CreateLeaveRequest request) {

@@ -81,6 +81,17 @@
         ORDER BY department_id ASC
     </select>
 
+    <select id="findActiveManagerUserIdsByDepartmentId" resultType="long">
+        SELECT DISTINCT e.user_id
+        FROM department_managers dm
+        INNER JOIN employees e ON e.id = dm.employee_id
+        INNER JOIN users u ON u.id = e.user_id
+        WHERE dm.department_id = #{departmentId}
+          AND e.employment_status = 'ACTIVE'
+          AND u.status = 'ACTIVE'
+        ORDER BY e.user_id ASC
+    </select>
+
     <select id="findByDepartmentIdAndEmployeeId" resultMap="DepartmentManagerResultMap">
         SELECT
             id,
