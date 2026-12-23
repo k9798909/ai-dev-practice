@@ -8,8 +8,6 @@ import com.staffhub.notification.dto.NotificationResponse;
 import com.staffhub.notification.dto.NotificationSummaryResponse;
 import com.staffhub.notification.dto.SendNotificationCommand;
 import com.staffhub.notification.entity.Notification;
-import com.staffhub.notification.enums.NotificationCategory;
-import com.staffhub.notification.enums.NotificationLevel;
 import com.staffhub.notification.event.NotificationCreatedEvent;
 import com.staffhub.notification.event.NotificationSyncEvent;
 import com.staffhub.notification.mapper.NotificationMapper;
@@ -21,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -47,6 +46,8 @@ public class NotificationService {
      */
     @Transactional
     public NotificationResponse send(SendNotificationCommand command) {
+        Objects.requireNonNull(command, "通知命令 command 不可為 null");
+        Objects.requireNonNull(command.recipientUserId(), "接收者帳號 ID recipientUserId 不可為 null");
         Notification entity = Notification.builder()
                 .recipientUserId(command.recipientUserId())
                 .category(command.category())
@@ -67,17 +68,13 @@ public class NotificationService {
 
     /**
      * 批次向多位接收者（自動去重）發送相同內容之站內通知。
+     *
+     * @param recipientUserIds 接收者帳號 ID 集合（自動過濾 {@code null} 與重複項）
+     * @param command          通知內容命令（可省略 {@code recipientUserId}，發送時會自動逐一帶入）
      */
     @Transactional
-    public void sendToRecipients(
-            Collection<Long> recipientUserIds,
-            NotificationCategory category,
-            NotificationLevel level,
-            String title,
-            String content,
-            String targetRoute,
-            String sourceType,
-            Long sourceId) {
+    public void sendToRecipients(Collection<Long> recipientUserIds, SendNotificationCommand command) {
+        Objects.requireNonNull(command, "通知命令 command 不可為 null");
         if (recipientUserIds == null || recipientUserIds.isEmpty()) {
             return;
         }
@@ -86,8 +83,7 @@ public class NotificationService {
             if (recipientUserId == null) {
                 continue;
             }
-            send(new SendNotificationCommand(
-                    recipientUserId, category, level, title, content, targetRoute, sourceType, sourceId));
+            send(command.withRecipient(recipientUserId));
         }
     }
 

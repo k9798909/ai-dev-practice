@@ -124,13 +124,20 @@ public class LeaveRequestService {
             String daysText = totalDays.stripTrailingZeros().toPlainString();
             notificationService.sendToRecipients(
                     approverUserIds,
-                    NotificationCategory.LEAVE,
-                    NotificationLevel.ACTION,
-                    "新的請假單待審核",
-                    self.getFullName() + " 申請 " + leaveTypeParam.getParamLabel() + "（" + daysText + " 天）",
-                    "/leaves/approvals",
-                    AUDIT_TARGET_TYPE,
-                    entity.getId());
+                    SendNotificationCommand.builder()
+                            .category(NotificationCategory.LEAVE)
+                            .level(NotificationLevel.ACTION)
+                            .title("新的請假單待審核")
+                            .content(self.getFullName()
+                                    + " 申請 "
+                                    + leaveTypeParam.getParamLabel()
+                                    + "（"
+                                    + daysText
+                                    + " 天）")
+                            .targetRoute("/leaves/approvals")
+                            .sourceType(AUDIT_TARGET_TYPE)
+                            .sourceId(entity.getId())
+                            .build());
         }
 
         return requireResponseById(entity.getId());
@@ -381,15 +388,16 @@ public class LeaveRequestService {
             if (!approved && reviewComment != null && !reviewComment.isBlank()) {
                 content = truncate(content + "：" + reviewComment, 500);
             }
-            notificationService.send(new SendNotificationCommand(
-                    applicantUserId,
-                    NotificationCategory.LEAVE,
-                    NotificationLevel.INFO,
-                    title,
-                    content,
-                    "/leaves/" + id,
-                    AUDIT_TARGET_TYPE,
-                    id));
+            notificationService.send(SendNotificationCommand.builder()
+                    .recipientUserId(applicantUserId)
+                    .category(NotificationCategory.LEAVE)
+                    .level(NotificationLevel.INFO)
+                    .title(title)
+                    .content(content)
+                    .targetRoute("/leaves/" + id)
+                    .sourceType(AUDIT_TARGET_TYPE)
+                    .sourceId(id)
+                    .build());
         });
 
         return requireResponseById(id);
