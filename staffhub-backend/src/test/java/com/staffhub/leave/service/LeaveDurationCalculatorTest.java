@@ -99,4 +99,41 @@ class LeaveDurationCalculatorTest {
                         mon, LeavePeriod.PM, mon, LeavePeriod.PM, tue, LeavePeriod.AM, tue, LeavePeriod.AM))
                 .isFalse();
     }
+
+    @Test
+    @DisplayName("跨月交集天數：依目標月份裁切並保留半日與排除週末")
+    void calculateOverlapDaysAcrossMonths() {
+        // 2026-11-30 (Mon) FULL ~ 2026-12-02 (Wed) AM
+        LocalDate nov30 = LocalDate.of(2026, 11, 30);
+        LocalDate dec01 = LocalDate.of(2026, 12, 1);
+        LocalDate dec02 = LocalDate.of(2026, 12, 2);
+        LocalDate dec31 = LocalDate.of(2026, 12, 31);
+
+        // 12 月僅計入 12/01 FULL (1.0) + 12/02 AM (0.5) = 1.5
+        assertThat(calculator.calculateOverlapDays(
+                        nov30, LeavePeriod.FULL, dec02, LeavePeriod.AM, dec01, dec31))
+                .isEqualByComparingTo("1.5");
+
+        // 11 月僅計入 11/30 FULL (1.0)
+        assertThat(calculator.calculateOverlapDays(
+                        nov30, LeavePeriod.FULL, dec02, LeavePeriod.AM, LocalDate.of(2026, 11, 1), nov30))
+                .isEqualByComparingTo("1.0");
+
+        // 無交集回傳 0
+        assertThat(calculator.calculateOverlapDays(
+                        nov30, LeavePeriod.FULL, dec02, LeavePeriod.AM, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31)))
+                .isEqualByComparingTo("0");
+
+        // 單日半日落在月份區間內
+        assertThat(calculator.calculateOverlapDays(
+                        dec02, LeavePeriod.PM, dec02, LeavePeriod.PM, dec01, dec31))
+                .isEqualByComparingTo("0.5");
+
+        // 僅與週末重疊回傳 0
+        LocalDate fri = LocalDate.of(2026, 12, 18);
+        LocalDate sun = LocalDate.of(2026, 12, 20);
+        assertThat(calculator.calculateOverlapDays(
+                        fri, LeavePeriod.FULL, sun, LeavePeriod.FULL, LocalDate.of(2026, 12, 19), sun))
+                .isEqualByComparingTo("0");
+    }
 }

@@ -290,9 +290,37 @@ httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =
  * Response 攔截器：
  * 統一驗證 ADR-003 五欄位 ApiResponse 信封、轉譯業務／系統錯誤為 ApiClientError，並處理全域 401 回呼。
  */
+async function parseJsonFromBlob(data: unknown, contentTypeHeader?: unknown): Promise<unknown> {
+  if (!(data instanceof Blob)) {
+    return data
+  }
+  const contentType = typeof contentTypeHeader === 'string' ? contentTypeHeader.toLowerCase() : ''
+  const blobType = (data.type || '').toLowerCase()
+  if (!contentType.includes('application/json') && !blobType.includes('application/json')) {
+    return data
+  }
+  try {
+    const text = await data.text()
+    return JSON.parse(text) as unknown
+  } catch {
+    return data
+  }
+}
+
 httpClient.interceptors.response.use(
-  (response: AxiosResponse<unknown>) => {
-    const envelope = isApiResponseEnvelope<unknown>(response.data) ? response.data : null
+  async (response: AxiosResponse<unknown>) => {
+    let payload: unknown = response.data
+    if (response.config.responseType === 'blob') {
+      payload = await parseJsonFromBlob(response.data, response.headers['content-type'])
+      // 合法二進位檔案回應直接放行
+      if (payload instanceof Blob) {
+        return response
+      }
+      // 若後端回傳 HTTP 200 + JSON 信封（例如 ADR-003 參數驗證 "02"／業務錯誤 "03"），走回統一信封解包與錯誤轉譯
+      response.data = payload
+    }
+
+    const envelope = isApiResponseEnvelope<unknown>(payload) ? payload : null
     const traceId = envelope?.traceId || extractTraceIdHeader(response)
 
     if (!envelope) {
@@ -349,7 +377,7 @@ httpClient.interceptors.response.use(
     }
 
     if (axios.isAxiosError(error)) {
-      return Promise.reject(toApiClientError(error))
+      return toApiClientError(error).then((apiError) => Promise.reject(apiError))
     }
 
     return Promise.reject(
@@ -363,9 +391,9 @@ httpClient.interceptors.response.use(
 )
 
 /**
- * 將 AxiosError（含 HTTP 401/403/404/500、超時與網路異常）轉譯為統一的 ApiClientError。
+ * 將 AxiosError（含 HTTP 401/403/404/500、Blob 錯誤信封、超時與網路異常）轉譯為統一的 ApiClientError。
  */
-function toApiClientError(error: AxiosError<unknown>): ApiClientError {
+async function toApiClientError(error: AxiosError<unknown>): Promise<ApiClientError> {
   const response = error.response
 
   // 網路異常或請求逾時（未收到伺服器 HTTP 回應）
@@ -380,7 +408,8 @@ function toApiClientError(error: AxiosError<unknown>): ApiClientError {
     return networkError
   }
 
-  const envelope = isApiResponseEnvelope<unknown>(response.data) ? response.data : null
+  const parsedData = await parseJsonFromBlob(response.data, response.headers['content-type'])
+  const envelope = isApiResponseEnvelope<unknown>(parsedData) ? parsedData : null
   const traceId = envelope?.traceId || extractTraceIdHeader(response)
 
   // 未授權（HTTP 401 或信封 status = "401"）一律統一處理
@@ -432,6 +461,33 @@ export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}
   })
 
   return response.data.data as T
+}
+
+/**
+ * 發送二進位檔案下載請求（如 CSV 匯出），沿用共用 Axios 實例處理憑證、401 與錯誤攔截。
+ */
+export async function apiDownloadBlob(
+  url: string,
+  options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
+): Promise<{ blob: Blob; contentDisposition: string }> {
+  const response = await httpClient.request<Blob>({
+    url,
+    method: 'GET',
+    params: options.params,
+    headers: options.headers,
+    timeout: options.timeout,
+    skipUnauthorizedHandler: options.skipUnauthorizedHandler,
+    skipCsrf: options.skipCsrf,
+    silentError: options.silentError,
+    signal: options.signal,
+    responseType: 'blob',
+  })
+
+  const disposition = response.headers['content-disposition']
+  return {
+    blob: response.data,
+    contentDisposition: typeof disposition === 'string' ? disposition : '',
+  }
 }
 
 /**

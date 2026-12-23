@@ -61,6 +61,15 @@ public interface EmployeeMapper {
     Optional<EmployeeListItemResponse> findDetailById(@Param("id") Long id);
 
     /**
+     * 查詢 HR 請假月報納入統計之員工清單（非離職員工，加上當月有有效請假紀錄之已離職員工），
+     * 依 {@code employee_no ASC, id ASC} 穩定排序。
+     */
+    List<EmployeeListItemResponse> findForLeaveMonthlyReport(
+            @Param("departmentIds") Collection<Long> departmentIds,
+            @Param("keyword") String keyword,
+            @Param("extraEmployeeIds") Collection<Long> extraEmployeeIds);
+
+    /**
      * 依條件統計符合範圍之員工總筆數（與 {@link #findPage} 共用相同條件片段）。
      *
      * @param keyword          關鍵字（比對員工編號、姓名、信箱、職稱）

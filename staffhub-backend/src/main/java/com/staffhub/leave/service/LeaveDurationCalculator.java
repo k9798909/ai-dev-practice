@@ -99,6 +99,58 @@ public class LeaveDurationCalculator {
         return aFrom <= bTo && bFrom <= aTo;
     }
 
+    /**
+     * 計算指定請假單區間與目標日期區間（例如某月份 {@code [monthStart, monthEnd]}）交集之實際請假天數（排除週六與週日）。
+     *
+     * <p>若無交集或交集僅含週末，回傳 {@link BigDecimal#ZERO}。
+     */
+    public BigDecimal calculateOverlapDays(
+            LocalDate startDate,
+            LeavePeriod startPeriod,
+            LocalDate endDate,
+            LeavePeriod endPeriod,
+            LocalDate rangeStart,
+            LocalDate rangeEnd) {
+        if (startDate == null
+                || endDate == null
+                || startPeriod == null
+                || endPeriod == null
+                || rangeStart == null
+                || rangeEnd == null
+                || endDate.isBefore(startDate)
+                || rangeEnd.isBefore(rangeStart)) {
+            return BigDecimal.ZERO;
+        }
+
+        LocalDate effectiveStart = startDate.isAfter(rangeStart) ? startDate : rangeStart;
+        LocalDate effectiveEnd = endDate.isBefore(rangeEnd) ? endDate : rangeEnd;
+        if (effectiveEnd.isBefore(effectiveStart)) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+        LocalDate cursor = effectiveStart;
+        while (!cursor.isAfter(effectiveEnd)) {
+            if (!isWeekend(cursor)) {
+                boolean hasAm = true;
+                boolean hasPm = true;
+                if (cursor.equals(startDate) && startPeriod == LeavePeriod.PM) {
+                    hasAm = false;
+                }
+                if (cursor.equals(endDate) && endPeriod == LeavePeriod.AM) {
+                    hasPm = false;
+                }
+                if (hasAm && hasPm) {
+                    total = total.add(FULL_DAY);
+                } else if (hasAm || hasPm) {
+                    total = total.add(HALF_DAY);
+                }
+            }
+            cursor = cursor.plusDays(1);
+        }
+        return total;
+    }
+
     private static long toHalfDayStart(LocalDate date, LeavePeriod period) {
         long base = date.toEpochDay() * 2L;
         return period == LeavePeriod.PM ? base + 1L : base;

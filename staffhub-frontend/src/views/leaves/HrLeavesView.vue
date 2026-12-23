@@ -3,6 +3,7 @@ import { View } from '@element-plus/icons-vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { departmentsApi, type DepartmentNode } from '@/api/departments'
 import { formatLeaveRange, leavesApi, type LeaveRequestItem, type LeaveStatus } from '@/api/leaves'
 import DataTableCard from '@/components/common/DataTableCard.vue'
 import FilterBar from '@/components/common/FilterBar.vue'
@@ -15,10 +16,30 @@ const route = useRoute()
 const router = useRouter()
 const metadataStore = useMetadataStore()
 
+interface DepartmentOption {
+  id: number
+  label: string
+}
+
+function flattenDepartments(nodes: DepartmentNode[], prefix = ''): DepartmentOption[] {
+  const options: DepartmentOption[] = []
+  for (const node of nodes) {
+    const label = prefix ? `${prefix} / ${node.name}` : node.name
+    options.push({ id: node.id, label })
+    if (node.children && node.children.length > 0) {
+      options.push(...flattenDepartments(node.children, label))
+    }
+  }
+  return options
+}
+
 const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
   defaults: {
     status: undefined as string | undefined,
     leaveType: undefined as string | undefined,
+    departmentId: undefined as string | undefined,
+    startDateFrom: undefined as string | undefined,
+    endDateTo: undefined as string | undefined,
     keyword: undefined as string | undefined,
   },
   defaultPage: 1,
@@ -28,6 +49,7 @@ const { filters, page, size, syncToUrl, resetFilters } = useUrlListQuery({
 const loading = ref(false)
 const items = ref<LeaveRequestItem[]>([])
 const total = ref(0)
+const departmentOptions = ref<DepartmentOption[]>([])
 
 const leaveTypeOptions = computed(() => metadataStore.getOptions('leave_type'))
 const leaveStatusOptions = computed(() => metadataStore.getOptions('leave_status'))
@@ -36,12 +58,25 @@ function getLeaveTypeLabel(code: string): string {
   return metadataStore.getParamLabel('leave_type', code)
 }
 
+async function loadDepartments(): Promise<void> {
+  try {
+    const tree = await departmentsApi.getDepartmentTree(false)
+    departmentOptions.value = flattenDepartments(tree)
+  } catch {
+    departmentOptions.value = []
+  }
+}
+
 async function load(): Promise<void> {
   loading.value = true
   try {
+    const parsedDeptId = filters.departmentId ? Number(filters.departmentId) : undefined
     const res = await leavesApi.listHrLeaves({
       status: (filters.status as LeaveStatus | undefined) || undefined,
       leaveType: filters.leaveType || undefined,
+      departmentId: parsedDeptId && Number.isFinite(parsedDeptId) ? parsedDeptId : undefined,
+      startDateFrom: filters.startDateFrom || undefined,
+      endDateTo: filters.endDateTo || undefined,
       keyword: filters.keyword || undefined,
       page: page.value,
       size: size.value,
@@ -85,7 +120,10 @@ function openDetail(item: LeaveRequestItem): void {
 }
 
 onMounted(async () => {
-  await metadataStore.fetchParamGroups(['leave_type', 'leave_status'])
+  await Promise.all([
+    metadataStore.fetchParamGroups(['leave_type', 'leave_status']),
+    loadDepartments(),
+  ])
   await load()
 })
 </script>
@@ -107,6 +145,14 @@ onMounted(async () => {
           :key="opt.key"
           :label="opt.label"
           :value="opt.key"
+        />
+      </el-select>
+      <el-select v-model="filters.departmentId" clearable filterable placeholder="全部部門" class="w-48">
+        <el-option
+          v-for="opt in departmentOptions"
+          :key="opt.id"
+          :label="opt.label"
+          :value="String(opt.id)"
         />
       </el-select>
       <el-input

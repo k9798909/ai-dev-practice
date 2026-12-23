@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 已合併 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`、`V11`）與 `Spec-011` 站內通知層與 SSE 推播（PR #24、`V12` `notifications`、`V13` `sys_menus` 選單種子、`com.staffhub.notification.*`、`LeaveNotificationTemplates`、前端 `resolveNotificationRoute`／頂欄鈴鐺／登入右下角聚合彈窗／`/notifications` 整頁列表；後端 113 項＋前端 88 項測試全綠）。
+- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 已合併 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`、`V11`）與 `Spec-011` 站內通知層與 SSE 推播（PR #24、`V12` `notifications`、`V13` `sys_menus` 選單種子）；`Spec-012` HR 請假月報查詢與 CSV 匯出（`V14` 選單、`AuditAction.EXPORT`、跨月半日拆算、UTF-8 BOM CSV 與公式注入防護、前端 `/hr/leaves/monthly-report` 與 `HrLeavesView` 部門篩選、`client.ts` Blob JSON 錯誤信封解析）已完成並送審 PR。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 

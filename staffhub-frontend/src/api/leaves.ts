@@ -1,4 +1,4 @@
-import { apiClient } from './client'
+import { apiClient, apiDownloadBlob } from './client'
 import type { PageResponse } from './employees'
 
 export type LeavePeriod = 'FULL' | 'AM' | 'PM'
@@ -69,6 +69,54 @@ export interface RejectLeavePayload {
   reviewComment: string
 }
 
+export type LeaveReportAttendanceFilter = 'ALL' | 'HAS_LEAVE' | 'NO_LEAVE'
+
+export interface LeaveMonthlyReportQueryParams {
+  month?: string
+  departmentId?: number
+  keyword?: string
+  attendance?: LeaveReportAttendanceFilter
+  page?: number
+  size?: number
+}
+
+export interface LeaveMonthlyReportSummary {
+  month: string
+  totalEmployees: number
+  employeesWithLeave: number
+  employeesWithoutLeave: number
+  totalApprovedDays: number
+  totalPendingDays: number
+}
+
+export interface LeaveMonthlyReportLeaveTypeOption {
+  key: string
+  label: string
+}
+
+export interface LeaveMonthlyReportItem {
+  employeeId: number
+  employeeNo: string
+  employeeName: string
+  departmentId: number
+  departmentName: string
+  employmentStatus: 'ACTIVE' | 'ON_LEAVE' | 'RESIGNED'
+  approvedTotalDays: number
+  approvedCount: number
+  pendingDays: number
+  pendingCount: number
+  daysByType: Record<string, number>
+}
+
+export interface LeaveMonthlyReportResponse {
+  summary: LeaveMonthlyReportSummary
+  leaveTypes: LeaveMonthlyReportLeaveTypeOption[]
+  items: LeaveMonthlyReportItem[]
+  total: number
+  page: number
+  size: number
+}
+
 export function formatLeaveRange(item: Pick<LeaveRequestItem, 'startDate' | 'startPeriod' | 'endDate' | 'endPeriod'>): string {
   const startLabel = LEAVE_PERIOD_LABELS[item.startPeriod] ?? item.startPeriod
   const endLabel = LEAVE_PERIOD_LABELS[item.endPeriod] ?? item.endPeriod
@@ -108,5 +156,17 @@ export const leavesApi = {
   },
   rejectLeave(id: number, payload: RejectLeavePayload): Promise<LeaveRequestItem> {
     return apiClient.post<LeaveRequestItem>(`/api/leaves/${id}/reject`, payload)
+  },
+  getMonthlyReport(query: LeaveMonthlyReportQueryParams = {}): Promise<LeaveMonthlyReportResponse> {
+    return apiClient.get<LeaveMonthlyReportResponse>('/api/hr/leaves/monthly-report', {
+      params: { ...query },
+    })
+  },
+  exportMonthlyReportCsv(
+    query: LeaveMonthlyReportQueryParams = {},
+  ): Promise<{ blob: Blob; contentDisposition: string }> {
+    return apiDownloadBlob('/api/hr/leaves/monthly-report/export', {
+      params: { ...query },
+    })
   },
 }
