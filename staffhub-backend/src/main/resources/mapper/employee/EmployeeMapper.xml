@@ -179,6 +179,53 @@
         WHERE e.id = #{id}
     </select>
 
+    <select id="findForLeaveMonthlyReport" resultMap="EmployeeListItemResultMap">
+        SELECT
+            e.id,
+            e.employee_no,
+            e.user_id,
+            u.username,
+            e.department_id,
+            d.code AS department_code,
+            d.name AS department_name,
+            e.full_name,
+            e.email,
+            e.phone,
+            e.job_title,
+            e.employment_status,
+            e.hire_date,
+            e.resign_date,
+            e.version,
+            e.updated_at
+        FROM employees e
+        INNER JOIN departments d ON d.id = e.department_id
+        LEFT JOIN users u ON u.id = e.user_id
+        <where>
+            (
+                e.employment_status &lt;&gt; 'RESIGNED'
+                <if test="extraEmployeeIds != null and !extraEmployeeIds.isEmpty()">
+                    OR e.id IN
+                    <foreach collection="extraEmployeeIds" item="empId" open="(" separator="," close=")">
+                        #{empId}
+                    </foreach>
+                </if>
+            )
+            <if test="departmentIds != null and !departmentIds.isEmpty()">
+                AND e.department_id IN
+                <foreach collection="departmentIds" item="deptId" open="(" separator="," close=")">
+                    #{deptId}
+                </foreach>
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    e.employee_no ILIKE CONCAT('%', #{keyword}, '%')
+                    OR e.full_name ILIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY e.employee_no ASC, e.id ASC
+    </select>
+
     <select id="countByFilter" resultType="long">
         SELECT COUNT(1)
         FROM employees e

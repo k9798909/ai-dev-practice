@@ -53,6 +53,8 @@
 - [x] `Spec-008` 帳號安全基線與統一分頁／URL 篩選規範（`V9` 強制改密與登入暫鎖、`useUrlListQuery`）
 - [x] 稽核日誌欄位中文明細表（`V10` `audit_log_details`、`@AuditField` 白名單反射與中文 Diff）
 - [x] `Spec-010` 請假單申請與主管簽核流程（Phase 2 首張表單模組，`V11` `leave_requests`、0.5 天粒度排除週末、主管子樹防 IDOR／禁自簽、HR 唯讀查詢）
+- [x] `Spec-011` 站內通知層與 SSE 即時推播（`V12` `notifications`、`V13` `sys_menus`、`AFTER_COMMIT` 推播與 `/notifications`）
+- [x] `Spec-012` HR 請假月報查詢與 CSV 匯出（`V14` 選單、跨月半日拆算、`AuditAction.EXPORT`、UTF-8 BOM CSV 與公式注入防護）
 
 ---
 

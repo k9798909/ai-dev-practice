@@ -81,6 +81,12 @@ public interface LeaveRequestMapper {
             @Param("limit") int limit);
 
     /**
+     * 查詢與目標日期區間重疊之有效請假單（{@code PENDING} 或 {@code APPROVED}），供 HR 請假月報即時聚合。
+     */
+    List<LeaveRequest> findOverlappingActiveForReport(
+            @Param("rangeStart") LocalDate rangeStart, @Param("rangeEnd") LocalDate rangeEnd);
+
+    /**
      * 依條件與資料範圍統計符合之請假單總筆數。
      */
     long countList(

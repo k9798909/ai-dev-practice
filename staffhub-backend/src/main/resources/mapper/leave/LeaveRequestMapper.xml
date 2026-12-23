@@ -252,6 +252,34 @@
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
+    <select id="findOverlappingActiveForReport" resultMap="LeaveRequestEntityMap">
+        SELECT id,
+               request_no,
+               employee_id,
+               department_id,
+               leave_type,
+               start_date,
+               start_period,
+               end_date,
+               end_period,
+               total_days,
+               reason,
+               status,
+               reviewer_employee_id,
+               reviewed_at,
+               review_comment,
+               version,
+               created_at,
+               updated_at,
+               created_by,
+               updated_by
+        FROM leave_requests
+        WHERE status IN ('PENDING', 'APPROVED')
+          AND start_date &lt;= #{rangeEnd}
+          AND end_date &gt;= #{rangeStart}
+        ORDER BY employee_id ASC, start_date ASC, id ASC
+    </select>
+
     <select id="countList" resultType="long">
         SELECT COUNT(*)
         FROM leave_requests lr

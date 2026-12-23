@@ -23,6 +23,7 @@ public enum AuditAction {
     APPROVE("核准"),
     REJECT("退回"),
     CANCEL("撤回"),
+    EXPORT("匯出"),
     DELETE("刪除");
 
     private final String label;

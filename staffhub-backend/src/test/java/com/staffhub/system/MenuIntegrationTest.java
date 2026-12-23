@@ -102,33 +102,33 @@ class MenuIntegrationTest {
                 Integer.class);
         assertEquals(10, totalSeed);
 
-        // EMPLOYEE：可見 home, departments, hr-group -> profile；不可見 employees 與 system-group
+        // EMPLOYEE：可見 home, departments, hr-group -> profile, notifications；不可見 employees 與 system-group
         MvcResult empRes = mockMvc
                 .perform(get("/api/auth/menus")
                         .with(user(principalOf(10L, "employee", List.of(PermissionCodes.EMPLOYEE_SELF)))))
                 .andReturn();
         JsonNode empData = assertSuccess(empRes).path("data");
-        assertEquals(List.of("home", "departments", "hr-group"), extractCodes(empData));
+        assertEquals(List.of("home", "departments", "hr-group", "notifications"), extractCodes(empData));
         assertEquals(List.of("profile"), extractCodes(empData.get(2).path("children")));
 
-        // HR_MANAGER / MANAGER：可見 employees 與 profile；不可見 system-group
+        // HR_MANAGER / MANAGER：可見 employees 與 profile, notifications；不可見 system-group
         MvcResult hrRes = mockMvc
                 .perform(get("/api/auth/menus")
                         .with(user(principalOf(20L, "hr-manager",
                                 List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.EMPLOYEE_READ)))))
                 .andReturn();
         JsonNode hrData = assertSuccess(hrRes).path("data");
-        assertEquals(List.of("home", "departments", "hr-group"), extractCodes(hrData));
+        assertEquals(List.of("home", "departments", "hr-group", "notifications"), extractCodes(hrData));
         assertEquals(List.of("employees", "profile"), extractCodes(hrData.get(2).path("children")));
 
-        // IT_ADMIN：可見 system-group 下 4 筆管理頁；不可見 employees（職責分離）
+        // IT_ADMIN：可見 system-group 下 4 筆管理頁與 notifications；不可見 employees（職責分離）
         MvcResult adminRes = mockMvc
                 .perform(get("/api/auth/menus")
                         .with(user(principalOf(30L, "it-admin",
                                 List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.SYSTEM_ADMIN)))))
                 .andReturn();
         JsonNode adminData = assertSuccess(adminRes).path("data");
-        assertEquals(List.of("home", "departments", "hr-group", "system-group"), extractCodes(adminData));
+        assertEquals(List.of("home", "departments", "hr-group", "system-group", "notifications"), extractCodes(adminData));
         assertEquals(List.of("profile"), extractCodes(adminData.get(2).path("children")));
         assertEquals(
                 List.of("admin-users", "admin-roles", "admin-params", "admin-menus"),

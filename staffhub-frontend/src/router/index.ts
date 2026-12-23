@@ -22,6 +22,7 @@ import LeaveCreateView from '@/views/leaves/LeaveCreateView.vue'
 import LeaveDetailView from '@/views/leaves/LeaveDetailView.vue'
 import LeaveApprovalsView from '@/views/leaves/LeaveApprovalsView.vue'
 import HrLeavesView from '@/views/leaves/HrLeavesView.vue'
+import HrLeaveMonthlyReportView from '@/views/leaves/HrLeaveMonthlyReportView.vue'
 import NotificationListView from '@/views/notifications/NotificationListView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
@@ -217,6 +218,16 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           requiredAnyPermissions: [PERMISSION_CODES.LEAVE_READ],
           title: '假單查詢 - StaffHub',
+        },
+      },
+      {
+        path: 'hr/leaves/monthly-report',
+        name: 'hr-leave-monthly-report',
+        component: HrLeaveMonthlyReportView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.LEAVE_READ],
+          title: '請假月報 - StaffHub',
         },
       },
       {
