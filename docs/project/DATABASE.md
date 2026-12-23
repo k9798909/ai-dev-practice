@@ -1,7 +1,7 @@
 # DATABASE：StaffHub 資料庫字典（L1）
 
 > **真相來源**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）。新增 Migration 必於同 PR 同步本檔；禁改已合併舊檔。規範見 [ADR-004](./adr/004-db-schema-and-migration.md)。
-> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`｜`V12` `notifications`
+> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`｜`V12` `notifications`｜`V13` 通知選單種子
 
 ## 共用慣例
 - **標準 4 稽核欄**（標註「＋4稽核」者預設含）：`created_at` / `updated_at`（`TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP`，`Asia/Taipei`）、`created_by` / `updated_by`（`BIGINT NULL`，邏輯關聯 `users.id`）。
@@ -245,3 +245,8 @@
 | `created_at` | `TIMESTAMP` | N | `DEFAULT CURRENT_TIMESTAMP` | 通知建立時間（`Asia/Taipei`） |
 
 - **索引**：`idx_notifications_recipient_unread_created (recipient_user_id, read_at, created_at DESC)`、`idx_notifications_source_unresolved (source_type, source_id) WHERE resolved_at IS NULL AND level = 'ACTION'`。
+
+---
+
+## `V13`（`Spec-011`）— 站內通知選單種子
+- `sys_menus` 新增頂層選單 `notifications`（`站內通知`、`/notifications`、`icon_key = 'Bell'`、`required_any_permissions = NULL` 全員可見、`sort_order = 90`）。

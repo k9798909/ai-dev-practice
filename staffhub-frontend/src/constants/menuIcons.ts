@@ -1,4 +1,5 @@
 import {
+  Bell,
   Calendar,
   Checked,
   Document,
@@ -32,6 +33,7 @@ export const MENU_ICON_MAP: Readonly<Record<string, Component>> = {
   Document,
   Calendar,
   Checked,
+  Bell,
 }
 
 /**
@@ -51,6 +53,7 @@ export const MENU_ICON_OPTIONS: readonly { key: string; label: string }[] = [
   { key: 'Document', label: '文件 (Document)' },
   { key: 'Calendar', label: '行事曆 (Calendar)' },
   { key: 'Checked', label: '簽核 (Checked)' },
+  { key: 'Bell', label: '通知 (Bell)' },
 ]
 
 /**
