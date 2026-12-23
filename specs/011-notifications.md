@@ -1,6 +1,6 @@
 # Spec-011：站內通知層（跨模組共用基建 ＋ SSE 即時推播）
 
-- **狀態**：Gate 1 已核准
+- **狀態**：已合併 `master`（PR #24）
 - **對應分支**：`feat/011-notifications`
 - **相關 ADR**：[ADR-006](file:///c:/Users/k9798/OneDrive/桌面/ai-dev-practice/docs/project/adr/006-in-app-notification-sse.md)
 
