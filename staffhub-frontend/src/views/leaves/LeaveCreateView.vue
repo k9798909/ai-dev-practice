@@ -164,7 +164,7 @@ onMounted(async () => {
             />
           </el-form-item>
 
-          <div class="mt-6 flex flex-wrap justify-end gap-3">
+          <div class="sh-card-footer">
             <el-button @click="goBack">取消</el-button>
             <el-button type="primary" native-type="submit" :loading="createAction.loading.value">
               送出申請

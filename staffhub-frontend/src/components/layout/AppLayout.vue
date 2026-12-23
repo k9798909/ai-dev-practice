@@ -189,7 +189,7 @@ function handleUserCommand(command: string): void {
           <el-avatar :size="36">{{ userInitial }}</el-avatar>
           <div class="min-w-0 flex-1">
             <p class="truncate text-base font-semibold">{{ authStore.user?.username ?? '-' }}</p>
-            <p class="sh-muted-text truncate text-sm">{{ authStore.roles.join(' / ') || '-' }}</p>
+            <p class="sh-muted-text truncate">{{ authStore.roles.join(' / ') || '-' }}</p>
           </div>
         </div>
       </div>

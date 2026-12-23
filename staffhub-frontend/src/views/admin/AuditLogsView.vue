@@ -263,7 +263,7 @@ onMounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column label="動作" width="130">
+        <el-table-column label="動作" width="130" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="actionTagType(row.action)">{{ row.actionLabel || row.action }}</el-tag>
           </template>

@@ -75,13 +75,12 @@ function goAllNotifications(): void {
 
     <div class="flex flex-col">
       <div class="flex items-center justify-between border-b border-[var(--el-border-color-lighter)] pb-2">
-        <span class="text-sm font-semibold">站內通知</span>
+        <span class="font-semibold">站內通知</span>
         <el-button
           v-if="notificationStore.unreadCount > 0"
           data-testid="popover-mark-all-read-btn"
           type="primary"
           link
-          size="small"
           :loading="markingAll"
           @click="handleMarkAllRead"
         >
@@ -89,7 +88,7 @@ function goAllNotifications(): void {
         </el-button>
       </div>
 
-      <div v-if="notificationStore.recentItems.length === 0" class="py-6 text-center text-sm sh-muted-text">
+      <div v-if="notificationStore.recentItems.length === 0" class="py-6 text-center sh-muted-text">
         目前沒有通知
       </div>
 
@@ -108,7 +107,7 @@ function goAllNotifications(): void {
                 class="inline-block h-2 w-2 shrink-0 rounded-full"
                 :class="item.level === 'ACTION' ? 'bg-[var(--el-color-warning)]' : 'bg-[var(--el-color-primary)]'"
               />
-              <span class="truncate text-sm" :class="item.read ? 'font-normal sh-muted-text' : 'font-semibold'">
+              <span class="truncate" :class="item.read ? 'font-normal sh-muted-text' : 'font-semibold'">
                 {{ item.title }}
               </span>
             </div>
@@ -120,8 +119,8 @@ function goAllNotifications(): void {
               {{ item.resolvedAt ? '已結案' : item.level === 'ACTION' ? '待辦' : '通知' }}
             </el-tag>
           </div>
-          <p class="mt-1 line-clamp-2 text-xs sh-muted-text">{{ item.content }}</p>
-          <p class="mt-1 text-xs sh-muted-text">{{ formatDateTime(item.createdAt) }}</p>
+          <p class="mt-1 line-clamp-2 sh-muted-text">{{ item.content }}</p>
+          <p class="mt-1 sh-muted-text">{{ formatDateTime(item.createdAt) }}</p>
         </li>
       </ul>
 
@@ -130,7 +129,6 @@ function goAllNotifications(): void {
           data-testid="popover-view-all-btn"
           type="primary"
           link
-          size="small"
           @click="goAllNotifications"
         >
           查看全部通知

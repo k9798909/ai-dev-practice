@@ -167,7 +167,7 @@ async function handleLogout(): Promise<void> {
             />
           </el-form-item>
 
-          <div class="mt-6 flex items-center justify-end gap-2">
+          <div class="sh-card-footer">
             <el-button v-if="isForced" @click="handleLogout">登出</el-button>
             <el-button v-else @click="router.back()">取消</el-button>
             <el-button

@@ -347,9 +347,106 @@
     align-items: center;
     gap: 0.5rem;
   }
+
+  /* 表格操作欄按鈕容器（配合下方 .el-table .el-button.is-link 覆寫） */
+  .sh-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+
+  /* 獨立新增／詳情頁卡片底部右側決策按鈕列（內含上邊線分隔） */
+  .sh-card-footer {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--sh-border-color);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
+
+  /* 等寬程式碼／JSON 快照預覽區塊 */
+  .sh-code-block {
+    max-height: 32.5rem;
+    overflow: auto;
+    padding: 1rem;
+    border-radius: var(--sh-radius-md);
+    border: 1px solid var(--sh-border-color);
+    background-color: var(--sh-bg-subtle);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--sh-font-size-xs);
+    line-height: 1.5;
+    color: var(--sh-text-primary);
+  }
+
+  /* 分區／欄位輔助小標題 */
+  .sh-section-label {
+    font-size: var(--sh-font-size-xs);
+    font-weight: var(--sh-font-weight-medium);
+    color: var(--sh-text-muted);
+  }
+
+  /* 左側清單選取卡片（角色權限頁等） */
+  .sh-select-card {
+    display: flex;
+    width: 100%;
+    cursor: pointer;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--sh-radius-md);
+    border: 1px solid var(--sh-border-color);
+    background-color: var(--sh-bg-surface);
+    text-align: left;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .sh-select-card:hover {
+    border-color: var(--sh-border-strong);
+  }
+
+  .sh-select-card--active {
+    border-color: var(--sh-brand);
+    background-color: var(--sh-brand-soft);
+  }
+
+  /* 權限分組卡片（RolePermissionView） */
+  .sh-perm-group {
+    padding: 1rem;
+    border-radius: var(--sh-radius-md);
+    border: 1px solid var(--sh-border-color);
+  }
+
+  .sh-perm-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--sh-border-color);
+  }
+
+  .sh-perm-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--sh-radius-md);
+    border: 1px solid var(--sh-border-color);
+    background-color: var(--sh-bg-subtle);
+  }
 }
 
-/* 表格內 link 操作按鈕：採中性低調風（平時沉穩灰＋一般字重，hover 才顯現語意色，避免壓過資料本身） */
+/*
+ * 刻意置於 @layer components 外（unlayered），以確保優先權高於 Element Plus 樣式層；請勿移入 @layer。
+ * 表格內 link 操作按鈕：採中性低調風（平時沉穩灰＋一般字重，hover 才顯現語意色，避免壓過資料本身）
+ */
 .el-table .el-button.is-link {
   padding: 0.25rem 0.375rem;
   font-size: var(--sh-font-size-xs);
@@ -386,6 +483,7 @@
   margin-left: 0.25rem;
 }
 
+.el-table .sh-table-actions > .el-button.is-link + .el-button.is-link,
 .el-table .flex > .el-button.is-link + .el-button.is-link {
   margin-left: 0;
 }
