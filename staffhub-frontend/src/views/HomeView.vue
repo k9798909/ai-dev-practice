@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock, Refresh, SwitchButton, Unlock } from '@element-plus/icons-vue'
+import { Lock, Refresh, Unlock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -41,14 +41,6 @@ const { execute: handleRefreshIdentity, loading: refreshing } = useAsyncAction(a
   await metadataStore.fetchAuthMetadata(true)
   ElMessage.success('已完成即時身分與權限同步')
 })
-
-const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () => {
-  try {
-    await authStore.logout()
-  } finally {
-    await router.replace({ name: 'login' })
-  }
-})
 </script>
 
 <template>
@@ -58,21 +50,9 @@ const { execute: handleLogout, loading: loggingOut } = useAsyncAction(async () =
         data-testid="refresh-session-btn"
         :icon="Refresh"
         :loading="refreshing"
-        :disabled="loggingOut"
         @click="handleRefreshIdentity"
       >
         重新驗證身分
-      </el-button>
-      <el-button
-        data-testid="logout-btn"
-        type="danger"
-        plain
-        :icon="SwitchButton"
-        :loading="loggingOut"
-        :disabled="refreshing"
-        @click="handleLogout"
-      >
-        登出
       </el-button>
     </template>
 

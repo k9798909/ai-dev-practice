@@ -69,8 +69,20 @@ StaffHub 前端（`staffhub-frontend/`）採 Vue 3 ＋ TypeScript ＋ Vite 8 ＋
 | **抽屜（`el-drawer`，備選）** | 僅用於特殊輕量側欄預覽；主檔／表單／稽核詳情預設採獨立頁面 | — |
 
 - **標準列表頁骨架**：`PageContainer`（`title` + `description` + `#actions`）→ `FilterBar`（篩選條件卡片，統一查詢／重設按鈕）→ `DataTableCard`（表格卡片＋右對齊分頁，統一 `page-sizes: [10, 20, 50, 100]`），搭配 `useUrlListQuery` 同步 URL query。
-- **標準獨立新增／詳情頁骨架**：`PageContainer`（`#actions` 右上角放置「返回列表」按鈕）→ 分區 `<el-card shadow="never" class="sh-surface-card">`。
+- **標準獨立新增／詳情頁骨架**：
+  - `PageContainer` 的 `#actions` 右上角**僅放置導覽／輔助按鈕**（如「返回列表」）。
+  - 內容區塊以分區 `<el-card shadow="never" class="sh-surface-card">` 由上而下呈現完整資訊與歷程。
+  - **業務決策／提交按鈕**（如「核准／退回」、「撤回」、「取消／送出申請」）一律置於**對應區塊 `<el-card>` 的底部右側**（上方加 `<el-divider />` 分隔），符合使用者由上而下閱讀完畢再做決策的動線；正向／主要確認按鈕放最右側，次要／否定按鈕放其左側（例如簽核按鈕置於「簽核紀錄」卡片內底部、申請人「撤回」置於「基本資訊」卡片內底部）。
 - **表單彈窗 Props 統一**：所有 `*Dialog.vue` 一律使用 `v-model`（`modelValue` / `update:modelValue`），禁止混用 `v-model:visible`。
+- **按鈕顏色、框線與尺寸收斂規範**：
+  - **禁用 `type="success"` 與 `type="warning"` 按鈕**：綠、黃色保留給 `StatusTag` 狀態標籤；按鈕僅用三層語意：`primary`（主操作／正向確認，每區塊原則上最多 1 顆）、預設白底灰框（一般／次要操作）、`danger`（危險／否定操作）。
+  - **框線二分法（禁用 `plain` 混用）**：頁面與卡片內按鈕一律採實心（`primary` / `danger`）或預設白底灰框；表格操作欄統一採 `link` 無框純文字（頂欄純圖示工具按鈕採 `text` 無框）。
+  - **尺寸統一**：一般頁面按鈕、卡片底部按鈕與表格操作欄 `link` 文字按鈕一律採預設 `default`（不寫 `size="small"`），避免混用大小不一。
+  - **表格操作欄與 Icon**：表格操作欄一律補齊 `:icon` 並維持平鋪顯示、預留充足欄寬避免換行跑版（避免於 `el-table` 固定欄內使用 `:teleported="false"` 下拉選單造成裁切）。全域 CSS（`components.css`）採中性低調風：`.el-table .el-button.is-link` 平時為沉穩灰（`--sh-text-secondary`）、字重 `500`、字級 `15px`，hover／focus 才顯現語意色（`primary` 藍／`danger` 沉穩紅 `#dc2626`），避免壓過資料本身；`tokens.css` 亦同步覆寫 `--el-color-danger` 家族以對齊現代商務藍色溫。
+- **`<el-table>` 與 `<el-descriptions>` 統一規範**：
+  - 全站 `<el-table>` 一律使用 `border stripe` 且維持預設 `default` 尺寸（禁止 `size="small"`）；表格內文字禁止額外疊加 Tailwind `text-xs` / `text-sm` / `text-[11px]`（以免覆蓋 `.sh-muted-text` / `.sh-mono-code` 與 Element Plus `16px` 基準字級）。
+  - **表格欄位對齊統一**：文字／代碼／時間靠左（預設）；數值（天數、排序）靠右 `align="right"`；狀態／標籤／開關／類型置中 `align="center"`；操作欄統一靠右 `align="right"`（`fixed="right"`）。
+  - 詳情頁與檢視區塊一律使用 `<el-descriptions :column="2" border>`，不再手刻 `grid` + `text-xs` 欄位標籤。
 
 ---
 

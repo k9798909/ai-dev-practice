@@ -245,10 +245,10 @@ onMounted(() => {
       @page-change="handlePageChange"
       @size-change="handleSizeChange"
     >
-      <el-table v-loading="loading" :data="rows" stripe empty-text="查無符合條件的稽核日誌">
+      <el-table v-loading="loading" :data="rows" border stripe empty-text="查無符合條件的稽核日誌">
         <el-table-column label="時間" width="165">
           <template #default="{ row }">
-            <span class="sh-muted-text text-sm">{{ formatDateTime(row.createdAt) }}</span>
+            <span class="sh-muted-text">{{ formatDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
 
@@ -257,8 +257,8 @@ onMounted(() => {
         <el-table-column prop="module" label="模組" width="140">
           <template #default="{ row }">
             <div class="leading-tight">
-              <div class="text-sm font-medium">{{ row.moduleLabel || row.module }}</div>
-              <div class="sh-mono-code sh-muted-text text-[11px]">{{ row.module }}</div>
+              <div class="font-medium">{{ row.moduleLabel || row.module }}</div>
+              <div class="sh-mono-code sh-muted-text">{{ row.module }}</div>
             </div>
           </template>
         </el-table-column>
@@ -272,26 +272,25 @@ onMounted(() => {
         <el-table-column label="目標對象" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
             <span>{{ row.targetLabel || row.targetId }}</span>
-            <span class="sh-muted-text ml-1 text-xs">({{ row.targetType }} #{{ row.targetId }})</span>
+            <span class="sh-muted-text ml-1">({{ row.targetType }} #{{ row.targetId }})</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="ipAddress" label="來源 IP" width="130">
           <template #default="{ row }">
-            <span class="sh-mono-code text-xs">{{ row.ipAddress || '-' }}</span>
+            <span class="sh-mono-code">{{ row.ipAddress || '-' }}</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="traceId" label="Trace ID" min-width="190" show-overflow-tooltip>
           <template #default="{ row }">
-            <span class="sh-mono-code text-xs">{{ row.traceId }}</span>
+            <span class="sh-mono-code">{{ row.traceId }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="90" fixed="right" align="center">
+        <el-table-column label="操作" width="100" fixed="right" align="right">
           <template #default="{ row }">
             <el-button
-              size="small"
               type="primary"
               link
               :icon="View"

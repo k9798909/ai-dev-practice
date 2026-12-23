@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Check, Close, View } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -178,12 +179,16 @@ onMounted(async () => {
           <StatusTag :status="row.status" group="leave_status" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="180" fixed="right">
+      <el-table-column label="操作" width="230" fixed="right" align="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openDetail(row)">明細</el-button>
+          <el-button link type="primary" :icon="View" @click="openDetail(row)">明細</el-button>
           <template v-if="row.status === 'PENDING'">
-            <el-button link type="success" @click="openReview(row, 'approve')">核准</el-button>
-            <el-button link type="danger" @click="openReview(row, 'reject')">退回</el-button>
+            <el-button link type="primary" :icon="Check" @click="openReview(row, 'approve')">
+              核准
+            </el-button>
+            <el-button link type="danger" :icon="Close" @click="openReview(row, 'reject')">
+              退回
+            </el-button>
           </template>
         </template>
       </el-table-column>
@@ -196,7 +201,7 @@ onMounted(async () => {
       width="460px"
       :loading="reviewAction.loading.value"
       :confirm-text="reviewMode === 'approve' ? '確認核准' : '確認退回'"
-      :confirm-type="reviewMode === 'approve' ? 'success' : 'danger'"
+      :confirm-type="reviewMode === 'approve' ? 'primary' : 'danger'"
       @confirm="reviewAction.execute()"
     >
       <el-alert

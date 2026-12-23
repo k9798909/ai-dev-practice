@@ -124,7 +124,7 @@ onMounted(() => {
             :image-size="64"
           />
 
-          <el-table v-else :data="profile.managedDepartments" stripe>
+          <el-table v-else :data="profile.managedDepartments" border stripe>
             <el-table-column prop="departmentCode" label="組織代碼" width="140">
               <template #default="{ row }">
                 <span class="sh-mono-code">{{ row.departmentCode }}</span>

@@ -234,8 +234,6 @@ function handleUserCommand(command: string): void {
           <el-button
             data-testid="topbar-logout-btn"
             :icon="SwitchButton"
-            plain
-            size="small"
             :loading="loggingOut"
             aria-label="登出系統"
             @click="handleLogout()"

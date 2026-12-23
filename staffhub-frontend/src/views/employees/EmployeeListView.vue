@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Edit, Plus, Refresh } from '@element-plus/icons-vue'
+import { Edit, Plus, Refresh, Setting } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 
@@ -241,7 +241,7 @@ onMounted(() => {
       @page-change="handlePageChange"
       @size-change="handleSizeChange"
     >
-      <el-table v-loading="loading" :data="rows" stripe data-testid="employee-table">
+      <el-table v-loading="loading" :data="rows" border stripe data-testid="employee-table">
         <el-table-column prop="employeeNo" label="員工編號" width="160">
           <template #default="{ row }">
             <span class="sh-mono-code">{{ row.employeeNo }}</span>
@@ -258,11 +258,11 @@ onMounted(() => {
 
         <el-table-column label="帳號" width="110">
           <template #default="{ row }">
-            <span class="sh-mono-code text-xs">{{ row.username ?? '未綁定' }}</span>
+            <span class="sh-mono-code">{{ row.username ?? '未綁定' }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="狀態" width="110">
+        <el-table-column label="狀態" width="110" align="center">
           <template #default="{ row }">
             <StatusTag
               group="employee_status"
@@ -279,7 +279,7 @@ onMounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column v-if="canWriteEmployees" label="操作" width="160" fixed="right">
+        <el-table-column v-if="canWriteEmployees" label="操作" width="170" fixed="right" align="right">
           <template #default="{ row }">
             <el-button
               link
@@ -292,7 +292,8 @@ onMounted(() => {
             </el-button>
             <el-button
               link
-              type="warning"
+              type="primary"
+              :icon="Setting"
               data-testid="btn-status-employee"
               @click="openStatusDialog(row)"
             >

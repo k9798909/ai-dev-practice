@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Check, View } from '@element-plus/icons-vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -145,7 +146,7 @@ onMounted(() => {
       @update:page="handlePageChange"
       @update:size="handleSizeChange"
     >
-      <el-table v-loading="loading" :data="items" empty-text="目前沒有符合條件的通知">
+      <el-table v-loading="loading" :data="items" border stripe empty-text="目前沒有符合條件的通知">
       <el-table-column label="狀態" width="100" align="center">
         <template #default="{ row }">
           <el-tag v-if="row.resolvedAt" type="info" size="small">已結案</el-tag>
@@ -177,10 +178,10 @@ onMounted(() => {
             class="w-full cursor-pointer text-left"
             @click="handleOpenItem(row)"
           >
-            <div class="text-sm" :class="row.read ? 'font-normal sh-muted-text' : 'font-semibold'">
+            <div :class="row.read ? 'font-normal sh-muted-text' : 'font-semibold'">
               {{ row.title }}
             </div>
-            <div class="mt-0.5 text-xs sh-muted-text">{{ row.content }}</div>
+            <div class="mt-0.5 sh-muted-text">{{ row.content }}</div>
           </button>
         </template>
       </el-table-column>
@@ -191,13 +192,13 @@ onMounted(() => {
         </template>
       </el-table-column>
 
-      <el-table-column label="操作" width="160" align="right" fixed="right">
+      <el-table-column label="操作" width="210" align="right" fixed="right">
         <template #default="{ row }">
           <el-button
             v-if="!row.read"
             type="primary"
             link
-            size="small"
+            :icon="Check"
             @click="handleMarkRead(row)"
           >
             標記已讀
@@ -206,7 +207,7 @@ onMounted(() => {
             v-if="resolveNotificationRoute(row)"
             type="primary"
             link
-            size="small"
+            :icon="View"
             @click="handleOpenItem(row)"
           >
             前往查看

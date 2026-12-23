@@ -135,21 +135,6 @@ onMounted(async () => {
   >
     <template #actions>
       <el-button :icon="ArrowLeft" @click="goBack">返回列表</el-button>
-      <template v-if="item && item.status === 'PENDING'">
-        <template v-if="canApprove && isFromApprovals">
-          <el-button type="success" @click="openReview('approve')">核准</el-button>
-          <el-button type="danger" @click="openReview('reject')">退回</el-button>
-        </template>
-        <el-button
-          v-else-if="canCancel && !isFromApprovals"
-          type="danger"
-          plain
-          :loading="cancelAction.loading.value"
-          @click="cancelAction.execute()"
-        >
-          撤回請假單
-        </el-button>
-      </template>
     </template>
 
     <el-alert v-if="loadError" type="error" :closable="false" :title="loadError" class="mb-4" />
@@ -163,49 +148,48 @@ onMounted(async () => {
           </div>
         </template>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">請假單號</div>
-            <div class="sh-mono-code font-medium">{{ item.requestNo }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">假別</div>
-            <div>{{ getLeaveTypeLabel(item.leaveType) }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">申請人</div>
-            <div>{{ item.employeeName }}（{{ item.employeeNo }}）</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">部門快照</div>
-            <div>{{ item.departmentName }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">請假區間</div>
-            <div>{{ formatLeaveRange(item) }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">總天數</div>
-            <div class="font-medium">{{ item.totalDays }} 天</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">送出時間</div>
-            <div>{{ formatDateTime(item.createdAt) }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">最後更新時間</div>
-            <div>{{ formatDateTime(item.updatedAt) }}</div>
-          </div>
-        </div>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="請假單號">
+            <span class="sh-mono-code font-medium">{{ item.requestNo }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="假別">
+            {{ getLeaveTypeLabel(item.leaveType) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="申請人">
+            {{ item.employeeName }}（{{ item.employeeNo }}）
+          </el-descriptions-item>
+          <el-descriptions-item label="部門快照">
+            {{ item.departmentName }}
+          </el-descriptions-item>
+          <el-descriptions-item label="請假區間">
+            {{ formatLeaveRange(item) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="總天數">
+            <span class="font-medium">{{ item.totalDays }} 天</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="送出時間">
+            {{ formatDateTime(item.createdAt) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="最後更新時間">
+            {{ formatDateTime(item.updatedAt) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="請假事由" :span="2">
+            <span class="whitespace-pre-wrap">{{ item.reason }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
 
-        <el-divider />
-
-        <div>
-          <div class="sh-muted-text mb-2 text-xs">請假事由</div>
-          <div class="whitespace-pre-wrap rounded border border-[var(--el-border-color-lighter)] p-4">
-            {{ item.reason }}
+        <template v-if="item.status === 'PENDING' && canCancel && !isFromApprovals">
+          <el-divider />
+          <div class="flex justify-end gap-3">
+            <el-button
+              type="danger"
+              :loading="cancelAction.loading.value"
+              @click="cancelAction.execute()"
+            >
+              撤回請假單
+            </el-button>
           </div>
-        </div>
+        </template>
       </el-card>
 
       <el-card v-if="item" shadow="never" class="sh-surface-card">
@@ -213,23 +197,25 @@ onMounted(async () => {
           <span class="font-medium">簽核紀錄</span>
         </template>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">簽核主管</div>
-            <div>{{ item.reviewerName || '尚未簽核' }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">簽核時間</div>
-            <div>{{ item.reviewedAt ? formatDateTime(item.reviewedAt) : '—' }}</div>
-          </div>
-        </div>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="簽核主管">
+            {{ item.reviewerName || '尚未簽核' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="簽核時間">
+            {{ item.reviewedAt ? formatDateTime(item.reviewedAt) : '—' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="簽核意見" :span="2">
+            <span class="whitespace-pre-wrap">{{ item.reviewComment || '—' }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
 
-        <div class="mt-4">
-          <div class="sh-muted-text mb-2 text-xs">簽核意見</div>
-          <div class="whitespace-pre-wrap rounded border border-[var(--el-border-color-lighter)] p-4">
-            {{ item.reviewComment || '—' }}
+        <template v-if="item.status === 'PENDING' && canApprove && isFromApprovals">
+          <el-divider />
+          <div class="flex justify-end gap-3">
+            <el-button type="danger" @click="openReview('reject')">退回</el-button>
+            <el-button type="primary" @click="openReview('approve')">核准</el-button>
           </div>
-        </div>
+        </template>
       </el-card>
     </div>
 
@@ -239,7 +225,7 @@ onMounted(async () => {
       width="460px"
       :loading="reviewAction.loading.value"
       :confirm-text="reviewMode === 'approve' ? '確認核准' : '確認退回'"
-      :confirm-type="reviewMode === 'approve' ? 'success' : 'danger'"
+      :confirm-type="reviewMode === 'approve' ? 'primary' : 'danger'"
       @confirm="reviewAction.execute()"
     >
       <el-alert

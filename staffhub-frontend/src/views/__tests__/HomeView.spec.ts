@@ -118,37 +118,4 @@ describe('認證後首頁（src/views/HomeView.vue）', () => {
     expect(authStore.isAuthenticated).toBe(false)
     expect(router.currentRoute.value.name).toBe('login')
   })
-
-  it('點擊「登出」應呼叫 logout 清空登入態並導回 /login', async () => {
-    const logoutSpy = vi.spyOn(authApi, 'logout').mockResolvedValueOnce(null)
-    const { wrapper, router, authStore } = await mountHomeView()
-
-    await wrapper.get('[data-testid="logout-btn"]').trigger('click')
-    await flushPromises()
-
-    expect(logoutSpy).toHaveBeenCalledTimes(1)
-    expect(authStore.isAuthenticated).toBe(false)
-    expect(authStore.user).toBeNull()
-    expect(router.currentRoute.value.name).toBe('login')
-  })
-
-  it('點擊「登出」即使後端回 500 仍應清空登入態並導回 /login', async () => {
-    const logoutSpy = vi.spyOn(authApi, 'logout').mockRejectedValueOnce(
-      new ApiClientError({
-        httpStatus: 500,
-        status: API_STATUS.INTERNAL_ERROR,
-        message: '伺服器發生未預期錯誤',
-        traceId: 'trace-home-logout-500',
-      }),
-    )
-    const { wrapper, router, authStore } = await mountHomeView()
-
-    await wrapper.get('[data-testid="logout-btn"]').trigger('click')
-    await flushPromises()
-
-    expect(logoutSpy).toHaveBeenCalledTimes(1)
-    expect(authStore.isAuthenticated).toBe(false)
-    expect(authStore.user).toBeNull()
-    expect(router.currentRoute.value.name).toBe('login')
-  })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Edit, Plus, Refresh, Search } from '@element-plus/icons-vue'
+import { Delete, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue'
 import type { ElTree } from 'element-plus'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
@@ -384,8 +384,6 @@ onMounted(() => {
                 <el-button
                   v-if="selectedChildMeta && selectedDetail.status === 'ACTIVE'"
                   type="primary"
-                  plain
-                  size="small"
                   :icon="Plus"
                   data-testid="btn-create-child"
                   @click="openCreateChildDialog"
@@ -394,7 +392,6 @@ onMounted(() => {
                 </el-button>
 
                 <el-button
-                  size="small"
                   :icon="Edit"
                   data-testid="btn-edit-department"
                   @click="openEditDialog"
@@ -405,8 +402,6 @@ onMounted(() => {
                 <el-button
                   v-if="selectedDetail.status === 'ACTIVE'"
                   type="danger"
-                  plain
-                  size="small"
                   :loading="statusActionLoading"
                   data-testid="btn-deactivate-department"
                   @click="confirmDeactivate(selectedDetail)"
@@ -416,9 +411,7 @@ onMounted(() => {
 
                 <el-button
                   v-else
-                  type="success"
-                  plain
-                  size="small"
+                  type="primary"
                   :loading="statusActionLoading"
                   data-testid="btn-activate-department"
                   @click="confirmActivate(selectedDetail)"
@@ -471,8 +464,6 @@ onMounted(() => {
               <el-button
                 v-if="selectedDetail.status === 'ACTIVE'"
                 type="primary"
-                plain
-                size="small"
                 :icon="Plus"
                 data-testid="btn-assign-manager"
                 @click="openAssignManagerDialog"
@@ -485,7 +476,7 @@ onMounted(() => {
           <el-table
             v-loading="loadingManagers"
             :data="managers"
-            size="small"
+            border
             stripe
             empty-text="尚未指派單位主管"
           >
@@ -503,12 +494,12 @@ onMounted(() => {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column v-if="canManageDepartments" label="操作" width="80" align="right">
+            <el-table-column v-if="canManageDepartments" label="操作" width="90" align="right">
               <template #default="{ row }">
                 <el-button
                   link
                   type="danger"
-                  size="small"
+                  :icon="Delete"
                   :loading="removingManager"
                   data-testid="btn-remove-manager"
                   @click="confirmRemoveManager(row)"

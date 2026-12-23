@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { View } from '@element-plus/icons-vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -141,9 +142,9 @@ onMounted(async () => {
         </template>
       </el-table-column>
       <el-table-column prop="reviewerName" label="簽核主管" width="110" />
-      <el-table-column label="操作" width="90" fixed="right">
+      <el-table-column label="操作" width="100" fixed="right" align="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openDetail(row)">明細</el-button>
+          <el-button link type="primary" :icon="View" @click="openDetail(row)">明細</el-button>
         </template>
       </el-table-column>
       </el-table>

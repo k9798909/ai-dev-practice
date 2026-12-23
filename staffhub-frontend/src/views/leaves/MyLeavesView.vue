@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RefreshLeft, View } from '@element-plus/icons-vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -178,13 +179,14 @@ onMounted(async () => {
       <el-table-column label="送出時間" width="170">
         <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="140" fixed="right">
+      <el-table-column label="操作" width="170" fixed="right" align="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openDetail(row)">明細</el-button>
+          <el-button link type="primary" :icon="View" @click="openDetail(row)">明細</el-button>
           <el-button
             v-if="row.status === 'PENDING'"
             link
             type="danger"
+            :icon="RefreshLeft"
             :loading="cancelLoading"
             @click="handleCancel(row)"
           >

@@ -116,6 +116,8 @@ onMounted(() => {
         v-loading="loading"
         :data="tree"
         row-key="id"
+        border
+        stripe
         default-expand-all
         :tree-props="{ children: 'children' }"
         empty-text="目前尚無任何選單節點"
@@ -165,12 +167,12 @@ onMounted(() => {
 
         <el-table-column label="所需權限碼" min-width="180">
           <template #default="{ row }">
-            <span v-if="!row.requiredAnyPermissions" class="sh-muted-text text-xs">全員可見</span>
+            <span v-if="!row.requiredAnyPermissions" class="sh-muted-text">全員可見</span>
             <span v-else class="sh-mono-code">{{ row.requiredAnyPermissions }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column prop="sortOrder" label="排序" width="70" align="center" />
+        <el-table-column prop="sortOrder" label="排序" width="70" align="right" />
 
         <el-table-column label="顯示" width="80" align="center">
           <template #default="{ row }">
@@ -198,13 +200,12 @@ onMounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="210" fixed="right">
+        <el-table-column label="操作" width="250" fixed="right" align="right">
           <template #default="{ row }">
-            <div class="flex items-center gap-1">
+            <div class="flex items-center justify-end gap-1">
               <el-button
                 v-if="row.menuType === 'DIR'"
-                size="small"
-                type="success"
+                type="primary"
                 link
                 :icon="Plus"
                 :data-testid="`add-child-${row.code}`"
@@ -213,7 +214,6 @@ onMounted(() => {
                 子節點
               </el-button>
               <el-button
-                size="small"
                 type="primary"
                 link
                 :icon="Edit"
@@ -224,7 +224,6 @@ onMounted(() => {
               </el-button>
               <el-button
                 v-if="!row.isSystem"
-                size="small"
                 type="danger"
                 link
                 :icon="Delete"

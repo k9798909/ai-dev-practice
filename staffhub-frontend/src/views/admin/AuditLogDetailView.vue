@@ -75,50 +75,36 @@ onMounted(() => {
         <template #header>
           <span class="font-medium">操作基本資訊</span>
         </template>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">紀錄 ID</div>
-            <div class="sh-mono-code font-medium">#{{ detail.id }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">操作時間</div>
-            <div>{{ formatDateTime(detail.createdAt) }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">操作者</div>
-            <div>{{ detail.actorUsername }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">來源 IP</div>
-            <div class="sh-mono-code">{{ detail.ipAddress || '-' }}</div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">模組</div>
-            <div>
-              <span>{{ detail.moduleLabel || detail.module }}</span>
-              <span class="sh-mono-code sh-muted-text ml-1 text-xs">({{ detail.module }})</span>
-            </div>
-          </div>
-          <div>
-            <div class="sh-muted-text mb-1 text-xs">動作</div>
-            <div>
-              <span>{{ detail.actionLabel || detail.action }}</span>
-              <span class="sh-mono-code sh-muted-text ml-1 text-xs">({{ detail.action }})</span>
-            </div>
-          </div>
-          <div class="md:col-span-2">
-            <div class="sh-muted-text mb-1 text-xs">目標對象</div>
-            <div>
-              {{ detail.targetLabel || detail.targetId }}（{{ detail.targetType }} #{{
-                detail.targetId
-              }}）
-            </div>
-          </div>
-          <div class="md:col-span-2 lg:col-span-4">
-            <div class="sh-muted-text mb-1 text-xs">Trace ID</div>
-            <div class="sh-mono-code break-all text-sm">{{ detail.traceId }}</div>
-          </div>
-        </div>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="紀錄 ID">
+            <span class="sh-mono-code font-medium">#{{ detail.id }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="操作時間">
+            {{ formatDateTime(detail.createdAt) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="操作者">
+            {{ detail.actorUsername }}
+          </el-descriptions-item>
+          <el-descriptions-item label="來源 IP">
+            <span class="sh-mono-code">{{ detail.ipAddress || '-' }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="模組">
+            <span>{{ detail.moduleLabel || detail.module }}</span>
+            <span class="sh-mono-code sh-muted-text ml-1">({{ detail.module }})</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="動作">
+            <span>{{ detail.actionLabel || detail.action }}</span>
+            <span class="sh-mono-code sh-muted-text ml-1">({{ detail.action }})</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="目標對象" :span="2">
+            {{ detail.targetLabel || detail.targetId }}（{{ detail.targetType }} #{{
+              detail.targetId
+            }}）
+          </el-descriptions-item>
+          <el-descriptions-item label="Trace ID" :span="2">
+            <span class="sh-mono-code break-all">{{ detail.traceId }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
       </el-card>
 
       <el-card v-if="detail" shadow="never" class="sh-surface-card">

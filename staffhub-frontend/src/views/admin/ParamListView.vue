@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Delete, Edit, Lock, Plus, Refresh } from '@element-plus/icons-vue'
+import {
+  CircleCheck,
+  CircleClose,
+  Delete,
+  Edit,
+  Lock,
+  Plus,
+  Refresh,
+} from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, ref } from 'vue'
 
@@ -199,7 +207,7 @@ onMounted(() => {
       @page-change="handlePageChange"
       @size-change="handleSizeChange"
     >
-      <el-table v-loading="loading" :data="rows" stripe empty-text="查無符合條件的系統參數">
+      <el-table v-loading="loading" :data="rows" border stripe empty-text="查無符合條件的系統參數">
         <el-table-column prop="groupCode" label="群組代碼" min-width="150">
           <template #default="{ row }">
             <span class="sh-mono-code">{{ row.groupCode }}</span>
@@ -214,7 +222,7 @@ onMounted(() => {
 
         <el-table-column prop="paramLabel" label="顯示名稱" min-width="140" />
 
-        <el-table-column prop="sortOrder" label="排序" width="80" align="center" />
+        <el-table-column prop="sortOrder" label="排序" width="80" align="right" />
 
         <el-table-column label="屬性" width="110" align="center">
           <template #default="{ row }">
@@ -244,15 +252,14 @@ onMounted(() => {
 
         <el-table-column label="最後更新" width="160">
           <template #default="{ row }">
-            <span class="sh-muted-text text-sm">{{ formatDateTime(row.updatedAt) }}</span>
+            <span class="sh-muted-text">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="210" fixed="right">
+        <el-table-column label="操作" width="240" fixed="right" align="right">
           <template #default="{ row }">
-            <div class="flex items-center gap-1">
+            <div class="flex items-center justify-end gap-1">
               <el-button
-                size="small"
                 type="primary"
                 link
                 :icon="Edit"
@@ -263,9 +270,9 @@ onMounted(() => {
               </el-button>
               <template v-if="!row.isSystem">
                 <el-button
-                  size="small"
-                  :type="row.enabled ? 'warning' : 'success'"
+                  :type="row.enabled ? 'danger' : 'primary'"
                   link
+                  :icon="row.enabled ? CircleClose : CircleCheck"
                   :loading="busyId === row.id"
                   :data-testid="`toggle-param-${row.id}`"
                   @click="handleToggleStatus(row)"
@@ -273,7 +280,6 @@ onMounted(() => {
                   {{ row.enabled ? '停用' : '啟用' }}
                 </el-button>
                 <el-button
-                  size="small"
                   type="danger"
                   link
                   :icon="Delete"
@@ -285,7 +291,7 @@ onMounted(() => {
                 </el-button>
               </template>
               <el-tooltip v-else content="系統核心參數不可停用或刪除" placement="top">
-                <span class="sh-muted-text inline-flex items-center gap-1 pl-1 text-xs">
+                <span class="sh-muted-text inline-flex items-center gap-1 pl-1">
                   <el-icon><Lock /></el-icon>
                   已鎖定
                 </span>

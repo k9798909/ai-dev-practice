@@ -12,7 +12,6 @@ const { isDark, toggleDark, themeLabel } = useTheme()
       data-testid="theme-toggle-btn"
       :icon="isDark ? Sunny : Moon"
       circle
-      plain
       :aria-label="themeLabel"
       @click="toggleDark()"
     />

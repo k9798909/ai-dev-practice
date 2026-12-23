@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Key, Lock, Plus, Search, Setting, Unlock } from '@element-plus/icons-vue'
+import {
+  CircleClose,
+  Key,
+  Lock,
+  Plus,
+  Search,
+  Setting,
+  Unlock,
+} from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, ref } from 'vue'
 
@@ -305,7 +313,7 @@ onMounted(() => {
               >
                 {{ ROLE_DISPLAY_NAMES[code] ?? code }}
               </el-tag>
-              <span v-if="!row.roles.length" class="sh-muted-text text-sm">-</span>
+              <span v-if="!row.roles.length" class="sh-muted-text">-</span>
             </div>
           </template>
         </el-table-column>
@@ -314,28 +322,27 @@ onMounted(() => {
           <template #default="{ row }">
             <template v-if="row.employee">
               <div class="font-medium">{{ row.employee.fullName }}</div>
-              <div class="sh-muted-text sh-mono-code text-xs">
+              <div class="sh-muted-text sh-mono-code">
                 {{ row.employee.employeeNo
                 }}{{ row.employee.departmentName ? ` · ${row.employee.departmentName}` : '' }}
               </div>
             </template>
-            <span v-else class="sh-muted-text text-sm">未綁定</span>
+            <span v-else class="sh-muted-text">未綁定</span>
           </template>
         </el-table-column>
 
         <el-table-column label="最後登入時間" width="175">
           <template #default="{ row }">
-            <span class="sh-mono-code text-sm">{{ formatDateTime(row.lastLoginAt) }}</span>
+            <span class="sh-mono-code">{{ formatDateTime(row.lastLoginAt) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="290" fixed="right">
+        <el-table-column label="操作" width="360" fixed="right" align="right">
           <template #default="{ row }">
-            <div class="flex flex-wrap items-center gap-1">
+            <div class="flex flex-wrap items-center justify-end gap-1">
               <el-button
                 link
                 type="primary"
-                size="small"
                 :icon="Setting"
                 :data-testid="`btn-user-roles-${row.id}`"
                 @click="openRolesDialog(row)"
@@ -345,7 +352,6 @@ onMounted(() => {
               <el-button
                 link
                 type="primary"
-                size="small"
                 :icon="Key"
                 :data-testid="`btn-user-password-${row.id}`"
                 @click="openResetPasswordDialog(row)"
@@ -357,8 +363,7 @@ onMounted(() => {
                 <el-button
                   v-if="isTempLocked(row)"
                   link
-                  type="success"
-                  size="small"
+                  type="primary"
                   :icon="Unlock"
                   :loading="statusUpdatingUserId === row.id"
                   :data-testid="`btn-user-unlock-temp-${row.id}`"
@@ -368,9 +373,8 @@ onMounted(() => {
                 </el-button>
                 <el-button
                   link
-                  type="warning"
-                  size="small"
-                  :icon="Lock"
+                  type="danger"
+                  :icon="CircleClose"
                   :disabled="isSelfAccount(row)"
                   :loading="statusUpdatingUserId === row.id"
                   :data-testid="`btn-user-disable-${row.id}`"
@@ -381,7 +385,7 @@ onMounted(() => {
                 <el-button
                   link
                   type="danger"
-                  size="small"
+                  :icon="Lock"
                   :disabled="isSelfAccount(row)"
                   :loading="statusUpdatingUserId === row.id"
                   :data-testid="`btn-user-lock-${row.id}`"
@@ -393,8 +397,7 @@ onMounted(() => {
               <el-button
                 v-else
                 link
-                type="success"
-                size="small"
+                type="primary"
                 :icon="Unlock"
                 :loading="statusUpdatingUserId === row.id"
                 :data-testid="`btn-user-enable-${row.id}`"

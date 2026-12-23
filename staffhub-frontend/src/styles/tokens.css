@@ -51,6 +51,13 @@
   --el-color-primary-light-8: #dbeafe;
   --el-color-primary-light-9: #eff6ff;
   --el-color-primary-dark-2: #1d4ed8;
+  --el-color-danger: #dc2626;
+  --el-color-danger-light-3: #ef4444;
+  --el-color-danger-light-5: #f87171;
+  --el-color-danger-light-7: #fca5a5;
+  --el-color-danger-light-8: #fecaca;
+  --el-color-danger-light-9: #fef2f2;
+  --el-color-danger-dark-2: #b91c1c;
   --el-font-size-extra-small: 14px;
   --el-font-size-small: 15px;
   --el-font-size-base: 16px;
@@ -101,6 +108,13 @@ html.dark {
   --el-color-primary-light-8: #1e3a8a;
   --el-color-primary-light-9: rgba(59, 130, 246, 0.16);
   --el-color-primary-dark-2: #60a5fa;
+  --el-color-danger: #ef4444;
+  --el-color-danger-light-3: #f87171;
+  --el-color-danger-light-5: #dc2626;
+  --el-color-danger-light-7: #b91c1c;
+  --el-color-danger-light-8: #7f1d1d;
+  --el-color-danger-light-9: rgba(239, 68, 68, 0.16);
+  --el-color-danger-dark-2: #f87171;
   --el-bg-color: var(--sh-bg-surface);
   --el-bg-color-overlay: var(--sh-bg-subtle);
   --el-bg-color-page: var(--sh-bg-page);
