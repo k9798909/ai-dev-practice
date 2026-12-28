@@ -55,6 +55,7 @@
 - [x] `Spec-010` 請假單申請與主管簽核流程（Phase 2 首張表單模組，`V11` `leave_requests`、0.5 天粒度排除週末、主管子樹防 IDOR／禁自簽、HR 唯讀查詢）
 - [x] `Spec-011` 站內通知層與 SSE 即時推播（`V12` `notifications`、`V13` `sys_menus`、`AFTER_COMMIT` 推播與 `/notifications`）
 - [x] `Spec-012` HR 請假月報查詢與 CSV 匯出（`V14` 選單、跨月半日拆算、`AuditAction.EXPORT`、UTF-8 BOM CSV 與公式注入防護）
+- [x] `Spec-013` 假別額度管理（`V15` `leave_balances` / `leave_balance_logs`、`leave:manage`、送單預佔／核准實扣／退回與撤回釋放、跨年度拆算、年度批次初始化）
 
 ---
 

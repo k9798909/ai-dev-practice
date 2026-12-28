@@ -1,7 +1,7 @@
 # DATABASE：StaffHub 資料庫字典（L1）
 
 > **真相來源**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）。新增 Migration 必於同 PR 同步本檔；禁改已合併舊檔。規範見 [ADR-004](./adr/004-db-schema-and-migration.md)。
-> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`｜`V12` `notifications`｜`V13` 通知選單種子
+> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`｜`V12` `notifications`｜`V13` 通知選單種子｜`V14` 請假月報選單種子｜`V15` 假別額度與流水
 
 ## 共用慣例
 - **標準 4 稽核欄**（標註「＋4稽核」者預設含）：`created_at` / `updated_at`（`TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP`，`Asia/Taipei`）、`created_by` / `updated_by`（`BIGINT NULL`，邏輯關聯 `users.id`）。
@@ -250,3 +250,44 @@
 
 ## `V13`（`Spec-011`）— 站內通知選單種子
 - `sys_menus` 新增頂層選單 `notifications`（`站內通知`、`/notifications`、`icon_key = 'Bell'`、`required_any_permissions = NULL` 全員可見、`sort_order = 90`）。
+
+---
+
+## `V14`（`Spec-012`）— HR 請假月報選單種子
+- `sys_menus` 於 `leave-group` 下新增 `hr-leave-monthly-report`（`請假月報`、`/hr/leaves/monthly-report`、`icon_key = 'List'`、`required_any_permissions = 'leave:read'`、`sort_order = 40`）。
+
+---
+
+## `V15`（`Spec-013`）— 假別額度主表（`leave_balances`）與異動流水表（`leave_balance_logs`）
+無物理外鍵；`leave_balances` 含標準 4 稽核欄與 `version` 樂觀鎖，`leave_balance_logs` 為 Append-only（僅 `created_at` / `created_by`）。
+
+### `leave_balances`
+| 欄位 | 型別 | Null | 約束 / 預設 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | N | `PK`, IDENTITY | 額度技術主鍵 |
+| `employee_id` | `BIGINT` | N | `UK`, `IDX` | 邏輯關聯 `employees.id` |
+| `year` | `INTEGER` | N | `UK`, `IDX`, `CHECK(2000..2100)` | 額度年度 |
+| `leave_type` | `VARCHAR(32)` | N | `UK`, `IDX` | 假別代碼（對應 `sys_params.leave_type`） |
+| `entitled_days` | `DECIMAL(5,1)` | N | `DEFAULT 0`, `CHECK(>= 0)` | 年度核給總天數 |
+| `pending_days` | `DECIMAL(5,1)` | N | `DEFAULT 0`, `CHECK(>= 0)` | 待審核（`PENDING`）預佔天數 |
+| `used_days` | `DECIMAL(5,1)` | N | `DEFAULT 0`, `CHECK(>= 0)` | 已核准（`APPROVED`）實扣天數 |
+| `version` | `INTEGER` | N | `DEFAULT 0` | 樂觀鎖版本號 |
+
+- **剩餘可用天數**：不落地儲存，查詢時計算 `entitled_days - used_days - pending_days`。
+- **索引**：`idx_leave_balances_year_type (year, leave_type)`、`idx_leave_balances_employee_year (employee_id, year)`。
+
+### `leave_balance_logs`
+| 欄位 | 型別 | Null | 約束 / 預設 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `BIGINT` | N | `PK`, IDENTITY | 流水技術主鍵 |
+| `balance_id` | `BIGINT` | N | `IDX` | 邏輯關聯 `leave_balances.id` |
+| `employee_id` / `year` / `leave_type` | `BIGINT`/`INT`/`VARCHAR(32)` | N | `IDX(emp, year)` | 冗餘查詢鍵 |
+| `change_type` | `VARCHAR(16)` | N | `CHECK(GRANT/ADJUST/RESERVE/COMMIT/RELEASE)` | 異動類型 |
+| `delta_days` | `DECIMAL(5,1)` | N | — | 本次異動天數 |
+| `entitled_after` / `pending_after` / `used_after` | `DECIMAL(5,1)` | N | — | 異動後快照數值 |
+| `ref_leave_request_id` | `BIGINT` | Y | `IDX` | 邏輯關聯 `leave_requests.id` |
+| `reason` | `VARCHAR(300)` | N | — | 異動原因／單號 |
+| `created_at` / `created_by` | `TIMESTAMP`/`BIGINT` | N/Y | — | 建立時間與操作者 |
+
+- **權限碼**：新增 `leave:manage`（授予 `HR_STAFF`、`HR_MANAGER`；全系統共 12 碼 / 25 筆 `role_permissions`）。
+- **選單種子**：`sys_menus` 於 `leave-group` 下新增 `my-leave-balances`（`/leaves/balances`、`leave:self`、`sort_order = 15`）與 `hr-leave-balances`（`/hr/leave-balances`、`leave:read,leave:manage`、`sort_order = 50`）。

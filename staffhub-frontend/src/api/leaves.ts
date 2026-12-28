@@ -117,6 +117,86 @@ export interface LeaveMonthlyReportResponse {
   size: number
 }
 
+export type LeaveBalanceChangeType = 'GRANT' | 'ADJUST' | 'RESERVE' | 'COMMIT' | 'RELEASE'
+
+export const LEAVE_BALANCE_CHANGE_LABELS: Record<LeaveBalanceChangeType, string> = {
+  GRANT: '開帳核給',
+  ADJUST: '人資調整',
+  RESERVE: '送單預佔',
+  COMMIT: '核准實扣',
+  RELEASE: '釋放預佔',
+}
+
+export interface LeaveBalanceItem {
+  id: number
+  employeeId: number
+  employeeNo: string
+  employeeName: string
+  departmentId: number
+  departmentName: string
+  year: number
+  leaveType: string
+  entitledDays: number
+  pendingDays: number
+  usedDays: number
+  remainingDays: number
+  version: number
+  updatedAt: string
+}
+
+export interface LeaveBalanceLogItem {
+  id: number
+  balanceId: number
+  employeeId: number
+  employeeNo: string
+  employeeName: string
+  year: number
+  leaveType: string
+  changeType: LeaveBalanceChangeType
+  deltaDays: number
+  entitledAfter: number
+  pendingAfter: number
+  usedAfter: number
+  refLeaveRequestId: number | null
+  refRequestNo: string | null
+  reason: string
+  createdAt: string
+  createdByName: string | null
+}
+
+export interface LeaveBalanceQueryParams {
+  year?: number
+  departmentId?: number
+  leaveType?: string
+  keyword?: string
+  page?: number
+  size?: number
+}
+
+export interface AdjustLeaveBalancePayload {
+  employeeId: number
+  year: number
+  leaveType: string
+  entitledDays: number
+  reason: string
+  expectedVersion?: number
+}
+
+export interface BatchInitLeaveBalancePayload {
+  year: number
+  leaveType: string
+  defaultEntitledDays: number
+  departmentId?: number
+  reason?: string
+}
+
+export interface BatchInitLeaveBalanceResult {
+  year: number
+  leaveType: string
+  createdCount: number
+  skippedCount: number
+}
+
 export function formatLeaveRange(item: Pick<LeaveRequestItem, 'startDate' | 'startPeriod' | 'endDate' | 'endPeriod'>): string {
   const startLabel = LEAVE_PERIOD_LABELS[item.startPeriod] ?? item.startPeriod
   const endLabel = LEAVE_PERIOD_LABELS[item.endPeriod] ?? item.endPeriod
@@ -168,5 +248,39 @@ export const leavesApi = {
     return apiDownloadBlob('/api/hr/leaves/monthly-report/export', {
       params: { ...query },
     })
+  },
+  listMyBalances(year?: number): Promise<LeaveBalanceItem[]> {
+    return apiClient.get<LeaveBalanceItem[]>('/api/leaves/balances/me', {
+      params: year ? { year } : undefined,
+    })
+  },
+  listMyBalanceLogs(params: { year?: number; page?: number; size?: number } = {}): Promise<PageResponse<LeaveBalanceLogItem>> {
+    return apiClient.get<PageResponse<LeaveBalanceLogItem>>('/api/leaves/balances/me/logs', {
+      params: { ...params },
+    })
+  },
+  listTeamBalances(query: LeaveBalanceQueryParams = {}): Promise<PageResponse<LeaveBalanceItem>> {
+    return apiClient.get<PageResponse<LeaveBalanceItem>>('/api/leaves/balances/team', {
+      params: { ...query },
+    })
+  },
+  listHrBalances(query: LeaveBalanceQueryParams = {}): Promise<PageResponse<LeaveBalanceItem>> {
+    return apiClient.get<PageResponse<LeaveBalanceItem>>('/api/hr/leave-balances', {
+      params: { ...query },
+    })
+  },
+  listHrBalanceLogs(
+    balanceId: number,
+    params: { page?: number; size?: number } = {},
+  ): Promise<PageResponse<LeaveBalanceLogItem>> {
+    return apiClient.get<PageResponse<LeaveBalanceLogItem>>(`/api/hr/leave-balances/${balanceId}/logs`, {
+      params: { ...params },
+    })
+  },
+  adjustBalance(payload: AdjustLeaveBalancePayload): Promise<LeaveBalanceItem> {
+    return apiClient.post<LeaveBalanceItem>('/api/hr/leave-balances/adjust', payload)
+  },
+  batchInitBalances(payload: BatchInitLeaveBalancePayload): Promise<BatchInitLeaveBalanceResult> {
+    return apiClient.post<BatchInitLeaveBalanceResult>('/api/hr/leave-balances/batch-init', payload)
   },
 }

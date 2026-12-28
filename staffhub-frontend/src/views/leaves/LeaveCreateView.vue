@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed, onMounted, reactive } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import {
   LEAVE_PERIOD_LABELS,
   leavesApi,
   type CreateLeavePayload,
+  type LeaveBalanceItem,
   type LeavePeriod,
 } from '@/api/leaves'
 import PageContainer from '@/components/common/PageContainer.vue'
@@ -27,9 +28,31 @@ const form = reactive<CreateLeavePayload>({
 })
 
 const leaveTypeOptions = computed(() => metadataStore.getOptions('leave_type'))
+const myBalances = ref<LeaveBalanceItem[]>([])
+const activeBalanceYear = computed(() => {
+  if (form.startDate && /^\d{4}-\d{2}-\d{2}$/.test(form.startDate)) {
+    return Number(form.startDate.slice(0, 4))
+  }
+  return new Date().getFullYear()
+})
+const selectedBalance = computed(() =>
+  myBalances.value.find((item) => item.leaveType === form.leaveType) ?? null,
+)
 const isSingleDay = computed(() =>
   Boolean(form.startDate && form.endDate && form.startDate === form.endDate),
 )
+
+async function loadMyBalances(year: number): Promise<void> {
+  try {
+    myBalances.value = await leavesApi.listMyBalances(year)
+  } catch {
+    myBalances.value = []
+  }
+}
+
+watch(activeBalanceYear, (year) => {
+  void loadMyBalances(year)
+})
 
 const periodOptions: { value: LeavePeriod; label: string }[] = [
   { value: 'FULL', label: LEAVE_PERIOD_LABELS.FULL },
@@ -62,7 +85,10 @@ const createAction = useFormAction(async () => {
 })
 
 onMounted(async () => {
-  await metadataStore.fetchParamGroups(['leave_type'])
+  await Promise.all([
+    metadataStore.fetchParamGroups(['leave_type']),
+    loadMyBalances(activeBalanceYear.value),
+  ])
   const firstType = leaveTypeOptions.value[0]?.key
   if (firstType) {
     form.leaveType = firstType
@@ -108,7 +134,16 @@ onMounted(async () => {
                 />
               </el-select>
             </el-form-item>
-            <div class="hidden md:block" />
+            <div class="flex items-end pb-4 text-sm text-slate-600">
+              <span v-if="selectedBalance">
+                {{ selectedBalance.year }} 年剩餘可用：
+                <strong :class="selectedBalance.remainingDays <= 0 ? 'text-rose-600' : 'text-emerald-600'">
+                  {{ selectedBalance.remainingDays }} 天
+                </strong>
+                （核給 {{ selectedBalance.entitledDays }}／已用 {{ selectedBalance.usedDays }}／待審 {{ selectedBalance.pendingDays }}）
+              </span>
+              <span v-else class="text-slate-400">此年度假別未設定額度上限</span>
+            </div>
 
             <el-form-item label="起始日期" :error="createAction.fieldErrors.value.startDate" required>
               <el-date-picker
