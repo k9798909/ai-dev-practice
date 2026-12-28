@@ -23,6 +23,8 @@ import LeaveDetailView from '@/views/leaves/LeaveDetailView.vue'
 import LeaveApprovalsView from '@/views/leaves/LeaveApprovalsView.vue'
 import HrLeavesView from '@/views/leaves/HrLeavesView.vue'
 import HrLeaveMonthlyReportView from '@/views/leaves/HrLeaveMonthlyReportView.vue'
+import MyLeaveBalancesView from '@/views/leaves/MyLeaveBalancesView.vue'
+import HrLeaveBalancesView from '@/views/leaves/HrLeaveBalancesView.vue'
 import NotificationListView from '@/views/notifications/NotificationListView.vue'
 import { sanitizeRedirectPath } from './redirect'
 
@@ -177,6 +179,16 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'leaves/balances',
+        name: 'my-leave-balances',
+        component: MyLeaveBalancesView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.LEAVE_SELF],
+          title: '我的假別額度 - StaffHub',
+        },
+      },
+      {
         path: 'leaves/new',
         name: 'leave-create',
         component: LeaveCreateView,
@@ -228,6 +240,16 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           requiredAnyPermissions: [PERMISSION_CODES.LEAVE_READ],
           title: '請假月報 - StaffHub',
+        },
+      },
+      {
+        path: 'hr/leave-balances',
+        name: 'hr-leave-balances',
+        component: HrLeaveBalancesView,
+        meta: {
+          requiresAuth: true,
+          requiredAnyPermissions: [PERMISSION_CODES.LEAVE_READ, PERMISSION_CODES.LEAVE_MANAGE],
+          title: '假別額度管理 - StaffHub',
         },
       },
       {

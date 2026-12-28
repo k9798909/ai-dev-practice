@@ -24,6 +24,7 @@ public enum AuditAction {
     REJECT("退回"),
     CANCEL("撤回"),
     EXPORT("匯出"),
+    ADJUST("調整"),
     DELETE("刪除");
 
     private final String label;

@@ -72,6 +72,7 @@ public class LeaveRequestService {
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
     private final NotificationTargetResolver notificationTargetResolver;
+    private final LeaveBalanceService leaveBalanceService;
     private final LeaveDurationCalculator durationCalculator = new LeaveDurationCalculator();
     private final DepartmentTreeResolver treeResolver = new DepartmentTreeResolver();
 
@@ -106,6 +107,7 @@ public class LeaveRequestService {
                 .build();
 
         insertWithGeneratedRequestNo(entity);
+        leaveBalanceService.reserveForLeave(entity, operator.userId());
 
         auditLogService.record(AuditLogCommand.builder()
                 .module(AuditModule.LEAVE)
@@ -246,6 +248,7 @@ public class LeaveRequestService {
             throw new BusinessException("僅有待審核狀態的請假單可以撤回");
         }
 
+        leaveRequestMapper.acquireTransactionLock("leave_employee_" + entity.getEmployeeId());
         LeaveAuditSnapshot before = toAuditSnapshot(entity);
         int updated = leaveRequestMapper.updateStatusWithOptimisticLock(
                 id,
@@ -258,6 +261,8 @@ public class LeaveRequestService {
         if (updated == 0) {
             throw new BusinessException("請假單狀態已變更或版本已過期，請重新整理後再試");
         }
+
+        leaveBalanceService.releaseForLeave(entity, "撤回", operator.userId());
 
         LeaveRequest afterEntity = leaveRequestMapper
                 .findById(id)
@@ -339,6 +344,7 @@ public class LeaveRequestService {
             throw new BusinessException("僅有待審核狀態的請假單可以進行簽核");
         }
 
+        leaveRequestMapper.acquireTransactionLock("leave_employee_" + entity.getEmployeeId());
         LeaveAuditSnapshot before = toAuditSnapshot(entity);
         LocalDateTime reviewedAt = LocalDateTime.now(TAIPEI_ZONE);
         int updated = leaveRequestMapper.updateStatusWithOptimisticLock(
@@ -351,6 +357,12 @@ public class LeaveRequestService {
                 operator.userId());
         if (updated == 0) {
             throw new BusinessException("請假單狀態已變更或版本已過期，請重新整理後再試");
+        }
+
+        if (targetStatus == LeaveStatus.APPROVED) {
+            leaveBalanceService.commitForLeave(entity, operator.userId());
+        } else if (targetStatus == LeaveStatus.REJECTED) {
+            leaveBalanceService.releaseForLeave(entity, "退回", operator.userId());
         }
 
         LeaveRequest afterEntity = leaveRequestMapper

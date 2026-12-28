@@ -62,6 +62,11 @@ public final class PermissionCodes {
      */
     public static final String LEAVE_READ = "leave:read";
 
+    /**
+     * 假別額度維護：人資核給、調整與年度批次初始化員工假別額度。
+     */
+    public static final String LEAVE_MANAGE = "leave:manage";
+
     private PermissionCodes() {
     }
 }

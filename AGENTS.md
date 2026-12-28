@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 已合併 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`、`V11`）與 `Spec-011` 站內通知層與 SSE 推播（PR #24、`V12` `notifications`、`V13` `sys_menus` 選單種子）；`Spec-012` HR 請假月報查詢與 CSV 匯出（`V14` 選單、`AuditAction.EXPORT`、跨月半日拆算、UTF-8 BOM CSV 與公式注入防護、前端 `/hr/leaves/monthly-report` 與 `HrLeavesView` 部門篩選、`client.ts` Blob JSON 錯誤信封解析）已完成並送審 PR。
+- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 已合併 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`、`V11`）、`Spec-011` 站內通知層與 SSE 推播（PR #24、`2889fbf`、`V12` `notifications`、`V13` `sys_menus`）、前端共用樣式 `.sh-*` 收斂與 ADR-005 更新（PR #25、`4a8cc23`），以及 `Spec-012` HR 請假月報查詢與 CSV 匯出（PR #26、`7538d21`、`V14` 選單）；`Spec-013` 假別額度管理（分支 `feat/013-leave-balances`、`V15`）已實作完成並通過 Reviewer（`APPROVE`），待開 PR。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 

@@ -123,6 +123,7 @@ class UserAndRoleMapperIntegrationTest {
                         PermissionCodes.EMPLOYEE_READ,
                         PermissionCodes.EMPLOYEE_SELF,
                         PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.LEAVE_MANAGE,
                         PermissionCodes.LEAVE_READ,
                         PermissionCodes.LEAVE_SELF),
                 userMapper.findPermissionCodesByUserId(hrUser.getId()));

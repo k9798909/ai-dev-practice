@@ -154,6 +154,7 @@ class AuthAndRbacIntegrationTest {
                         PermissionCodes.EMPLOYEE_SELF,
                         PermissionCodes.EMPLOYEE_WRITE,
                         PermissionCodes.LEAVE_APPROVE,
+                        PermissionCodes.LEAVE_MANAGE,
                         PermissionCodes.LEAVE_READ,
                         PermissionCodes.LEAVE_SELF,
                         PermissionCodes.SYSTEM_ADMIN),
@@ -161,7 +162,7 @@ class AuthAndRbacIntegrationTest {
 
         Integer rolePermissionCount =
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM role_permissions", Integer.class);
-        assertEquals(23, rolePermissionCount, "V5+V8+V11 seed must map exact 23 role_permissions entries");
+        assertEquals(25, rolePermissionCount, "V5+V8+V11+V15 seed must map exact 25 role_permissions entries");
     }
 
     /**
@@ -511,6 +512,7 @@ class AuthAndRbacIntegrationTest {
                         PermissionCodes.EMPLOYEE_READ,
                         PermissionCodes.EMPLOYEE_SELF,
                         PermissionCodes.EMPLOYEE_WRITE,
+                        PermissionCodes.LEAVE_MANAGE,
                         PermissionCodes.LEAVE_READ,
                         PermissionCodes.LEAVE_SELF),
                 readStringArray(meRoot2.get("data").get("permissions")));
