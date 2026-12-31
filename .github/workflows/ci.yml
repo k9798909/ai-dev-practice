@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend verify
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: staffhub_test
+          POSTGRES_USER: staffhub
+          POSTGRES_PASSWORD: ci_ephemeral_password
+          TZ: Asia/Taipei
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U staffhub -d staffhub_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      TZ: Asia/Taipei
+      STAFFHUB_DB_HOST: 127.0.0.1
+      STAFFHUB_DB_PORT: "5432"
+      STAFFHUB_TEST_DB_NAME: staffhub_test
+      STAFFHUB_DB_USER: staffhub
+      STAFFHUB_DB_PASSWORD: ci_ephemeral_password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: staffhub-backend/pom.xml
+
+      - name: Run Maven verify
+        working-directory: staffhub-backend
+        run: ./mvnw verify -B -ntp -Dspring.main.banner-mode=off -Dlogging.level.root=WARN
+
+  frontend:
+    name: Frontend verify
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: staffhub-frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: staffhub-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Type check
+        run: npm run type-check
+
+      - name: Lint (oxlint)
+        run: npx oxlint .
+
+      - name: Lint (eslint)
+        run: npx eslint .
+
+      - name: Unit tests
+        run: npm run test:unit -- --run
+
+      - name: Build
+        run: npm run build-only

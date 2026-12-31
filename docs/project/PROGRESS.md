@@ -30,11 +30,11 @@
 - [x] **`Spec-008` 帳號安全基線與統一分頁／URL 篩選規範（PR #19／#20 已合併 `master`，`b78f0e8`）**：Flyway `V9`（`users` 新增 `must_change_password`、`password_changed_at`、`failed_login_count`、`locked_until`）、`POST /api/auth/change-password`、`MustChangePasswordFilter` 後端強制攔截、原子登入失敗計數＋防帳號枚舉暫鎖＋`POST /api/admin/users/{id}/unlock`、前端 `/change-password` 頁與路由守衛、`useUrlListQuery` 套用至帳號／員工／參數／稽核 4 列表頁。
 
 ## 接下來待辦（Next Steps）
-1. [ ] **後續規劃**：選單樹調整為「表單中心（自助＋簽核） vs 人事管理（HR 查詢）」、評估第二張表單／假別額度管理，或月底排程月結快照。
-2. [ ] （配套待補）根目錄統一 `verify` 指令與 GitHub Actions CI
-3. [ ] （可選微調）`ResetUserPasswordRequest` 補齊英數 `@Pattern`（對齊 `ChangePasswordRequest`）
-4. [ ] （可選微調）`leave_requests.reviewer_employee_id` 索引
-5. [ ] （提醒）待本機啟動 `dev` 後端後，可執行一次 `npm run sync:api` 重新自動生成 `src/types/api.generated.ts`。
+1. [ ] **選單樹重構**：將選單調整為「表單中心（自助＋簽核） vs 人事管理（HR 查詢／額度／月報）」，為第二張表單預留清楚結構。
+2. [ ] **第二張表單模組**：評估新增加班／補打卡／出差等表單（複用既有簽核、通知、稽核與月報基建）。
+3. [ ] **月底排程月結快照**（進階優化，有鎖帳防回溯需求再做）。
+4. [ ] （提醒）待本機啟動 `dev` 後端後，可執行一次 `npm run sync:api` 重新自動生成 `src/types/api.generated.ts`。
+- [x] **配套基建與 CI（分支 `chore/ci-verify-and-tweaks`）**：根目錄統一驗證腳本（`verify.ps1`／`verify.sh`）、GitHub Actions CI（`.github/workflows/ci.yml`）、`ResetUserPasswordRequest` 英數 `@Pattern`（含前端 `UserResetPasswordDialog.vue` 規則對齊）與 `V16` `leave_requests.reviewer_employee_id` 索引；後端 121 項整合＋單元測試、前端 25 檔 90 項測試與 `spotless:check`／`oxlint`／`eslint`／`build` 全數通過。
 
 ## 待決事項 / 備忘
 - 本機環境皆已就緒：Temurin JDK `25.0.5.1 LTS`、Node.js `v26.15.0`、Docker `29.10.2`（Compose `v5.8.1`）、GitHub CLI `2.106.1`。

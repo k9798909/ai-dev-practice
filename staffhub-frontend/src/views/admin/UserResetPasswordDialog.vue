@@ -26,6 +26,11 @@ const rules: FormRules<typeof form> = {
   newPassword: [
     { required: true, whitespace: true, message: '請輸入新密碼', trigger: 'blur' },
     { min: 8, max: 72, message: '密碼長度須介於 8 到 72 字元', trigger: 'blur' },
+    {
+      pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/,
+      message: '新密碼至少須包含英文字母與數字',
+      trigger: 'blur',
+    },
   ],
   confirmPassword: [
     { required: true, whitespace: true, message: '請再次輸入新密碼', trigger: 'blur' },
@@ -136,7 +141,7 @@ async function handleSubmit(): Promise<void> {
           type="password"
           show-password
           autocomplete="new-password"
-          placeholder="請輸入 8～72 字元新密碼"
+          placeholder="請輸入 8～72 字元（須含英文字母與數字）"
           :disabled="submitting"
           @input="clearFieldError('newPassword')"
         />
