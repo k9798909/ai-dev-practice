@@ -100,6 +100,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leaves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/leave-balances/batch-init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["batchInit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/leave-balances/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/employees": {
         parameters: {
             query?: never;
@@ -109,7 +205,7 @@ export interface paths {
         };
         get: operations["list"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -125,7 +221,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -180,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -189,7 +301,23 @@ export interface paths {
         };
         get: operations["list_1"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unlock"];
         delete?: never;
         options?: never;
         head?: never;
@@ -205,7 +333,7 @@ export interface paths {
         };
         get: operations["list_2"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -221,11 +349,43 @@ export interface paths {
         };
         get: operations["listTree"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["markRead"];
+        trace?: never;
+    };
+    "/api/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["markAllRead"];
         trace?: never;
     };
     "/api/employees/{id}/status": {
@@ -332,6 +492,230 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getById_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/balances/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTeam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/balances/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMine_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/balances/me/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/leaves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/leaves/monthly-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMonthlyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/leaves/monthly-report/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportMonthlyReportCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/leave-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAll_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/leave-balances/{id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLogs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -459,7 +843,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getById_2"];
+        get: operations["getById_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -543,7 +927,7 @@ export interface paths {
          * 分頁查詢稽核日誌
          * @description 依模組、動作、操作者、追蹤碼或時間區間篩選稽核紀錄摘要
          */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -563,7 +947,7 @@ export interface paths {
          * 查詢單筆稽核日誌詳情
          * @description 回傳已脫敏之 beforeData、afterData 與欄位差異清單
          */
-        get: operations["getById_3"];
+        get: operations["getById_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -708,6 +1092,11 @@ export interface components {
             employee?: components["schemas"]["AdminUserEmployeeSummary"];
             /** Format: date-time */
             lastLoginAt?: string;
+            mustChangePassword?: boolean;
+            /** Format: int32 */
+            failedLoginCount?: number;
+            /** Format: date-time */
+            lockedUntil?: string;
             /** Format: int64 */
             version?: number;
             /** Format: date-time */
@@ -830,6 +1219,141 @@ export interface components {
             errors?: components["schemas"]["FieldErrorDetail"][];
             traceId?: string;
         };
+        CreateLeaveRequest: {
+            leaveType: string;
+            /** Format: date */
+            startDate: string;
+            /** @enum {string} */
+            startPeriod: "FULL" | "AM" | "PM";
+            /** Format: date */
+            endDate: string;
+            /** @enum {string} */
+            endPeriod: "FULL" | "AM" | "PM";
+            reason: string;
+        };
+        ApiResponseLeaveRequestResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["LeaveRequestResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        LeaveRequestResponse: {
+            /** Format: int64 */
+            id?: number;
+            requestNo?: string;
+            /** Format: int64 */
+            employeeId?: number;
+            employeeNo?: string;
+            employeeName?: string;
+            /** Format: int64 */
+            departmentId?: number;
+            departmentName?: string;
+            leaveType?: string;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            startPeriod?: "FULL" | "AM" | "PM";
+            /** Format: date */
+            endDate?: string;
+            /** @enum {string} */
+            endPeriod?: "FULL" | "AM" | "PM";
+            totalDays?: number;
+            reason?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+            /** Format: int64 */
+            reviewerEmployeeId?: number;
+            reviewerName?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            reviewComment?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        RejectLeaveRequest: {
+            /** Format: int32 */
+            version: number;
+            reviewComment: string;
+        };
+        CancelLeaveRequest: {
+            /** Format: int32 */
+            version: number;
+        };
+        ApproveLeaveRequest: {
+            /** Format: int32 */
+            version: number;
+            reviewComment?: string;
+        };
+        BatchInitLeaveBalanceRequest: {
+            /** Format: int32 */
+            year: number;
+            leaveType: string;
+            defaultEntitledDays: number;
+            /** Format: int64 */
+            departmentId?: number;
+            reason?: string;
+        };
+        ApiResponseBatchInitLeaveBalanceResult: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["BatchInitLeaveBalanceResult"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        BatchInitLeaveBalanceResult: {
+            /** Format: int32 */
+            year?: number;
+            leaveType?: string;
+            /** Format: int32 */
+            createdCount?: number;
+            /** Format: int32 */
+            skippedCount?: number;
+        };
+        AdjustLeaveBalanceRequest: {
+            /** Format: int64 */
+            employeeId: number;
+            /** Format: int32 */
+            year: number;
+            leaveType: string;
+            entitledDays: number;
+            reason: string;
+            /** Format: int32 */
+            expectedVersion?: number;
+        };
+        ApiResponseLeaveBalanceResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["LeaveBalanceResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        LeaveBalanceResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            employeeId?: number;
+            employeeNo?: string;
+            employeeName?: string;
+            /** Format: int64 */
+            departmentId?: number;
+            departmentName?: string;
+            /** Format: int32 */
+            year?: number;
+            leaveType?: string;
+            entitledDays?: number;
+            pendingDays?: number;
+            usedDays?: number;
+            remainingDays?: number;
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         CreateEmployeeRequest: {
             employeeNo: string;
             /** Format: int64 */
@@ -908,6 +1432,11 @@ export interface components {
             status?: "ACTIVE" | "DISABLED" | "LOCKED";
             roles?: string[];
             permissions?: string[];
+            mustChangePassword?: boolean;
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
         };
         CreateAdminUserRequest: {
             username: string;
@@ -938,6 +1467,45 @@ export interface components {
             sortOrder?: number;
             visible?: boolean;
             enabled?: boolean;
+        };
+        ApiResponseNotificationResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["NotificationResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        NotificationResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            category?: "LEAVE" | "SYSTEM";
+            /** @enum {string} */
+            level?: "ACTION" | "INFO";
+            title?: string;
+            content?: string;
+            targetRoute?: string;
+            sourceType?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            read?: boolean;
+            /** Format: date-time */
+            readAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ApiResponseMarkAllReadResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["MarkAllReadResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        MarkAllReadResponse: {
+            /** Format: int32 */
+            updatedCount?: number;
         };
         UpdateEmployeeStatusRequest: {
             /** @enum {string} */
@@ -989,6 +1557,235 @@ export interface components {
             label?: string;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        NotificationQueryRequest: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            unreadOnly?: boolean;
+            /** @enum {string} */
+            category?: "LEAVE" | "SYSTEM";
+        };
+        ApiResponsePageResponseNotificationResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["PageResponseNotificationResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        PageResponseNotificationResponse: {
+            items?: components["schemas"]["NotificationResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        ApiResponseNotificationSummaryResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["NotificationSummaryResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        NotificationSummaryResponse: {
+            /** Format: int64 */
+            unreadCount?: number;
+            /** Format: int64 */
+            pendingActionCount?: number;
+            /** Format: int64 */
+            unreadInfoCount?: number;
+            recentItems?: components["schemas"]["NotificationResponse"][];
+        };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout?: number;
+        };
+        LeaveQueryRequest: {
+            /** @enum {string} */
+            status?: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+            leaveType?: string;
+            /** Format: int64 */
+            departmentId?: number;
+            keyword?: string;
+            /** Format: date */
+            startDateFrom?: string;
+            /** Format: date */
+            endDateTo?: string;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponsePageResponseLeaveRequestResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["PageResponseLeaveRequestResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        PageResponseLeaveRequestResponse: {
+            items?: components["schemas"]["LeaveRequestResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        LeaveBalanceQueryRequest: {
+            /** Format: int32 */
+            year?: number;
+            /** Format: int64 */
+            departmentId?: number;
+            leaveType?: string;
+            keyword?: string;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponsePageResponseLeaveBalanceResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["PageResponseLeaveBalanceResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        PageResponseLeaveBalanceResponse: {
+            items?: components["schemas"]["LeaveBalanceResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        ApiResponseListLeaveBalanceResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["LeaveBalanceResponse"][];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        ApiResponsePageResponseLeaveBalanceLogResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["PageResponseLeaveBalanceLogResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        LeaveBalanceLogResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            balanceId?: number;
+            /** Format: int64 */
+            employeeId?: number;
+            employeeNo?: string;
+            employeeName?: string;
+            /** Format: int32 */
+            year?: number;
+            leaveType?: string;
+            /** @enum {string} */
+            changeType?: "GRANT" | "ADJUST" | "RESERVE" | "COMMIT" | "RELEASE";
+            deltaDays?: number;
+            entitledAfter?: number;
+            pendingAfter?: number;
+            usedAfter?: number;
+            /** Format: int64 */
+            refLeaveRequestId?: number;
+            refRequestNo?: string;
+            reason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdByName?: string;
+        };
+        PageResponseLeaveBalanceLogResponse: {
+            items?: components["schemas"]["LeaveBalanceLogResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        LeaveMonthlyReportQueryRequest: {
+            month?: string;
+            /** Format: int64 */
+            departmentId?: number;
+            keyword?: string;
+            /** @enum {string} */
+            attendance?: "ALL" | "HAS_LEAVE" | "NO_LEAVE";
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponseLeaveMonthlyReportResponse: {
+            status?: string;
+            message?: string;
+            data?: components["schemas"]["LeaveMonthlyReportResponse"];
+            errors?: components["schemas"]["FieldErrorDetail"][];
+            traceId?: string;
+        };
+        LeaveMonthlyReportItemResponse: {
+            /** Format: int64 */
+            employeeId?: number;
+            employeeNo?: string;
+            employeeName?: string;
+            /** Format: int64 */
+            departmentId?: number;
+            departmentName?: string;
+            /** @enum {string} */
+            employmentStatus?: "ACTIVE" | "ON_LEAVE" | "RESIGNED";
+            approvedTotalDays?: number;
+            /** Format: int32 */
+            approvedCount?: number;
+            pendingDays?: number;
+            /** Format: int32 */
+            pendingCount?: number;
+            daysByType?: {
+                [key: string]: number;
+            };
+        };
+        LeaveMonthlyReportLeaveTypeOption: {
+            key?: string;
+            label?: string;
+        };
+        LeaveMonthlyReportResponse: {
+            summary?: components["schemas"]["LeaveMonthlyReportSummaryResponse"];
+            leaveTypes?: components["schemas"]["LeaveMonthlyReportLeaveTypeOption"][];
+            items?: components["schemas"]["LeaveMonthlyReportItemResponse"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        LeaveMonthlyReportSummaryResponse: {
+            month?: string;
+            /** Format: int32 */
+            totalEmployees?: number;
+            /** Format: int32 */
+            employeesWithLeave?: number;
+            /** Format: int32 */
+            employeesWithoutLeave?: number;
+            totalApprovedDays?: number;
+            totalPendingDays?: number;
         };
         EmployeeQueryRequest: {
             keyword?: string;
@@ -1165,6 +1962,9 @@ export interface components {
             employee?: components["schemas"]["AdminUserEmployeeSummary"];
             /** Format: date-time */
             lastLoginAt?: string;
+            mustChangePassword?: boolean;
+            /** Format: date-time */
+            lockedUntil?: string;
             /** Format: int64 */
             version?: number;
             /** Format: date-time */
@@ -1273,6 +2073,7 @@ export interface components {
             targetId?: string;
             actorUsername?: string;
             traceId?: string;
+            fieldName?: string;
             /** Format: date-time */
             from?: string;
             /** Format: date-time */
@@ -1605,6 +2406,156 @@ export interface operations {
             };
         };
     };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLeaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectLeaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelLeaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveLeaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    batchInit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchInitLeaveBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBatchInitLeaveBalanceResult"];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustLeaveBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveBalanceResponse"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query: {
@@ -1627,7 +2578,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1651,7 +2602,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1767,6 +2718,30 @@ export interface operations {
             };
         };
     };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCurrentUserResponse"];
+                };
+            };
+        };
+    };
     list_1: {
         parameters: {
             query: {
@@ -1789,7 +2764,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1801,6 +2776,28 @@ export interface operations {
                 "application/json": components["schemas"]["CreateAdminUserRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminUserDetailResponse"];
+                };
+            };
+        };
+    };
+    unlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -1835,7 +2832,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1879,7 +2876,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1899,6 +2896,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAdminMenuTreeNodeResponse"];
+                };
+            };
+        };
+    };
+    markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNotificationResponse"];
+                };
+            };
+        };
+    };
+    markAllRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMarkAllReadResponse"];
                 };
             };
         };
@@ -2081,6 +3120,315 @@ export interface operations {
             };
         };
     };
+    list_3: {
+        parameters: {
+            query: {
+                query: components["schemas"]["NotificationQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseNotificationResponse"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNotificationSummaryResponse"];
+                };
+            };
+        };
+    };
+    stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
+                };
+            };
+        };
+    };
+    getById_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    listMine: {
+        parameters: {
+            query: {
+                query: components["schemas"]["LeaveQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    listTeam: {
+        parameters: {
+            query: {
+                query: components["schemas"]["LeaveBalanceQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseLeaveBalanceResponse"];
+                };
+            };
+        };
+    };
+    listMine_1: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListLeaveBalanceResponse"];
+                };
+            };
+        };
+    };
+    listMyLogs: {
+        parameters: {
+            query?: {
+                year?: number;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseLeaveBalanceLogResponse"];
+                };
+            };
+        };
+    };
+    listApprovals: {
+        parameters: {
+            query: {
+                query: components["schemas"]["LeaveQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    listAll: {
+        parameters: {
+            query: {
+                query: components["schemas"]["LeaveQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseLeaveRequestResponse"];
+                };
+            };
+        };
+    };
+    getMonthlyReport: {
+        parameters: {
+            query: {
+                query: components["schemas"]["LeaveMonthlyReportQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveMonthlyReportResponse"];
+                };
+            };
+        };
+    };
+    exportMonthlyReportCsv: {
+        parameters: {
+            query: {
+                query: components["schemas"]["LeaveMonthlyReportQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    listAll_1: {
+        parameters: {
+            query: {
+                query: components["schemas"]["LeaveBalanceQueryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseLeaveBalanceResponse"];
+                };
+            };
+        };
+    };
+    listLogs: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseLeaveBalanceLogResponse"];
+                };
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -2225,7 +3573,7 @@ export interface operations {
             };
         };
     };
-    getById_2: {
+    getById_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2327,7 +3675,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query: {
                 query: components["schemas"]["AuditLogQueryRequest"];
@@ -2349,7 +3697,7 @@ export interface operations {
             };
         };
     };
-    getById_3: {
+    getById_4: {
         parameters: {
             query?: never;
             header?: never;
