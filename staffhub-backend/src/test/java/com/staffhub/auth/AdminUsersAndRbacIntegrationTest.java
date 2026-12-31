@@ -272,9 +272,24 @@ class AdminUsersAndRbacIntegrationTest {
         SessionContext adminSession = login(admin.getUsername(), adminPass);
 
         String oldPass = UUID.randomUUID().toString();
-        String newPass = UUID.randomUUID().toString();
+        String newPass = UUID.randomUUID() + "a1";
         UserRecord target = createTestUser("pwd_" + shortSuffix(), oldPass, UserStatus.ACTIVE, List.of("EMPLOYEE"));
         SessionContext targetSession = login(target.getUsername(), oldPass);
+
+        // 弱密碼（僅數字或僅英文字母）應遭 @Pattern 拒絕
+        HttpResponse<String> digitsOnlyResp = sendJson(
+                "PATCH",
+                "/api/admin/users/" + target.getId() + "/password",
+                Map.of("newPassword", "12345678", "version", 0),
+                adminSession);
+        ApiEnvelopeAssertions.assertEnvelope(digitsOnlyResp, 200, ApiStatus.VALIDATION_ERROR);
+
+        HttpResponse<String> lettersOnlyResp = sendJson(
+                "PATCH",
+                "/api/admin/users/" + target.getId() + "/password",
+                Map.of("newPassword", "abcdefgh", "version", 0),
+                adminSession);
+        ApiEnvelopeAssertions.assertEnvelope(lettersOnlyResp, 200, ApiStatus.VALIDATION_ERROR);
 
         HttpResponse<String> resetResp = sendJson(
                 "PATCH",
@@ -423,7 +438,7 @@ class AdminUsersAndRbacIntegrationTest {
         HttpResponse<String> stalePassword = sendJson(
                 "PATCH",
                 "/api/admin/users/" + target.getId() + "/password",
-                Map.of("newPassword", UUID.randomUUID().toString(), "version", 0),
+                Map.of("newPassword", UUID.randomUUID() + "a1", "version", 0),
                 adminSession);
         ApiEnvelopeAssertions.assertEnvelope(stalePassword, 200, ApiStatus.BUSINESS_ERROR);
     }
