@@ -22,17 +22,16 @@
 ## 最近 5 筆重要里程碑
 > 依 `AGENTS.md` 省 Token 原則僅保留最近 5 筆；早期基礎設施與 `Spec-001`／`Spec-002`／設計系統皆已合併 `master`，詳見 `git log` 與各規格／ADR。
 
+- [x] **選單樹重構（`V17`）與 OpenAPI 型別同步（進行中 PR）**：Flyway `V17__refactor_menu_tree_structure.sql` 將 `leave-group` 調整為 `forms-group`（表單中心：`my-leaves`、`my-leave-balances`、`leave-approvals`），並將 `hr-leaves`、`hr-leave-balances`、`hr-leave-monthly-report` 移入 `hr-group`（人事管理）；補齊 `MenuIntegrationTest` 分層驗證；透過 `npm run sync:api` 重新同步 `staffhub-frontend/src/types/api.generated.ts`；後端 122 項＋前端 90 項測試、0-Token 預掃與 Reviewer（`APPROVE`，Blocking: 0）全通過。
 - [x] **配套基建與 GitHub Actions CI（PR #28 已合併 `master`，`b175ebb`）**：新增根目錄統一驗證腳本（`verify.ps1`、`verify.sh`；`mvnw` 與 `verify.sh` 設 `100755`）、`.github/workflows/ci.yml`（`postgres:17-alpine`、`TZ: Asia/Taipei`、JDK 25、Node 24、`npm ci --legacy-peer-deps`）；`ResetUserPasswordRequest` 與前端 `UserResetPasswordDialog.vue` 補齊英數 `@Pattern`；Flyway `V16` 補建 `leave_requests.reviewer_employee_id` 索引；後端 121 項＋前端 90 項測試與 CI 雙端驗證全通過。
 - [x] **`Spec-013` 假別額度管理（PR #27 已合併 `master`，`7fb7b1b`）**：Flyway `V15`（`leave_balances`、`leave_balance_logs`、`leave:manage` 授予 `HR_STAFF`／`HR_MANAGER`、`sys_menus` 新增 `/leaves/balances` 與 `/hr/leave-balances`）；`AuditAction.ADJUST("調整")`；`LeaveBalanceService` 與 `LeaveRequestService` 共用 `pg_advisory_xact_lock("leave_employee_" + employeeId)` 完成送單預佔（`RESERVE`）、核准轉實扣（`COMMIT`）、退回／撤回釋放（`RELEASE`）、跨年度拆算與 HR 單筆調整／批次初始化；前端新增 `/leaves/balances`、`/hr/leave-balances` 與 `/leaves/new` 餘額提示；`LeaveBalanceIntegrationTest`（2/2）、前端驗證（type-check／lint／90 單測／build）、0-Token 預掃與 Reviewer（`APPROVE`，Blocking: 0）全通過。
 - [x] **`Spec-012` HR 請假月報查詢與 CSV 匯出（PR #26 已合併 `master`，`7538d21`；含前序 PR #25 `4a8cc23` 前端 `.sh-*` 樣式收斂）**：Flyway `V14`（`sys_menus` 新增「請假月報」`leave:read` 入口）；`AuditAction.EXPORT("匯出")`；`LeaveDurationCalculator.calculateOverlapDays` 跨月半日裁切並排除週末；`LeaveMonthlyReportService` 即時聚合（`APPROVED` 主統計＋`PENDING` 待審提醒、非離職＋當月有假離職員工、UTF-8 BOM CSV 與 `=+-@\t\r` 公式注入防護、`long` 分頁防溢位）；前端 `client.ts` 支援 Blob 內 JSON 錯誤信封解析、`/hr/leaves/monthly-report` 頁與 `HrLeavesView.vue` 部門下拉篩選；順手同步既有 `MenuIntegrationTest` 之 `V13` `notifications` 選單斷言；後端 `LeaveMonthlyReportIntegrationTest`（2/2）＋單測與前端 90 項測試、0-Token 預掃、Reviewer（`APPROVE`）全通過。
 - [x] **`Spec-011` 站內通知層與 SSE 即時推播（PR #24 已合併 `master`）**：Flyway `V12`（`notifications` 無物理外鍵＋未讀與未結案部分索引）＋ `V13`（`sys_menus` 新增「站內通知」全員入口與 `Bell` 圖示白名單）；`com.staffhub.notification.*` 跨模組共用門面（`@Builder SendNotificationCommand`、`sendToRecipients(Collection<Long>, SendNotificationCommand)`）、`NotificationTargetResolver`（直屬主管優先＋沿樹向上遞補＋排除申請人＋防環）、`NotificationPushPort`／`SseNotificationPushAdapter`（30m timeout＋25s 心跳清理）、`@TransactionalEventListener(AFTER_COMMIT)` 嚴格保證 rollback 不推播；`LeaveNotificationTemplates` 集中管理請假通知範本與 `SOURCE_TYPE`；前端 `resolveNotificationRoute` 解耦 `targetRoute`、`useNotificationStore`、`useNotificationStream`、`NotificationBell`、登入右下角聚合彈窗（`sessionStorage` 防 F5 重彈）與 `/notifications` 整頁列表；後端 113 項＋前端 88 項測試與 Reviewer（`APPROVE`）全通過。
-- [x] **`Spec-010` 請假單申請與主管簽核流程（PR #22 已合併 `master`，`f54abae`）**：Flyway `V11`（`leave_requests` 無物理外鍵＋樂觀鎖、`leave:self`/`leave:approve`/`leave:read` 權限碼、全系統共 11 碼／23 筆授權、`leave_type`/`leave_status` 字典與 `leave-group` 選單種子）；`LeaveDurationCalculator`（`DATE + FULL/AM/PM` 0.5 天粒度排除週末）；`pg_advisory_xact_lock` 序列化單號產生與同員工重疊檢核；主管管轄子樹防 IDOR／嚴禁自簽、HR 唯讀查詢、`@AuditField` 稽核明細；前端 `/leaves`、`/leaves/new`、`/leaves/:id`、`/leaves/approvals`、`/hr/leaves` 與 `/admin/audit-logs/:id` 全面整頁化並補上頂欄一鍵登出按鈕；後端 104 項＋前端 80 項測試與 Reviewer（`APPROVE`）全通過。
 
 ## 接下來待辦（Next Steps）
-1. [ ] **選單樹重構**：將選單調整為「表單中心（自助＋簽核） vs 人事管理（HR 查詢／額度／月報）」，為第二張表單預留清楚結構。
-2. [ ] **第二張表單模組**：評估新增加班／補打卡／出差等表單（複用既有簽核、通知、稽核與月報基建）。
+1. [ ] **第二張表單模組**：評估新增加班／補打卡／出差等表單（複用既有簽核、通知、稽核與月報基建）。
+2. [ ] **容器化與線上部署評估**：視展示需求補齊後端 `Dockerfile`、前端 Nginx 反代（同網域 Cookie/CSRF + SSE）與 `prod` 安全基線。
 3. [ ] **月底排程月結快照**（進階優化，有鎖帳防回溯需求再做）。
-4. [ ] （提醒）待本機啟動 `dev` 後端後，可執行一次 `npm run sync:api` 重新自動生成 `src/types/api.generated.ts`。
 
 ## 待決事項 / 備忘
 - 本機環境皆已就緒：Temurin JDK `25.0.5.1 LTS`、Node.js `v26.15.0`、Docker `29.10.2`（Compose `v5.8.1`）、GitHub CLI `2.106.1`。

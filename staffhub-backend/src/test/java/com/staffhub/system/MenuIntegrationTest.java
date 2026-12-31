@@ -136,6 +136,57 @@ class MenuIntegrationTest {
     }
 
     @Test
+    @DisplayName("V17 選單樹重構：表單中心（自助＋簽核）與人事管理（HR 查詢／額度／月報）分層正確")
+    void refactoredMenuTreeShouldSeparateFormsCenterAndHrManagement() throws Exception {
+        Integer oldGroupCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sys_menus WHERE code = 'leave-group'", Integer.class);
+        assertEquals(0, oldGroupCount);
+
+        // 一般員工（含 leave:self）：表單中心見我的請假單與我的額度；人事管理見個人資料
+        JsonNode empData = assertSuccess(mockMvc
+                .perform(get("/api/auth/menus")
+                        .with(user(principalOf(11L, "emp-leave",
+                                List.of(PermissionCodes.EMPLOYEE_SELF, PermissionCodes.LEAVE_SELF)))))
+                .andReturn()).path("data");
+        assertEquals(List.of("home", "departments", "forms-group", "hr-group", "notifications"), extractCodes(empData));
+        assertEquals(List.of("my-leaves", "my-leave-balances"), extractCodes(empData.get(2).path("children")));
+        assertEquals(List.of("profile"), extractCodes(empData.get(3).path("children")));
+
+        // 主管（含 leave:self + leave:approve + employee:dept）：表單中心多出請假簽核；人事管理見員工管理與個人資料
+        JsonNode mgrData = assertSuccess(mockMvc
+                .perform(get("/api/auth/menus")
+                        .with(user(principalOf(12L, "mgr-leave",
+                                List.of(
+                                        PermissionCodes.EMPLOYEE_SELF,
+                                        PermissionCodes.EMPLOYEE_DEPT,
+                                        PermissionCodes.LEAVE_SELF,
+                                        PermissionCodes.LEAVE_APPROVE)))))
+                .andReturn()).path("data");
+        assertEquals(List.of("home", "departments", "forms-group", "hr-group", "notifications"), extractCodes(mgrData));
+        assertEquals(
+                List.of("my-leaves", "my-leave-balances", "leave-approvals"),
+                extractCodes(mgrData.get(2).path("children")));
+        assertEquals(List.of("employees", "profile"), extractCodes(mgrData.get(3).path("children")));
+
+        // HR（含 employee:read + leave:self + leave:read + leave:manage）：HR 請假查詢／額度／月報皆歸入人事管理
+        JsonNode hrData = assertSuccess(mockMvc
+                .perform(get("/api/auth/menus")
+                        .with(user(principalOf(13L, "hr-leave",
+                                List.of(
+                                        PermissionCodes.EMPLOYEE_SELF,
+                                        PermissionCodes.EMPLOYEE_READ,
+                                        PermissionCodes.LEAVE_SELF,
+                                        PermissionCodes.LEAVE_READ,
+                                        PermissionCodes.LEAVE_MANAGE)))))
+                .andReturn()).path("data");
+        assertEquals(List.of("home", "departments", "forms-group", "hr-group", "notifications"), extractCodes(hrData));
+        assertEquals(List.of("my-leaves", "my-leave-balances"), extractCodes(hrData.get(2).path("children")));
+        assertEquals(
+                List.of("employees", "profile", "hr-leaves", "hr-leave-balances", "hr-leave-monthly-report"),
+                extractCodes(hrData.get(3).path("children")));
+    }
+
+    @Test
     @DisplayName("AC-4：未登入呼叫選單 API 回 401；非 system:admin 呼叫管理端回 403")
     void endpointsShouldEnforceAuthenticationAndAuthorization() throws Exception {
         mockMvc.perform(get("/api/auth/menus")).andExpect(status().isUnauthorized());

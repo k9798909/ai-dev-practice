@@ -1,7 +1,7 @@
 # DATABASE：StaffHub 資料庫字典（L1）
 
 > **真相來源**：Flyway Migration（`staffhub-backend/src/main/resources/db/migration/`）。新增 Migration 必於同 PR 同步本檔；禁改已合併舊檔。規範見 [ADR-004](./adr/004-db-schema-and-migration.md)。
-> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`｜`V12` `notifications`｜`V13` 通知選單種子｜`V14` 請假月報選單種子｜`V15` 假別額度與流水｜`V16` 簽核主管索引
+> **索引**：共用慣例｜`V1` Session｜`V2` 認證與 RBAC｜`V3` 部門樹｜`V4` 員工與多主管｜`V5` RBAC 重構｜`V6` `sys_params`｜`V7` `sys_menus`｜`V8` `audit_logs`｜`V9` 帳號安全｜`V10` `audit_log_details`｜`V11` `leave_requests`｜`V12` `notifications`｜`V13` 通知選單種子｜`V14` 請假月報選單種子｜`V15` 假別額度與流水｜`V16` 簽核主管索引｜`V17` 選單樹重構
 
 ## 共用慣例
 - **標準 4 稽核欄**（標註「＋4稽核」者預設含）：`created_at` / `updated_at`（`TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP`，`Asia/Taipei`）、`created_by` / `updated_by`（`BIGINT NULL`，邏輯關聯 `users.id`）。
@@ -291,3 +291,9 @@
 
 - **權限碼**：新增 `leave:manage`（授予 `HR_STAFF`、`HR_MANAGER`；全系統共 12 碼 / 25 筆 `role_permissions`）。
 - **選單種子**：`sys_menus` 於 `leave-group` 下新增 `my-leave-balances`（`/leaves/balances`、`leave:self`、`sort_order = 15`）與 `hr-leave-balances`（`/hr/leave-balances`、`leave:read,leave:manage`、`sort_order = 50`）。
+
+---
+
+## `V17` — 選單樹重構（表單中心 vs 人事管理）
+- 將 `sys_menus` 原 `leave-group`（`請假管理`）更名為 `forms-group`（`表單中心`、`icon_key = 'Document'`、`sort_order = 25`），保留自助與主管簽核入口：`my-leaves`（`10`）、`my-leave-balances`（`20`）、`leave-approvals`（`30`），為第二張表單預留結構。
+- 將 HR 請假管理功能移入 `hr-group`（`人事管理`）：`hr-leaves`（`30`）、`hr-leave-balances`（`40`）、`hr-leave-monthly-report`（`50`），維持既有權限碼與路由路徑不變。
