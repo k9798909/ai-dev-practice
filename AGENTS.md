@@ -4,7 +4,7 @@
 
 ## 1. 專案簡介
 - **性質**：全 AI 開發學習與實戰專案（包含通用學習筆記，以及實戰系統 **StaffHub**：企業內部員工系統）。
-- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 已合併 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`、`V11`）、`Spec-011` 站內通知層與 SSE 推播（PR #24、`2889fbf`、`V12` `notifications`、`V13` `sys_menus`）、前端共用樣式 `.sh-*` 收斂與 ADR-005 更新（PR #25、`4a8cc23`）、`Spec-012` HR 請假月報查詢與 CSV 匯出（PR #26、`7538d21`、`V14` 選單），以及 `Spec-013` 假別額度管理（PR #27、`7fb7b1b`、`V15`）。
+- **目前階段**：Phase 1 核心後台基建已完成（`Spec-002`～`Spec-008` 與 PR #21 `V10` `audit_log_details` 皆已合併 `master`，`3a67a04`）；Phase 2 已合併 `Spec-010` 請假單申請與主管簽核（PR #22、`f54abae`、`V11`）、`Spec-011` 站內通知層與 SSE 推播（PR #24、`2889fbf`、`V12` `notifications`、`V13` `sys_menus`）、前端共用樣式 `.sh-*` 收斂與 ADR-005 更新（PR #25、`4a8cc23`）、`Spec-012` HR 請假月報查詢與 CSV 匯出（PR #26、`7538d21`、`V14` 選單）、`Spec-013` 假別額度管理（PR #27、`7fb7b1b`、`V15`），以及配套基建與 GitHub Actions CI（PR #28、`b175ebb`、`V16`）。
 
 ## 2. 專案文件與記憶索引（Single Source of Truth）
 
@@ -32,6 +32,9 @@
 - **前端（`staffhub-frontend/`）**：
   - 開發伺服器：`npm run dev`
   - 型別檢查 / Lint / 單測 / 建置：`npm run type-check`、`npm run lint`、`npm run test:unit -- --run`、`npm run build`
+- **根目錄統一驗證（前後端全量檢查，不改寫原始碼）**：
+  - Windows：`.\verify.ps1`（支援 `-Scope backend` / `-Scope frontend`）
+  - Linux / macOS：`./verify.sh`（支援 `backend` / `frontend`）
 - **AI 省 Token 分層驗證（零影響人類本機 Debug，不動測試設定檔）**：
   - 開發迭代期定向跑單一測試：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -BackendTest 目標類別Test` 或 `-FrontendTest 目標.spec.ts`
   - 交件／開 PR 前按異動端跑 1 次靜音全量回歸：`powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/feature-delivery/scripts/verify-quiet.ps1 -Scope auto`
